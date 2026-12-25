@@ -1,0 +1,82 @@
+# 共用檔異動（一行一筆：時間｜誰｜檔案｜加了什麼）
+- 12-25 17:05｜主線｜arch.py dress.py lib.py｜平台開口側不外伸；階梯倒角縮小；烘焙 UV 撐滿整格（薄面不再漏色）
+- 12-25 17:05｜主線｜mission.js main.js hud.js fx.js level.js｜`m.onHit`、`m.drop`、`m.boss`、`fx.crash`；手電筒加反光
+- 2026-12-25 `src/core/dynamic.js`：**修正瞄準鏡內畫面上下顛倒**（glTF 的 V 座標方向，使用者抓到的）；檢查用 `python tools/test/scope.py`。瞄準鏡底色壓暗、只有銳邊露金屬。
+- 2026-12-25 `src/main.js` 敵兵材質 `tint ×.50 roughAdd .06 desat .45`；`dynamic.js` 讀敵兵頂點色 a 當高光倍率。
+- 2026-12-25 `src/game/fx.js muzzle()`：自己的槍口火光改成 3～5 條橘色火舌、每發形狀不同，並黏著槍口（`fx.mz`，由 main.js 每格給）；開鏡時只剩淡暖霧＋火星。
+- 2026-12-25 `src/ui/hud.{js,css}`：觸控版互動鈕只在有東西可互動時出現；手機的血條、章節標題重新排；開鏡時鏡頭附近不顯示目標標記。
+- 12-25 17:14｜第二關｜arch.py｜`room(clm=)`、`wall(upper=(高度, 倍率))`：挑高房間的天花與上半牆可以降低光照密度；預設不變（用 t1 重新匯出比對，幾何與 json 完全相同）
+- 12-25 17:24｜第二關｜lib.py｜`finish()` 濾掉同一頂點出現兩次的退化面；不濾的話 Blender 算自訂法線會隨機當掉（t1 比對完全相同）
+- 12-25 17:26｜第二關｜tools/test/_gap.mjs｜關卡有 `ramps`（樓梯、平台）時改用現行 `nav.js` 檢查，不再把平台上的房間誤判成隔離；平面關卡行為不變
+- 12-25 17:55｜第二關｜src/core/engine.js｜光束後製加三個可選參數，沒寫就維持原行為：`look.shaftLen`（光束沿視線累積的最遠距離，預設 16 公尺）、`look.shaftGun`（槍身上疊的光束比例，預設 shaft × .12）、`look.shaftGunLen`（槍的像素只累積這麼遠，不會穿牆算到屋外；預設同 shaftLen）。已用 t1 進遊戲截圖確認正常
+- 12-25 17:55｜第二關｜lib.py arch.py｜`B.box(skip=((軸, ±1), …))` 不做看不到的那幾面，`A.stairs(skip=)` 轉傳；預設不變（t1 重新匯出比對，幾何與 json 完全相同）
+- 12-25 18:20｜第二關｜src/game/player.js｜加可選的 `player.climb`（預設 0，行為不變）：上坡時碰撞修正會把水平速度吃到剩三分之一（30 度樓梯實測 1.1 m/s），設成 1 就補回來（2.9 m/s）。本關由任務腳本打開、離開時還原；有樓梯或坡道的關卡可以照用
+- 12-25 18:20｜第二關｜（提醒，沒改檔）｜6100 的 vite 設定忽略 `tools/**` 的變動，`import('/tools/test/bot.js')` 拿到的是伺服器第一次載入的舊版（舊版不看地板高度，高台上的敵人機器人一律看不到）。改用 `import('/tools/test/bot.js?n=數字')` 就會拿到新版
+- 12-25 19:25｜第三關｜tools/level/props.py｜道具設定的排除條件支援 `mat:材質名`；第 9 欄可給圓滑角度。沒寫就跟以前一樣
+- 12-25 19:25｜第三關｜tools/level/bake.py｜關卡的 `albedo` 可以多帶 `wallup`、`tileup`（上半牆、磁磚牆的反照率）；沒寫就用原值
+- 12-25 19:25｜第三關｜src/main.js｜關卡可選參數：`def.torch`（k range out inn soft near pow min lit bounce）、`def.water`、`def.bare`、`def.foe`（敵兵明暗倍率，第二關也在用）；沒寫就維持原本的手電筒與材質
+- 12-25 19:25｜第三關｜src/game/fx.js｜`torch.lit` 打開時，手電筒會照亮蒸氣、煙和浮塵；`fx.lights` 的 `keep: true` 是常亮火光（把 `d` 設成 0 就熄）
+- 12-25 19:25｜第三關｜src/core/{glsl,engine}.js｜新 uniform，預設都是 0（不影響別關）：`uWater` 積水倒影、`uBare` 剝漆底色壓暗、`uSpotOc` 手電筒底下的腳邊接觸陰影、`uGunFill` 暗處照亮自己槍身的補光、`uSpot.w` 手電筒近距離柔化
+- 12-25 19:25｜第三關｜src/core/surfaces.js｜新材質 `ember`（燒著的煤，亮度不隨曝光燒白）；地板 `uWater > 0` 時有積水、水紋和漣漪；地板頂點色 a < 1 是煤灰（只有第三關寫這個值）
+- 12-25 19:25｜第三關｜src/core/dynamic.js｜槍身與鏡片讀 `uGunFill`；w = 0（預設）時和以前一樣
+- 12-25 19:25｜第三關｜src/core/level.js｜`emi_ember*` 走 `ember` 材質；`gate()` 一律先帶 `off`，還沒開過的門重來時不會出錯；`sky.dome.fog` 給室內關卡看出去的亮霧；室內關卡只有看得到室外房間時才畫樹
+- 12-25 19:25｜第三關｜src/game/combat.js｜**修當機**：子彈打到樹時沒有 `mesh`，`hit.mesh.userData` 會丟例外、整個遊戲停住（第四關也會中），改成 `hit.mesh?.`
+- 12-25 19:25｜第三關｜（提醒主線，沒改別關）｜① `envSample` 取環境貼圖用 `-q.x`，反射左右相反；第三關已用正確方向，其他關沿用舊的，要不要一起改請主線決定。② `SKY_FRAG` 的 `trees()` 在 y > 1.176 時樹幹寬度變負數，抬頭會看到大弧線，加一行 `if (y > 1.17) continue;` 就好。③ 第三關出口用到第四關的 `l4_far`、`l4_soil/leaf/mud/conc/bark` 和 `assets/trees/dead.*`，改名要一起改。④ `uSpotOc`、`def.foe` 對手電筒場景很有感，別關有暗房可以直接用。
+- 12-25 19:45｜第二關｜（提醒主線，沒改共用檔）｜① `loadLevel` 先呼叫 `e.setSun()`、後面才套 `def.look`，關卡寫 `look.sunK` 第一次載入不會生效，還會沿用上一關的值；第二關改成把遊戲用的太陽強度寫進 `level.json` 的 `sun.strength`。② 敵兵材質是兵種第一次出場才建立，`loadLevel` 套 `def.foe` 時還不存在的會漏掉（從第一關接到第二關，狙擊手與重裝兵就漏了）；第二關在 `litFoes` 自己補，第三關改 `foeMats` 霧參數的地方可能也會漏。建議在 `mk` 的 `keep` 裡直接乘 `this.def?.foe ?? 1`。
+- 12-25 19:56｜第三關｜tools/level/arch.py｜`A.rail(low=.12)`：下橫桿的高度比例，樓梯給 .27 就不會插進踏步；預設不變
+- 12-25 21:16｜第三關｜src/core/dynamic.js｜`uGunFill.w > 0` 時，槍身多一道從左前上方來的輪廓高光、鏡片多兩道弧形反光；w = 0（預設）完全不變，其他關想用可照第三關的 `adapt()` 設
+- 12-25 21:16｜第三關｜src/game/fx.js｜`fx.hot`、`fx.halo`：敵人槍口火焰與光暈的亮度倍率，預設 1（不變）。暗的關卡曝光高，火焰會燒成一團白，第三關設 .34／.30 才看得到火焰的紋理
+- 12-25 21:16｜第三關｜src/core/surfaces.js｜`uBare > 0`（只有第三關）時，牆面破口邊緣不再整圈描黑，斷面照受光方向明暗；`uBare = 0` 時走原本的算法
+- 12-25 21:30｜主線｜src/core/engine.js、surfaces.js、glsl.js、level.js、trees.js（新）｜戶外關卡：`def.fog.near/up/box`（起霧距離、仰角色、無霧盒）、`meta.open/gain/terrain/trees/pond`、材質 `ground`／`water`／`s_*`（掃描材質）、圓頂天空、枯樹遠近兩級；圓頂加抖動防色帶
+- 12-25 21:30｜主線｜src/core/glsl.js envSample｜環境反射左右相反，已改成正確方向（四關都生效）；不必再在個別材質裡把 x 反過來
+- 12-25 21:30｜主線｜src/main.js loadLevel、src/view.js｜外觀、霧、積水、剝漆要在 `setSun`、`captureEnv` **之前**設好，否則環境貼圖會拍到上一關的霧
+- 12-25 21:30｜主線｜src/core/level.js moveGate()、levels/common.js animate()｜會動的關卡物件改完矩陣要當場 `updateMatrixWorld(true)`，深度預繪在場景矩陣更新之前跑
+- 12-25 21:30｜主線｜src/game/levels/common.js（新）｜共用小工具 `HQ later after each cut animate about`，新關卡請從這裡 import
+- 12-25 21:30｜主線｜src/game/player.js｜自製上階 `ledge()`（5～35 公分的階面、低速與貼牆都有效，取代 Rapier 內建自動上階）；沒按方向鍵時不會沿斜坡滑；上階時鏡頭高度平滑
+- 12-25 21:30｜主線｜src/game/fx.js｜`close(p, dir)`：窄處開火時自己的火光照明依牆距收斂；敵人槍口改成橘色分岔火舌；爆炸光暈降低；受光煙塵有亮度上限
+- 12-25 21:30｜主線｜src/game/tank.js、launcher.js、mirror.js（新）｜戰車頭目、火箭筒、水面倒影；`def.boss`、`g.rpg`、`g.mirror`
+- 12-25 21:30｜主線｜src/game/viewmodel.js、combat.js、input.js、items.js、ui/hud.js｜兩把武器切換（1／2、Q、滾輪、觸控「換武器」）、火箭彈撿取、血條 `hud.boss(名稱, k)`
+- 12-25 21:30｜主線｜src/game/nav.js、ai.js、world.js、physics.js｜地形關卡：導航吃地形坡度、`Director.sight` 視距、`world.ground(x,z)`、樹幹擋子彈
+- 12-25 21:30｜主線｜src/main.js、ui/hud.js、game/levels/index.js｜續玩（檢查點存檔、「繼續任務」）、顯示資源中斷的復原頁、切到背景自動暫停、`setCine(fn)` 過場鏡頭與上下黑邊
+- 12-25 21:30｜主線｜src/main.js、ui/hud.js｜第四章結束後進片尾名單 `hud.ending()`，看完回選單；全破後「開始任務」從第一章開始、保留改裝；改裝選完就跳過選單直接進下一章
+- 12-25 21:30｜主線｜src/ui/credits.js｜改成由 `tools/assets/credits.py` 從四關實際匯出的檔案反查產生，同時產生 `CREDITS.txt`、`LICENSES.txt` 與 ASSETS.md 的「場景與武器」；換模型後重跑
+- 12-25 21:30｜主線｜tools/level/l2_deco.py｜裝飾貼圖法線的綠色通道方向改成跟其他道具一致
+- 12-25 21:30｜主線｜tools/level/prop_tex.py｜`AGE`：太乾淨的外部模型照掃描鐵件做舊
+- 12-25 21:30｜主線｜tools/test/save.mjs（新）｜續玩、畫面中斷、切背景的自動測試；`--touch` 測手機
+- 12-25 21:42｜第三關｜src/core/glsl.js｜`uSpotOc > 0` 時，接觸陰影除了手電筒，爐火、槍口火光等動態光也吃得到；預設 0（不變）
+- 12-25 21:42｜第三關｜src/game/ai.js｜`dir.feet = true` 時，10 公尺內敵兵的接觸陰影跟著兩隻腳（一隻腳一顆遮蔽球）；預設關，維持原本身體正中央一顆
+- 12-25 23:01｜第三關｜（提醒主線，沒改共用檔）｜① 導航格不含 `gate:` 開頭的碰撞體，油桶也被略過，敵兵會從還沒炸的油桶中間穿過去；第三關在 `l3.js` 的 `fence()` 自己圍、炸掉才放行，其他關要用可以搬進 `common.js`。② `common.js` 的 `each` 換檢查點就停；要跨檢查點一直跑的（曝光、爐火、蒸氣）不能用它，第三關另外留了 `always()`。③ 手機小尺寸（844×390）的「互動」鈕會壓到「按 關閉蒸氣閥」提示字，1280×720 沒事
+- 12-25 22:10｜主線｜tools/audio/voice.py（新）、public/assets/audio/voice.bin／.json、src/core/audio.js｜任務語音（中文語音合成，101 句）；台詞過期就不念：下一句來了、換檢查點、離開關卡都會收掉前一句。改台詞後要重跑 `python tools/audio/voice.py`
+- 12-25 22:20｜主線｜tools/test/voice.mjs、soak.mjs、rotate.mjs、pad.mjs（新）｜語音對字幕、長時間運轉、手機直轉橫、自訂按鈕的自動測試
+- 12-25 22:20｜主線｜tools/record.mjs（新）｜機器人實玩錄影，畫面和聲音逐格同步；`--scout` 先出每半秒一張小圖挑段落，`--win=3-12` 再錄；直式短片用 `--size=540x960 --dpr=2 --tall`
+- 12-25 22:20｜主線｜src/game/ai.js｜敵兵有活動範圍 `leash`、暖機 `warm`；`shotAt` 記錄被打的方向；可以指定攻擊目標（多人用）
+- 12-25 22:20｜主線｜src/core/glsl.js、engine.js、trees.js｜戶外霧 `haze`、戰車探照光束；低畫質時樹木換成少面數版本
+- 12-25 22:30｜主線｜tools/level/、public/assets｜刪掉 6 種沒用到的道具；來源可疑的輪椅換成新模型，三關重匯重烤。`LEVEL_AS=<名字>` 可以匯出到別的資料夾先試；第二關定稿匯出要加 `-- --final`
+- 12-25 22:46｜主線｜src/core/report.js（新）、server.mjs｜裝置回報：手機把繪圖狀態、尺寸、錯誤 POST 到 `/report`，寫進記錄檔 `aigame_report.log`。實機問題先看這裡
+- 12-25 22:50｜主線｜src/core/textures.js、tools/tex/pack.py、remote.sh｜觸控裝置優先用 ASTC、電腦用 BC7；網址帶內容雜湊，換貼圖不會吃到舊快取。⚠ iPhone 解 WebP 會把透明處的顏色歸零，資料貼圖不可以用透明通道（彈孔方框就是這樣來的）
+- 12-25 22:56｜主線｜src/core/engine.js｜`fit()`：每一格核對視窗尺寸。只靠轉向事件的話，iPhone 從主畫面開啟（先直向再轉橫）會整片黑
+- 12-25 23:12｜主線｜src/ui/map.js（新）、touch.js、hud.js、hud.css｜圓形小地圖（方位、目標、剛開過槍的敵人）、左側開火鈕、設定裡拖曳自訂每顆按鈕的位置與大小
+- 12-25 23:20｜主線｜src/main.js（`warm()`）｜著色器平行編譯，進關不會整頁卡住
+- 12-25 23:50｜主線｜server/（新）、src/net/（新）、src/game/ai.js、nav.js｜多人：合作守點八波、二到四人對戰、語音、斷線接回。伺服器跑敵兵，瀏覽器只負責自己。協定在 `src/net/proto.js`
+- 12-25 23:50｜主線｜src/game/ai.js、nav.js｜敵兵三個修正：路被人擋住會換目標（`nav.first`）、轉角不貼牆、狙擊手打完才換位置。走路測試 `tools/test/walk.mjs` 4800 趟從卡住 40 趟變 0
+- 12-25 23:55｜主線｜tunnel.ps1（新）｜Cloudflare 臨時隧道：`.\tunnel.ps1` 開啟或查網址、`-Renew` 換網址、`-Stop` 關閉。重新建置和重啟遊戲都不會換網址
+- 12-26 00:01｜主線｜server/who.mjs（新）、rooms.mjs、server.mjs｜公開網址的防護：只收自己網頁開的連線、猜房號次數上限、同一來源連線上限、封包大小上限、不給搜尋引擎收錄、不准被別的網站嵌入
+- 12-26 00:05｜主線｜src/net/hud.js、ui/hud.css｜倒地提示的樣式由 `.dn` 改名 `.fell`。⚠ `.dn` 是觸控按鈕「按下」用的，重複會讓按鈕一按就消失；加新樣式前先查有沒有重名
+- 12-26 00:16｜主線｜src/game/items.js、mission.js、ui/touch.js、hud.js｜任務互動點走近就會出現提示（`near`＝高低差幾公尺以內），不必正眼看著，看著的東西還是優先；畫面中央的提示可以直接按；要按住的會寫「按住」。使用者 12-26 在第三關發電機前找不到按鍵。測試 `tools/test/prompt.mjs`
+- 12-26 00:34｜主線｜server/rooms.mjs、src/net/net.js、start.ps1｜同時最多兩間房（使用者 12-26 指定，`COLD_ROOMS` 可改）；大廳顯示還能開幾間；滿了又有人要開時，閒置 10 分鐘沒開打的房間會讓出來。`start.ps1 -Keep m1`＝沿用線上那份關卡檔。測試 `mp.mjs limit`、`lobbyweb.mjs`
+- 12-26 00:36｜多人地圖一｜src/game/levels/index.js｜登錄 `m1`（`ready:false`、`mp:true`，選單不會出現，只有網址 `?level=m1` 進得去）
+- 12-26 00:36｜多人地圖一｜tools/level/arch.py｜`Arch.wall(..., faces=False)`：只做門窗、碰撞和踢腳板，牆面由呼叫端自己鋪；預設 True（不變）
+- 12-26 00:36｜多人地圖一｜tools/level/bake.py｜`area` 燈可給 `dir`（面光朝哪邊照）；沒給就跟以前一樣朝下
+- 12-26 00:36｜多人地圖一｜tools/level/dress.py｜`Dress.scatter(..., pools=())` 可指定積水位置；預設空，亂數順序不變
+- 12-26 00:36｜多人地圖一｜tools/assets/credits.py｜收多人地圖 `m1`、自製圖集 `deco3`，以及維基共享資源的解剖圖與 X 光片（`assets_src/pd/`）；已重跑，`src/ui/credits.js`、`CREDITS.txt`、ASSETS.md 同步更新
+- 12-26 00:36｜多人地圖一｜tools/level/kit.py（新）｜從 l2、l3 抽出來的共用小工具：掛圖、布簾、玻璃櫃、瓶子、卷宗、管線、併材質…；用法 `globals().update(kit.make(A, D, '圖集名', 圖集 json))`
+- 12-26 00:36｜多人地圖一｜tools/test/mpmap.mjs（新）｜多人地圖驗證：站位、重生點、入口、補給是否站得住走得到，加上平衡數字；`node tools/test/mpmap.mjs m1 [--as=m0] [--spots]`
+- 12-26 00:36｜多人地圖一｜tools/level/m1_deco.py（新）｜畫 `deco3` 圖集：黑板、掛圖、X 光片、手術排程、門牌、控制面板
+- 12-26 00:50｜多人地圖一｜tools/level/compose_lm.py｜`level.json` 的 `probes.fill = "dark"`：牆裡的探針取相鄰最暗的一格（暗房靠牆時，槍和敵兵不會被隔壁的日光照亮）；沒寫就跟以前一樣取最近的
+- 12-26 00:47｜主線｜server/rooms.mjs、src/net/net.js、ui/hud.css｜大廳直接列出公開的房間，點一下加入（開打後也能中途加入）；房主可切「公開／不公開」，選擇會記住；不公開的只算進間數，房號不會送給別人。公開列表與輸入房號是兩個分頁，疊在同一格，切換時版面高度不變。測試 `mp.mjs list`、`lobbyweb.mjs`
+- 12-26 00:47｜主線｜src/ui/hud.js、hud.css、public/assets/ui/mfai.webp（新）、tools/assets/credits.py｜製作者標誌與「MF AI 開搞 × Claude Opus 5.6 Max」：主選單右下角、素材來源頁、片尾、CREDITS.txt。樣式名是 `.maker`（`.mk` 是目標標記，不要重用）
+- 12-26 00:51｜主線｜src/game/nav.js、main.js、net/match.js、server/sim.mjs、levels/l3.js｜敵兵不再穿過還立著的油桶：`nav.drum(名稱, 是否還立著)`，炸掉放行、重來圍回去，各關與多人伺服器共用；第三關原本自己的 `fence()` 改用這個。要圈掉一塊不給走用 `nav.shut(x, z, 半徑)`。測試 `tools/test/drum.mjs`（改之前第二關 130 趟有 77 趟穿過桶子，現在 0）
+- 12-26 00:51｜主線｜tools/record.mjs｜加 `--crf`；片段以外的格子不畫，錄後面的段落快很多
+- 12-26 01:04｜主線｜src/ui/hud.css｜直的視窗（電腦把視窗拉窄、直式錄影）另有一組排法：章節標題、頭目血條、提示排在小地圖下面，字幕移到彈藥上面；所有字幕改成平均斷行，不會只剩一個字掉到第二行
+- 12-26 01:04｜主線｜tools/record.mjs、tools/pick.py（新）｜錄影過程不再受畫質與有沒有繪製影響：同一個種子，`--dry` 跑出來的跟錄出來的是同一場。`--dry` 只跑過程，`pick.py` 從紀錄挑精彩片段
+- 12-26 01:10｜主線｜server/duel.mjs、tools/test/place.mjs（新）｜對戰開場與同時重生會抽到別人旁邊（座位還沒收到第一個狀態就不算有人）：抽到就先記下位置。改之前最近 0～2.4 公尺，改後最少 6.7 公尺

@@ -1,0 +1,15 @@
+{
+ "logpile": ["assets_src/obja/3f4205a3.glb", 3.2, 3900, 1024, 0, [], "wood", true],
+ "hedgehog": ["assets_src/obja/483a5b96.glb", 1.55, 1500, 512, 0, [], "metal", true],
+ "rpgbox": ["assets_src/obja/d3049e1b.glb", 1.15, 4200, 1024, 0, [], "wood", true],
+ "stump": ["assets_src/ph/mdl/tree_stump_01/tree_stump_01.gltf", 1.5, 2600, 1024, 0, [], "wood", true],
+ "stump2": ["assets_src/ph/mdl/tree_stump_02/tree_stump_02.gltf", 1.2, 2200, 1024, 0, [], "wood", true],
+ "deadtrunk2": ["assets_src/ph/mdl/dead_tree_trunk_02/dead_tree_trunk_02.gltf", 4.4, 3000, 1024, 0, [], "wood", true],
+ "ammobox": ["assets_src/ph/mdl/ammo_box/ammo_box.gltf", 0.42, 900, 512, 0, [], "metal", false],
+ "oldcrate": ["assets_src/ph/mdl/old_military_crate/old_military_crate.gltf", 0.86, 1500, 1024, 0, ["_b"], "wood", true],
+ "jerrycan": ["assets_src/ph/mdl/metal_jerrycan_green/metal_jerrycan_green.gltf", 0.47, 900, 512, 0, [], "metal", false],
+ "rock1": ["assets_src/ph/mdl/rock_moss_set_01/rock_moss_set_01.gltf", 2.2, 1500, 1024, 0, ["rock01", "rock02", "rock04", "rock05", "rock06"], "concrete", true],
+ "rock2": ["assets_src/ph/mdl/rock_moss_set_01/rock_moss_set_01.gltf", 2.8, 1700, 1024, 0, ["rock01", "rock02", "rock03", "rock04", "rock06"], "concrete", true],
+ "branch": ["assets_src/ph/mdl/dry_branches_medium_01/dry_branches_medium_01.gltf", 1.7, 500, 512, 0, ["01_b", "01_c"], "wood", false],
+ "roots": ["assets_src/ph/mdl/root_cluster_01/root_cluster_01.gltf", 3.6, 4200, 1024, 0, [], "wood", false]
+}

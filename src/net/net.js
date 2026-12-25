@@ -1,0 +1,92 @@
+// 多人連線的大廳：名字、開房間、房號、名單、開始、結算。比賽本身在 match.js。
+import { h } from '../ui/hud.js';
+import { ARENAS } from '../game/levels/index.js';
+import { Link } from './link.js';
+import { Match } from './match.js';
+import { Voice } from './voice.js';
+import { MODES, CSS, SEATS, CALL, DUEL } from './proto.js';
+const WHY = { version: '遊戲更新過了，請重新整理頁面。', stale: '房間開著太久沒有開始，讓給別人了。', none: '沒有這個房號。', full: '這個房間滿了。', lost: '連不上伺服器。', elsewhere: '這個座位在另一個視窗連上了。', seat: '離開太久，座位已經收回。' };
+const FEW = n => '零一兩三四五六七八九十'[n] ?? n, busy = n => `最多開${FEW(n)}間房，現在都開滿了。可以加入公開的房間，或跟朋友要房號。`;
+const DIFF = { easy: '新兵', normal: '老兵', hard: '冷光' };
+const RULE = { coop: '一到四人守住手術教室，一共八波。隊友倒地，靠過去就能救。', duel: `二到四人各自為戰，先拿 ${DUEL.score} 分的人贏，時間六分鐘。` };
+const seg = (k, O) => `<div class="seg" data-k="${k}">${O.map(([v, t]) => `<button data-a="n:${k}" data-v="${v}">${t}</button>`).join('')}</div>`, clock = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
+
+export class Net {
+  constructor(g) {
+    this.g = g; this.me = 0; this.room = null; this.match = null; this.code = ''; this.todo = null; this.https = ''; this.voice = new Voice(this);
+    this.link = new Link({ down: () => this.note('連線斷了，正在重新連線。'), fail: why => this.fail(why), message: m => this.take(m), voice: b => this.voice.hear(b) }); const H = g.hud;
+    this.p1 = H.page('net', `<div class="scr pane" data-back="n:back"><div class="box nt"><h2>多人連線</h2><div class="nc"><section><label class="nl">名字<input type="text" maxlength="10" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="冷光"></label><div class="nl">開新房間<em></em><div class="nb"><button data-a="n:make" data-v="coop">合作守點</button><button data-a="n:make" data-v="duel">對戰</button></div></div><p class="nm"></p></section><section><div class="seg tb"><button data-a="n:tab" data-v="list">公開的房間</button><button data-a="n:tab" data-v="code">輸入房號</button></div><div class="pn"><div class="rl"></div><div class="kp"><div class="cd"><b></b><b></b><b></b><b></b></div><div class="ky">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="n:key" data-v="${n}">${n}</button>`).join('')}<button data-a="n:del" class="s">刪除</button><button data-a="n:key" data-v="0">0</button><button data-a="n:join" class="s">加入</button></div></div></div></section></div><div class="btns foot"><button data-a="n:back">返回</button></div></div></div>`);
+    this.p2 = H.page('room', `<div class="scr pane" data-back="n:leave"><div class="box nt"><div class="rh"><p><small>房號</small><b></b></p><div class="nb"><button data-a="n:share">複製邀請連結</button><button data-a="n:mic">開麥克風</button></div></div><div class="nc"><section class="ps"></section><section><div class="row"><span>玩法</span>${seg('mode', Object.entries(MODES))}</div><div class="row df"><span>難度</span>${seg('diff', Object.entries(DIFF))}</div><div class="row"><span>房間</span>${seg('pub', [['1', '公開'], ['0', '不公開']])}</div><p class="ru"></p><p class="nm"></p></section></div><div class="btns foot rf"><button data-a="n:go" data-first>開始</button><button data-a="n:leave">離開房間</button></div></div></div>`);
+    this.p3 = H.page('score', `<div class="scr pane" data-back="n:room"><div class="box nt"><h2></h2><p class="ru"></p><table><thead><tr></tr></thead><tbody></tbody></table><div class="btns foot rf"><button data-a="n:room">回到房間</button><button data-a="n:leave">離開</button></div></div></div>`);
+    const I = this.input = this.p1.querySelector('input'); I.value = g.settings.name || ''; I.onchange = () => { g.settings.name = I.value = I.value.trim(); g.applySettings(); }; I.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') I.blur(); }; I.onblur = () => scrollTo(0, 0);   // iPhone 收鍵盤後畫面會停在被推上去的位置
+    addEventListener('keydown', e => { if (g.hud.on !== 'net' || e.target === I) return; if (/^\d$/.test(e.key)) { this.tab('code'); this.action('key', e.key); } else if (e.key === 'Backspace') this.action('del'); });
+    this.tab('list');
+  }
+  get host() { return this.room?.host === this.me; }
+  get modeName() { return MODES[this.room?.mode] || '多人連線'; }
+  /** 開機後：上次的座位還留著就接回去；網址帶房號就直接加入 */
+  wake() { const c = new URLSearchParams(location.search).get('room'); if (this.link.seat) this.open('回到剛才的房間。'); else if (/^\d{4}$/.test(c || '')) { this.open(); this.code = c; this.dots(); this.join(); } }
+  open(t = '') { this.g.hud.show('net'); this.note(t); this.code = ''; this.dots(); this.link.connect(this.name()); }
+  name() { return this.input.value.trim() || '冷光'; }
+  note(t, href) { for (const p of [this.p1, this.p2]) { const e = p.querySelector('.nm'); e.textContent = t; if (href) { const a = document.createElement('a'); a.href = href; a.textContent = '改用 https 網址開啟'; e.append(a); } } }
+  /** 還能開幾間房（伺服器有上限） */
+  left(m) { this.p1.querySelector('.nl em').textContent = !m.max ? '' : m.open < m.max ? `還能開${FEW(m.max - m.open)}間` : `已開滿${FEW(m.max)}間`; this.rooms(m.list || [], m.open || 0); }
+  /** 公開的房間：點一下就加入 */
+  rooms(L, all) {
+    const R = this.p1.querySelector('.rl'), at = R.contains(document.activeElement) && document.activeElement.dataset.v, hid = all - L.length, line = t => Object.assign(document.createElement('p'), { textContent: t });
+    R.replaceChildren(...L.map(r => { const e = h('<button data-a="n:pick"><b></b><em></em><span></span></button>'), full = r.n >= SEATS; e.dataset.v = r.code; e.disabled = full; e.children[0].textContent = `${r.by}的房間`; e.children[1].textContent = `${r.n}／${SEATS}`; e.children[2].textContent = `${MODES[r.mode]}${r.mode === 'coop' ? `　${DIFF[r.diff]}` : ''}　${full ? '滿了' : r.play ? '進行中，可以中途加入' : '等人加入'}`; return e; }), ...(L.length ? [] : [line('現在沒有公開的房間。自己開一間，或輸入朋友給的房號。')]), ...(hid > 0 ? [line(`另外有${FEW(hid)}間不公開，要輸入房號才能進。`)] : []));
+    if (at) [...R.children].find(e => e.dataset.v === at)?.focus();
+  }
+  tab(v) { const p = this.p1; for (const b of p.querySelectorAll('.tb button')) b.classList.toggle('on', b.dataset.v === v); p.querySelector('.rl').hidden = v !== 'list'; p.querySelector('.kp').hidden = v !== 'code'; }
+  /** 給朋友的連結：自己已經在 https 就用現在的網址，不然用對外網址 */
+  link2() { const u = new URL(location.pathname, location.protocol === 'https:' ? location.origin : this.https || location.origin); if (this.room) u.searchParams.set('room', this.room.code); return u; }
+  dots() { const b = this.p1.querySelectorAll('.cd b'); b.forEach((e, i) => { e.textContent = this.code[i] || ''; e.classList.toggle('at', i === this.code.length); }); }
+  /** 還沒連上就先記著，連上再送 */
+  ask(o) { this.input.onchange(); this.note(this.link.open ? '' : '正在連線。'); this.todo = o; if (this.link.open) { this.link.name = this.name(); this.link.hello(); } else this.link.connect(this.name()); }
+  join() { if (this.code.length === 4) this.ask({ t: 'join', code: this.code }); else this.note('房號是四個數字。'); }
+  action(a, v) {
+    const L = this.link; if (a === 'open') this.open(); else if (a === 'back') { L.quit(); this.g.hud.show('menu'); } else if (a === 'make') this.ask({ t: 'make', mode: v, pub: this.g.settings.pub !== false }); else if (a === 'tab') this.tab(v); else if (a === 'pick') this.ask({ t: 'join', code: v }); else if (a === 'key') { if (this.code.length < 4) { this.code += v; this.dots(); if (this.code.length === 4) this.join(); } } else if (a === 'del') { this.code = this.code.slice(0, -1); this.dots(); } else if (a === 'join') this.join();
+    else if (a === 'mode' || a === 'diff') { if (this.host) L.raw({ t: 'set', [a]: v }); } else if (a === 'pub') { if (this.host) { this.g.settings.pub = v === '1'; this.g.applySettings(); L.raw({ t: 'set', pub: v === '1' }); } } else if (a === 'go') L.raw({ t: 'go' }); else if (a === 'share') this.share(); else if (a === 'mic') this.voice.toggle(); else if (a === 'leave') this.leave(); else if (a === 'room') this.lobby();
+  }
+  async share() {
+    const u = this.link2(); if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: '冷光', text: `房號 ${this.room.code}`, url: u.href }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    let ok = false; try { await navigator.clipboard.writeText(u.href); ok = true; } catch { const t = document.createElement('textarea'); t.value = u.href; t.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text'; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch { /* 下面會直接顯示網址 */ } t.remove(); } this.note(ok ? '邀請連結複製好了。' : u.href);
+  }
+  // ------------------------------------------------------------ 伺服器訊息
+  take(m) {
+    if (Array.isArray(m)) { if (m[0] === 'w') this.match?.dir.snap(m[1], m[2], m[3]); return; } const M = this.match;
+    switch (m.t) {
+      case 'hi': this.https = m.https || ''; this.left(m); if (m.lost && (this.room || M)) { this.drop('seat'); return; } if (this.todo) { this.link.raw(this.todo); this.todo = null; } else if (!this.room) this.note(''); break;
+      case 'n': this.left(m); break;
+      case 'no': if (m.why === 'stale') { this.fail('stale'); break; } this.note(m.why === 'busy' ? busy(m.max) : WHY[m.why] || '伺服器沒有接受。'); this.code = ''; this.dots(); if (m.why === 'version') this.link.quit(); break;
+      case 'in': this.me = m.you; this.code = m.code; break;
+      case 'room': { const was = this.room; this.room = m; this.me = m.you; this.draw(); if (!was) this.note(''); if (m.phase === 'lobby' && !M && !this.loading && this.g.hud.on !== 'score' && this.g.state !== 'load') this.lobby(); break; }
+      case 'load': this.load(ARENAS[m.arena]); break;
+      case 'go': this.close(); this.loading = false; this.match = this.g.match = new Match(this.g, this, m); break;
+      case 'x': M?.q.push(m); break;
+      case 'e': M?.on(m.e); break;
+      case 'end': this.end(m); break;
+    }
+  }
+  async load(def) {
+    if (this.match && this.g.def === def) return this.link.raw({ t: 'ok' }); if (this.loading) return; this.loading = true; clearTimeout(this.et);   // 斷線接回來，地圖還在就直接進場
+    await this.g.bring(def); this.loading = false; if (this.room && this.room.phase !== 'lobby') this.link.raw({ t: 'ok' }); else { this.g.menu(); if (this.room) this.lobby(); else this.g.hud.show('net'); }
+  }
+  lobby() { this.draw(); this.g.hud.show(this.room ? 'room' : 'net'); }
+  draw() {
+    const r = this.room; if (!r) return; const p = this.p2, $ = s => p.querySelector(s), me = this.host, n = r.list.length, need = r.mode === 'duel' && n < 2; $('.rh b').textContent = r.code; const S = $('.ps'); S.replaceChildren(...Array.from({ length: SEATS }, (_, i) => { const q = r.list.find(q => q.id === i + 1), e = h('<p><i></i><b></b><em></em></p>'); e.style.setProperty('--c', CSS[i]); e.className = q ? this.voice.heard(q.id) ? 'talk' : '' : 'no'; e.children[1].textContent = q ? q.name : '空位'; e.children[2].textContent = q ? !q.on ? '斷線' : q.id === this.me ? '你' : q.id === r.host ? '房主' : CALL[i] : ''; return e; }));
+    for (const b of p.querySelectorAll('.seg button')) { const k = b.parentNode.dataset.k; b.classList.toggle('on', b.dataset.v === (k === 'pub' ? String(+r.pub) : r[k])); b.disabled = !me; } $('.df').hidden = r.mode !== 'coop'; $('.ru').textContent = RULE[r.mode] + (r.pub ? '' : '不公開：朋友要用房號或邀請連結才能進來。'); const go = $('[data-a="n:go"]'); go.disabled = !me || need; go.textContent = need ? '等另一位玩家加入' : me ? '開始' : '等房主開始'; this.voice.paint();
+  }
+  // ------------------------------------------------------------ 結束與離開
+  end(m) {
+    const M = this.match, g = this.g; if (!M) return; const top = Math.max(...m.s.map(q => q.k)), won = m.s.find(q => q.id === this.me)?.k === top && top > 0, coop = m.mode === 'coop', t = m.fail ? '伺服器出錯了' : m.idle ? '房間閒置太久' : coop ? m.win ? '守住了' : '失守' : won ? '你贏了' : '比賽結束'; M.live = false; g.input.on = false; g.input.clear(); g.touch.show(false); g.over = false; g.hud.show(null); M.hud.banner(t, coop && !m.win ? `撐到第 ${m.wave} 波` : ''); g.audio.play(m.win || won ? 'st_win' : 'st_dead'); g.fadeTo = .35;
+    const H = coop ? ['', '擊殺', '爆頭', '倒地', '救援'] : ['', '得分', '爆頭', '陣亡'], S = [...m.s].sort((a, b) => b.k - a.k || a.d - b.d), p = this.p3, cell = (t, x) => { const e = document.createElement(t); e.textContent = x; return e; }; p.querySelector('h2').textContent = t; p.querySelector('.ru').textContent = `${MODES[m.mode]}　${coop ? `第 ${m.wave}／${m.of} 波　` : ''}${clock(m.time)}`; p.querySelector('thead tr').replaceChildren(...H.map(x => cell('th', x))); p.querySelector('tbody').replaceChildren(...S.map(q => { const r = document.createElement('tr'); r.style.setProperty('--c', CSS[q.id - 1]); if (q.id === this.me) r.className = 'me'; r.append(cell('td', q.name), ...(coop ? [q.k, q.h, q.d, q.r] : [q.k, q.h, q.d]).map(x => cell('td', x))); return r; }));
+    clearTimeout(this.et); this.et = setTimeout(() => { if (this.match !== M) return; g.menu(); g.hud.show('score'); }, 2600);
+  }
+  /** 收掉比賽，不離開房間 */
+  close() { clearTimeout(this.et); if (this.match) { const m = this.match; this.match = this.g.match = null; m.close(); } }
+  leave() { this.voice.off(); this.link.quit(); this.room = null; this.me = 0; this.g.menu(); this.g.hud.show('menu'); }
+  /** 被迫離開：座位沒了或伺服器連不上 */
+  drop(why) { this.room = null; this.me = 0; this.todo = null; if (this.g.state !== 'menu') this.g.menu(); this.g.hud.show('net'); this.note(WHY[why]); }
+  fail(why) { this.link.seat = null; this.voice.off(); this.drop(why); }
+}

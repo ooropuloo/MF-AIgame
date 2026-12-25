@@ -1,0 +1,11 @@
+{
+ "chandelier": ["assets_src/ph/mdl/Chandelier_03/Chandelier_03.gltf", 1.9, 7500, 1024, 0, [], "metal", false],
+ "bench": ["assets_src/ph/mdl/painted_wooden_bench/painted_wooden_bench.gltf", 1.45, 630, 512, 0, [], "wood", true],
+ "settee": ["assets_src/ph/mdl/painted_wooden_sofa/painted_wooden_sofa.gltf", 2.2, 2600, 1024, 0, [], "wood", true],
+ "bookcase": ["assets_src/ph/mdl/wooden_bookshelf_worn/wooden_bookshelf_worn.gltf", 2.15, 1500, 512, 0, [], "wood", false],
+ "relay": ["assets_src/ph/mdl/vintage_radio_transceiver/vintage_radio_transceiver.gltf", 1.0, 3600, 1024, 0, ["microphone", "morse"], "metal", false],
+ "clock": ["assets_src/ph/mdl/vintage_grandfather_clock_01/vintage_grandfather_clock_01.gltf", 2.2, 3000, 512, 0, [], "wood", true],
+ "suitcase": ["assets_src/ph/mdl/vintage_suitcase/vintage_suitcase.gltf", 0.72, 1500, 512, 0, ["suitcase_01"], "wood", false],
+ "armchair": ["assets_src/ph/mdl/ArmChair_01/ArmChair_01.gltf", 1.06, 2400, 512, 0, [], "cloth", false],
+ "piano": ["assets_src/obja/62a09b0a.glb", 1.55, 6500, 1024, 0, [], "wood", true]
+}

@@ -1,0 +1,10 @@
+COLDLIGHT 音效素材
+
+以下素材依 CC BY 授權使用，已裁切、變調、混音：
+- "Ricochet metal2.wav" — CGEffex（CC BY 3.0，https://creativecommons.org/licenses/by/3.0/）https://freesound.org/people/CGEffex/sounds/96630/
+- "Ricochet wood2.wav" — CGEffex（CC BY 3.0，https://creativecommons.org/licenses/by/3.0/）https://freesound.org/people/CGEffex/sounds/96635/
+- "Door Smash 3" — qubodup（CC BY 3.0，https://creativecommons.org/licenses/by/3.0/）https://freesound.org/people/qubodup/sounds/218888/
+- "Door Smash 2" — qubodup（CC BY 3.0，https://creativecommons.org/licenses/by/3.0/）https://freesound.org/people/qubodup/sounds/218889/
+
+槍聲：Free Firearm Sound Library，Ben Jaszczak（CC0）https://github.com/buddingmonkey/FreeFirearmsSFXLibrary
+其餘 CC0 素材來自 Freesound：13FPanska_Prochazkova_Lucie、16coreyn、1histori、77Pacer、Adam_N、Agaxly、AlexanderChe、Alexbuk、Anthousai、AslakHostaker、BehanSean、Bini_trns、C_Rogers、CastIronCarousel、CkSned、coolguy244e、corkscr3w、derjuli、draftcraft、EagleStealthTeam、eardeer、erothebest、Godowan、hintringer、islandan、jasonlee3071、jokallset、kessir、kikuchiyo、KingBowser、Kodack、krnash、kyles、LamaMakesMusic、LampEight、ldezem、leonelmail、letssfx、lipalearning、mephisto_egmont、MichelleGrobler、mickyman5000、Mjeno、monte32、morganpurkis、nathaliacv、newagesoup、noisesounds、Nomadyag、Ownederd、penetrermind、pengo_au、peridactyloptrix、qubodup、qyxs、ReadeOnly、Reitanna、RichieMcMullen、rodincoil、Samulis、singingmonk02、SoundEffEcks、SoundsForHim、Spankous、stondi、sturmankin、TheBuilder15、TheCurlyOne、tlcolbe、toiletrolltube、Vehicle、weaveofkev、wubitog、XPLOman

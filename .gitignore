@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.runtime/
+*.log
+__pycache__/
+
+# 原始下載素材與烘焙中間檔（怎麼重新取得，見 README）
+assets_src/
+bake/
+tools/audio/raw/
+tools/audio/out/
+
+# 跟參考影片的並排圖、測試截圖、宣傳片素材
+compare/
+shots/
+promo_clips/
+
+# 工作記錄
+LEDGER.md

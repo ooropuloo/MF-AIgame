@@ -1,0 +1,79 @@
+角色素材出處與授權 / Character asset credits
+
+SWAT operator
+  作者 / by: Mateusz Woliński（jeandiz）
+  授權 / licence: CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）
+  來源 / source: https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab
+  修改 / changes: 拿掉原槍與單位字樣、夜視鏡放下、減面成三級、貼圖併成一張圖集並壓黑、加裝護甲與無線電
+
+M4A1
+  作者 / by: Firewarden
+  授權 / licence: CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）
+  來源 / source: https://sketchfab.com/3d-models/m4a1-40d8ef818c7549a896371cbb1f64fec6
+  修改 / changes: 拆掉手臂、減面、貼圖併入圖集、加裝消音器
+
+Generic Red Dot Scope / Rifle Attachment Lowpoly
+  作者 / by: valterjherson1
+  授權 / licence: CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）
+  來源 / source: https://sketchfab.com/3d-models/generic-red-dot-scope-rifle-attachment-lowpoly-8bf2794c30d04fa0aed1e3df92cd8a9e
+  修改 / changes: 減面、貼圖併入圖集
+
+Nightforce ATACR 4-20x50 F1 Riflescope
+  作者 / by: ense7en
+  授權 / licence: CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）
+  來源 / source: https://sketchfab.com/3d-models/nightforce-atacr-4-20x50-f1-riflescope-2ae2ddbc7ee049e3afcc3117f4ce6aa5
+  修改 / changes: 減面、抹掉商標、貼圖併入圖集
+
+100STYLE
+  作者 / by: Ian Mason、Sebastian Starke、Taku Komura
+  授權 / licence: CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）
+  來源 / source: https://zenodo.org/records/8127870
+  修改 / changes: 擷取成循環、重定向到本角色骨架
+
+FREE [Military Soldier] RIGGED
+  作者 / by: BAMEN
+  授權 / licence: CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）
+  來源 / source: https://sketchfab.com/3d-models/free-military-soldier-rigged-e9c56308a67d4a3db62e914fafa4d198
+  修改 / changes: 只讀取骨架與動作
+
+AK-47
+  作者 / by: taradavies；由 Operation Steel Tide（AetherRadar）改編
+  授權 / licence: CC0 1.0；改編部分 MIT
+  來源 / source: https://opengameart.org/content/ak-47-1
+  修改 / changes: 拆掉手臂、減面、貼圖併入圖集；機槍加上彈鼓與長槍管
+
+Universal Animation Library（Standard）
+  作者 / by: Quaternius
+  授權 / licence: CC0 1.0
+  來源 / source: https://quaternius.com
+  修改 / changes: 重定向到本角色骨架
+
+green_metal_rust
+  作者 / by: Rob Tuytel（Poly Haven）
+  授權 / licence: CC0 1.0
+  來源 / source: https://polyhaven.com/a/green_metal_rust
+  修改 / changes: 去色壓黑、併入圖集
+
+Operation Steel Tide（AK-47 改編部分）https://github.com/AetherRadar/operation-steel-tide
+
+MIT License
+
+Copyright (c) 2026 AetherRadar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

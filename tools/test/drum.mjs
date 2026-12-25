@@ -1,0 +1,10 @@
+// 敵兵走路會不會穿過還立著的油桶：隨機找路，量路線離桶心最近多少；炸掉後要能走過去。
+// 用法：node tools/test/drum.mjs [關卡 …] [--nav=另一份 nav.js 的路徑，拿來比改之前]
+import fs from 'node:fs'; import { pathToFileURL } from 'node:url'; const arg = process.argv.slice(2), alt = arg.find(a => a.startsWith('--nav='))?.slice(6), { Nav } = await import(alt ? pathToFileURL(alt).href : '../../src/game/nav.js'), ids = arg.filter(a => !a.startsWith('--')); let bad = 0;
+let a = 5; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, seg = (p, q, x, z) => { const dx = q[0] - p[0], dz = q[1] - p[1], k = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] + dx * k - x, p[1] + dz * k - z); };
+for (const id of ids.length ? ids : ['l2', 'l3', 'm1']) {
+  const M = JSON.parse(fs.readFileSync(new URL(`../../public/assets/levels/${id}/level.json`, import.meta.url), 'utf8')), n = new Nav(M), D = M.colliders.filter(c => c.t?.startsWith('gate:fuel')).map(c => ({ n: c.t.slice(5), x: c.c[0], z: c.c[2] }));
+  const near = (only) => { let hit = 0, all = 0; for (const d of only) for (let i = 0; i < 160; i++) { const an = R() * 6.283, r = 1.2 + R() * 2.4, s = [d.x + Math.cos(an) * r, d.z + Math.sin(an) * r], e = [d.x - Math.cos(an) * r, d.z - Math.sin(an) * r]; if (!n.walkable(...s) || !n.walkable(...e)) continue; const P = n.path(...s, ...e); if (!P) continue; all++; const L = [s, ...P]; let m = 9; for (let k = 1; k < L.length; k++) m = Math.min(m, seg(L[k - 1], L[k], d.x, d.z)); if (m < .5) hit++; } return [hit, all]; };
+  const [h, t] = near(D); let msg = `${id}　${D.length} 個油桶，桶子兩側互走 ${t} 趟，穿過桶子 ${h}`; if (n.drum) { for (const d of D) n.drum(d.n, false); const [h2, t2] = near(D); msg += `；炸掉後 ${t2} 趟裡 ${h2} 趟直接走過去`; if (h || !h2) bad++; for (const d of D) n.drum(d.n, true); const [h3] = near(D); if (h3) bad++; msg += `；重來後穿過 ${h3}`; } console.log(msg);
+}
+process.exit(bad ? 1 : 0);

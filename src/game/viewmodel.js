@@ -1,0 +1,111 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { dynMaterial, lensMaterial, markView } from '../core/dynamic.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z), damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), DEG = Math.PI / 180;
+/** 姿勢都在相機座標（右、上、後），單位公尺與度。 */
+export const POSE = {
+  hip: { p: V(.066, -.186, -.302), r: V(.6, 1.6, -2) },
+  ads: { p: V(0, 0, 0), r: V(0, 0, 0) },
+  sprint: { p: V(.05, -.17, -.20), r: V(-14, 42, 16) },
+  low: { p: V(.09, -.30, -.18), r: V(-34, 10, -6) },
+};
+/** 火箭筒扛在右肩：筒軸在畫面右下，尾端從鏡頭旁邊往後伸。 */
+export const POSE_RPG = {
+  hip: { p: V(.135, -.200, -.420), r: V(1.0, 2.4, -3) },
+  sprint: { p: V(.10, -.235, -.36), r: V(10, 34, 14) },
+  low: { p: V(.12, -.27, -.33), r: V(26, 10, -6) },
+};
+/**
+ * 動作時間軸。gun：[秒, x,y,z(公尺), 俯仰,左右,側傾(度)] 疊加在姿勢上；hand：左手離開護木的位移（槍座標，公尺）；
+ * mag：彈匣跟著左手的時段 [拔出, 換匣, 插入]；ev：[秒, 事件名]，由武器程式接去放音效與補彈。
+ */
+const GRIP = [.012, -.088, .172], AWAY = [-.03, -.36, .20], BOLT = [-.022, .040, .196], PUSH = [0, -.012, -.172];
+export const ACTS = {
+  draw: { dur: .62, gun: [[0, .02, -.24, .06, -38, 12, -8], [.34, -.004, .012, 0, 3, -1, 1], [.62, 0, 0, 0, 0, 0, 0]] },
+  reload: { dur: 1.95, gun: [[0, 0, 0, 0, 0, 0, 0], [.26, -.055, .122, -.052, 21, 17, -37], [.44, -.055, .104, -.046, 18, 18, -40], [.58, -.051, .126, -.052, 23, 17, -36], [1.10, -.055, .118, -.050, 21, 18, -38], [1.34, -.050, .144, -.056, 25, 16, -35], [1.48, -.048, .112, -.050, 18, 16, -33], [1.95, 0, 0, 0, 0, 0, 0]],
+    hand: [[0, 0, 0, 0], [.28, ...GRIP], [.40, ...GRIP], [.62, ...AWAY], [.92, ...AWAY], [1.20, GRIP[0], GRIP[1] - .055, GRIP[2] + .01], [1.32, ...GRIP], [1.46, ...GRIP], [1.84, 0, 0, 0], [1.95, 0, 0, 0]], mag: [.40, .74, 1.32], ev: [[.02, 'cloth'], [.38, 'mag_out'], [1.27, 'mag_in'], [1.32, 'full']] },
+  reload_empty: { dur: 2.45, gun: [[0, 0, 0, 0, 0, 0, 0], [.24, -.055, .122, -.052, 21, 17, -37], [.42, -.055, .102, -.046, 17, 18, -41], [.56, -.051, .126, -.052, 23, 17, -36], [1.04, -.055, .118, -.050, 21, 18, -38], [1.28, -.050, .146, -.056, 26, 16, -35], [1.42, -.050, .110, -.048, 17, 17, -30], [1.76, -.046, .078, -.030, 12, 20, -20], [1.84, -.042, .084, -.012, 15, 19, -23], [2.45, 0, 0, 0, 0, 0, 0]],
+    hand: [[0, 0, 0, 0], [.26, ...GRIP], [.38, ...GRIP], [.58, ...AWAY], [.86, ...AWAY], [1.14, GRIP[0], GRIP[1] - .055, GRIP[2] + .01], [1.26, ...GRIP], [1.38, ...GRIP], [1.66, BOLT[0] - .035, BOLT[1], BOLT[2]], [1.78, ...BOLT], [1.90, BOLT[0] - .02, BOLT[1] - .01, BOLT[2]], [2.30, 0, 0, 0], [2.45, 0, 0, 0]], mag: [.38, .70, 1.26], ev: [[.02, 'cloth'], [.36, 'mag_out'], [1.21, 'mag_in'], [1.77, 'bolt'], [1.80, 'full']] },
+  melee: { dur: .58, gun: [[0, 0, 0, 0, 0, 0, 0], [.09, .035, -.02, .07, -6, -16, -14], [.19, -.105, .055, -.13, 14, 58, 34], [.27, -.115, .045, -.12, 10, 62, 36], [.58, 0, 0, 0, 0, 0, 0]], ev: [[.05, 'swing'], [.17, 'strike']] },
+  holster: { dur: .30, gun: [[0, 0, 0, 0, 0, 0, 0], [.30, .04, -.30, .07, -36, 12, -9]], ev: [[.28, 'swap']] },
+  // 左手放下去拿彈頭，從筒口前面推進去。hand 相對於托筒的位置；round：[彈頭出現在手上, 插到底] 之間彈頭跟著左手走
+  rpg_reload: { dur: 2.35, gun: [[0, 0, 0, 0, 0, 0, 0], [.36, -.066, .030, .100, 21, 17, -18], [.80, -.068, .022, .095, 19, 18, -19], [1.18, -.066, .032, .100, 22, 16, -17], [1.44, -.066, .038, .134, 24, 16, -18], [1.56, -.066, .028, .106, 21, 16, -17], [2.35, 0, 0, 0, 0, 0, 0]],
+    hand: [[0, 0, 0, 0], [.40, -.10, -.34, -.02], [.72, -.12, -.36, -.06], [1.12, PUSH[0] - .004, PUSH[1] - .006, PUSH[2] - .215], [1.22, PUSH[0], PUSH[1], PUSH[2] - .195], [1.46, ...PUSH], [1.60, ...PUSH], [2.05, 0, 0, 0], [2.35, 0, 0, 0]], round: [.72, 1.46], ev: [[.04, 'cloth'], [1.20, 'rocket_in'], [1.46, 'rocket_full']] },
+  throw: { dur: .84, gun: [[0, 0, 0, 0, 0, 0, 0], [.20, .045, -.085, .05, -16, -12, 9], [.48, .055, -.095, .06, -18, -14, 11], [.84, 0, 0, 0, 0, 0, 0]], hand: [[0, 0, 0, 0], [.13, -.05, -.26, .20], [.24, -.06, -.02, .24], [.32, -.02, .21, .10], [.40, .07, .15, -.12], [.50, .07, -.10, -.06], [.68, -.02, -.10, .06], [.84, 0, 0, 0]], ev: [[.10, 'pin'], [.39, 'release']] },
+};
+/** 關鍵影格取樣，段落之間用 smoothstep，節奏由時間間距決定。 */
+function key(T, t, out) { let i = 0; while (i < T.length - 1 && T[i + 1][0] <= t) i++; const a = T[i], b = T[Math.min(i + 1, T.length - 1)], s = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 0, k = s * s * (3 - 2 * s); for (let j = 1; j < a.length; j++) out[j - 1] = a[j] + (b[j] - a[j]) * k; return out; }
+export const EYE = .088;   // 開鏡時眼睛到目鏡面的距離
+
+export class ViewModel {
+  constructor(e) { this.e = e; this.root = new THREE.Group(); this.root.name = 'viewmodel'; this.gun = new THREE.Group(); this.root.add(this.gun); this.ads = 0; this.pose = { p: POSE.hip.p.clone(), r: POSE.hip.r.clone() }; this.rec = { p: V(0, 0, 0), v: V(0, 0, 0), r: V(0, 0, 0), rv: V(0, 0, 0) }; this.sway = V(0, 0, 0); this.bob = 0; this.t = 0; }
+  async load(base = 'assets/weapon/') {
+    const e = this.e, l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); const [g, s] = await Promise.all([l.loadAsync(base + 'm4.glb'), l.loadAsync(base + 'scope.glb')]);
+    const mx = new THREE.AnimationMixer(g.scene); mx.clipAction(g.animations[0]).play(); mx.setTime(0); this.node = {}; g.scene.traverse(o => { this.node[o.name] = o; });
+    for (const o of [this.node.RearIronSight]) if (o) o.visible = false;
+    g.scene.traverse(o => { if (!o.isMesh) return; const m = o.material, arms = m.name === 'arms'; for (const t of [m.map, m.normalMap, m.metalnessMap]) if (t) t.anisotropy = 4;
+      o.material = arms ? dynMaterial(e, { map: m.map, nor: m.normalMap, orm: m.metalnessMap, tint: [.30, .30, .31], rough: 1, metal: 0, roughAdd: .05, view: true, desat: .35 }) : dynMaterial(e, { map: m.map, nor: m.normalMap, orm: m.metalnessMap, tint: [.17, .172, .18], rough: .85, metal: .55, roughAdd: .10, view: true, desat: .3 }); markView(e, o); });
+    g.scene.scale.setScalar(.5); this.gun.add(g.scene); this.model = g.scene; this.scope = s.scene; this.gun.add(s.scene);
+    e.pip ??= new THREE.WebGLRenderTarget(384, 384, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, samples: 4 });
+    s.scene.traverse(o => { if (!o.isMesh) return; if (o.name === 'LensRear') { o.material = this.lens = lensMaterial(e, e.pip.texture); this.lensObj = o; } else if (o.name === 'LensFront') { o.material = lensMaterial(e, null); o.material.uniforms.uAds.value = 0; } else o.material = dynMaterial(e, { scope: true, view: true, side: THREE.DoubleSide }); markView(e, o); });
+    // 導軌頂面高度直接從模型量，瞄準鏡底座才會貼住
+    g.scene.updateMatrixWorld(true); const ray = new THREE.Raycaster(V(.0, 1, .04), V(0, -1, 0)); ray.layers.enable(1); const body = []; this.node.Body.traverse(o => o.isMesh && body.push(o)); const hits = [.0, .03, .06].map(z => { ray.ray.origin.set(.003, 1, z); return ray.intersectObjects(body)[0]?.point.y ?? -9; }); this.rail = Math.max(...hits);
+    this.axisY = this.rail + .041; s.scene.position.set(.0045, this.axisY, .098); this.eyeOff = V(.0045, this.axisY, .098 + EYE);
+    this.muzzle = new THREE.Object3D(); this.muzzle.position.copy(this.node.MuzzleSocket.getWorldPosition(V(0, 0, 0))); this.gun.add(this.muzzle); this.port = new THREE.Object3D(); this.port.position.copy(this.node.EjectionPort.getWorldPosition(V(0, 0, 0))); this.gun.add(this.port); this.rigArms(); return this;
+  }
+  // ------------------------------------------------------------ 左手：兩段式 IK，肩膀在畫面外，伸不到時讓肩膀跟上
+  rigArms() {
+    this.gun.updateMatrixWorld(true); const inv = this.gun.matrixWorld.clone().invert(), M = o => new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), at = m => V(0, 0, 0).setFromMatrixPosition(m), Q = m => { const q = new THREE.Quaternion(); m.decompose(V(0, 0, 0), q, V(0, 0, 0)); return q; }, n = this.node;
+    const S = M(n.UpArm_L), E = M(n.Forearm_L), W = M(n.IK_Hand_Cntrl_L); this.ik = { S: at(S), E: at(E), W: at(W), qS: Q(S), qE: Q(E), qP: Q(M(n.UpArm_L.parent)).invert(), sInv: M(n.UpArm_L.parent).invert(), hInv: M(n.IK_Hand_Cntrl_L.parent).invert() }; this.ik.a = this.ik.S.distanceTo(this.ik.E); this.ik.b = this.ik.E.distanceTo(this.ik.W);
+    this.magRest = at(M(n.Magazine)); this.magInv = M(n.Magazine.parent).invert(); this.handOff = V(0, 0, 0); this.gunAdd = [0, 0, 0, 0, 0, 0];
+    const g = new THREE.SphereGeometry(.031, 14, 10); g.scale(1, 1.18, 1); const lv = new THREE.BoxGeometry(.010, .058, .005); lv.translate(.021, .022, 0); const nk = new THREE.CylinderGeometry(.011, .013, .022, 10); nk.translate(0, .043, 0); this.nade = new THREE.Group(); const mat = dynMaterial(this.e, { tint: [.060, .072, .040], rough: .62, metal: .1, view: true }); for (const q of [g, lv, nk]) { const m = new THREE.Mesh(q, mat); this.nade.add(m); markView(this.e, m); } this.nade.visible = false; this.gun.add(this.nade);
+  }
+  // ------------------------------------------------------------ 火箭筒
+  /** 扳機握把對到卡賓槍的握把，左手收到筒身前段；彈頭另外一件，打出去就藏起來。 */
+  addLauncher(kit) {
+    const M = tint => dynMaterial(this.e, { ...kit.src, tint, roughAdd: .05, view: true }), mk = (n, t) => { const m = new THREE.Mesh(kit.geo[n], M(t)); m.frustumCulled = false; this.rpg.add(m); markView(this.e, m); return m; }; this.rpg = new THREE.Group(); this.rpg.position.set(0, .077, .134); this.tube = mk('tube', [.30, .27, .25]); this.round = mk('round', [.20, .215, .145]); this.rpg.visible = false; this.gun.add(this.rpg);
+    this.m4 = [this.scope]; this.model.traverse(o => { if (o.isMesh && o.visible && o !== this.node.RearIronSight && !this.isArm(o)) this.m4.push(o); }); this.mz4 = this.muzzle.position.clone(); this.mzR = V(0, .077, .134 + kit.meta.muzzle); this.eye4 = this.eyeOff.clone(); this.eyeR = V(kit.meta.sight[0], .077 + kit.meta.sight[1], .134 + kit.meta.rear[2] + .20);
+  }
+  /** 各關前景武器的明暗：k＝環境光倍率，arms＝袖子與手套另外乘的顏色。 */
+  setLook(k = 1, arms = [1, 1, 1]) {
+    this.root.traverse(o => { const u = o.material?.uniforms; if (!u?.uAmb || !u.uTint) return; const b = o.material.userData.base ??= { amb: u.uAmb.value, tint: u.uTint.value.clone() }; u.uAmb.value = b.amb * k; if (this.isArm(o)) u.uTint.value.copy(b.tint).multiply(V(...arms)); });
+  }
+  isArm(o) { for (let p = o; p; p = p.parent) if (/^FPArms/.test(p.name)) return true; return false; }
+  setWeapon(n) {
+    if (!this.rpg) return; const r = n === 'rpg'; this.wp = n; for (const o of this.m4) o.visible = !r; this.rpg.visible = r; this.muzzle.position.copy(r ? this.mzR : this.mz4); this.eyeOff.copy(r ? this.eyeR : this.eye4); this.hold = r ? V(0, .032, .140) : null; if (!r) this.ikOn = true;
+  }
+  play(name, speed = 1) { this.act = { ...ACTS[name], name, t: 0, speed, n: 0 }; return this.act; }
+  stop() { this.act = null; this.round?.position.set(0, 0, 0); }
+  get busy() { return !!this.act; }
+  animate(dt) {
+    const A = this.act, g = this.gunAdd, h = this.handOff; g.fill(0); h.set(0, 0, 0); let mag = null, hide = false;
+    if (A) { const t0 = A.t; A.t += dt * A.speed; while (A.ev && A.n < A.ev.length && A.ev[A.n][0] <= A.t) { const e = A.ev[A.n++][1]; this.onAct?.(e, A.name); } key(A.gun, A.t, g); if (A.hand) h.fromArray(key(A.hand, A.t, [0, 0, 0])); if (A.mag) { const [a, s, b] = A.mag; if (A.t > a && A.t < b) { mag = h.clone().sub(V(...GRIP)); hide = A.t > s - .10 && A.t < s + .02; } } this.nade.visible = A.name === 'throw' && A.t > .10 && A.t < .39; if (this.act === A && A.t >= A.dur) this.act = null; } else this.nade.visible = false;
+    if (this.round && A?.round) { const [a, b] = A.round; if (A.t >= a && A.t < b) { this.round.visible = true; this.round.position.copy(h).sub(V(...PUSH)); } else this.round.position.set(0, 0, 0); }
+    if (!this.ik) return; const M = this.node.Magazine; M.visible = !hide && this.wp !== 'rpg'; const mp = this.magRest.clone(); if (mag) mp.add(mag); M.position.copy(mp.applyMatrix4(this.magInv));
+  }
+  /** 肩膀固定在鏡頭座標（畫面左下外側）、手肘朝下，槍怎麼轉都不會把手臂甩上來。 */
+  solveArm() {
+    if (!this.ik) return; const h = this.hold ? this.handOff.clone().add(this.hold) : this.handOff; const moved = h.lengthSq() > 1e-8; if (!moved && !this.ikOn) return; this.ikOn = moved; const { S, E, W, qS, qE, qP, sInv, hInv, a, b } = this.ik, T = W.clone().add(h), n = this.node; n.IK_Hand_Cntrl_L.position.copy(T.clone().applyMatrix4(hInv)); if (this.nade.visible) this.nade.position.copy(T).add(V(.045, .035, -.075));
+    const qi = this.root.quaternion.clone().invert(), w = Math.min(1, h.length() / .10), s = S.clone().lerp(V(-.185, -.27, -.03).sub(this.root.position).applyQuaternion(qi), w), d = T.clone().sub(s); let L = d.length(); const mx = (a + b) * .985; if (L > mx) { s.addScaledVector(d, (L - mx) / L); d.subVectors(T, s); L = mx; } d.normalize(); const c = (a * a + L * L - b * b) / (2 * a * L), r = a * Math.sqrt(Math.max(0, 1 - c * c)), pole = E.clone().sub(S).normalize().lerp(V(-.6, -1, .15).normalize().applyQuaternion(qi), w); pole.addScaledVector(d, -pole.dot(d)).normalize(); const e = s.clone().addScaledVector(d, a * c).addScaledVector(pole, r);
+    const q1 = new THREE.Quaternion().setFromUnitVectors(E.clone().sub(S).normalize(), e.clone().sub(s).normalize()).multiply(qS), q2 = new THREE.Quaternion().setFromUnitVectors(W.clone().sub(E).normalize(), T.clone().sub(e).normalize()).multiply(qE); n.UpArm_L.position.copy(s.applyMatrix4(sInv)); n.UpArm_L.quaternion.copy(qP).multiply(q1); n.Forearm_L.quaternion.copy(q1).invert().multiply(q2);
+  }
+  /** 槍用自己的視角投影，曳光要從畫面上看到的槍口出發，得把位置換算到世界鏡頭的視角。 */
+  muzzleWorld(cam, out = V(0, 0, 0)) { this.muzzle.getWorldPosition(out).applyMatrix4(cam.matrixWorldInverse); const k = Math.tan(cam.fov * DEG / 2) / Math.tan(this.e.gunFov * DEG / 2); out.x *= k; out.y *= k; return out.applyMatrix4(cam.matrixWorld); }
+  kick(v = 1) { const r = this.rec, a = this.ads; r.v.z += 1.25 * v * (1 - .35 * a); r.v.y += .20 * v * (1 - .6 * a); r.rv.x += (150 - 95 * a) * v; r.rv.y += (Math.random() - .5) * (120 - 80 * a) * v; r.rv.z += (Math.random() - .5) * 260 * v; }
+  update(dt, cam, { ads = 0, move = 0, sprint = 0, look = [0, 0], air = 0, lower = 0 } = {}) {
+    this.animate(dt); const P = this.pose, r = this.rec, G = this.gunAdd; this.t += dt; this.ads = ads; const k = ads * ads * (3 - 2 * ads);
+    const S = this.wp === 'rpg' ? POSE_RPG : POSE, tp = V(0, 0, 0), tr = V(0, 0, 0); tp.copy(S.hip.p); tr.copy(S.hip.r); tp.lerp(S.sprint.p, sprint); tr.lerp(S.sprint.r, sprint); tp.lerp(S.low.p, lower); tr.lerp(S.low.r, lower); tp.x += G[0]; tp.y += G[1]; tp.z += G[2]; tr.x += G[3]; tr.y += G[4]; tr.z += G[5];
+    for (let n = Math.ceil(dt * 240), h = dt / n, i = 0; i < n; i++) { r.v.addScaledVector(r.p, -420 * h).multiplyScalar(Math.exp(-24 * h)); r.p.addScaledVector(r.v, h); r.rv.addScaledVector(r.r, -380 * h).multiplyScalar(Math.exp(-21 * h)); r.r.addScaledVector(r.rv, h); }
+    this.sway.x = damp(this.sway.x, THREE.MathUtils.clamp(-look[0] * .9, -4.5, 4.5), 9, dt); this.sway.y = damp(this.sway.y, THREE.MathUtils.clamp(-look[1] * .9, -4, 4), 9, dt);
+    this.bob += dt * (5.2 + 4.2 * sprint) * Math.min(1, move) * 1.55; const b = Math.min(1, move) * (1 - .88 * k) * (1 + .9 * sprint), bx = Math.cos(this.bob) * .0062 * b, by = -Math.abs(Math.sin(this.bob)) * .0085 * b + .004 * b, br = Math.sin(this.bob) * .8 * b * (this.bobScale ?? 1), id = (1 - .75 * k), ix = Math.sin(this.t * 1.1) * .0011 * id, iy = Math.sin(this.t * 1.7 + 1) * .0014 * id;
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler((tr.x + r.r.x) * DEG + this.sway.y * DEG * (1 - .5 * k), (tr.y + r.r.y) * DEG + this.sway.x * DEG * (1 - .5 * k), (tr.z + r.r.z) * DEG + br * DEG + this.sway.x * -.6 * DEG, 'YXZ'));
+    const qa = new THREE.Quaternion().setFromEuler(new THREE.Euler((r.r.x * .32) * DEG + this.sway.y * DEG * .12, (r.r.y * .32) * DEG + this.sway.x * DEG * .12, (r.r.z * .4) * DEG, 'YXZ')); const qh = q.clone().slerp(qa, k);
+    // 開鏡時繞眼點旋轉，鏡筒才會一直對著眼睛
+    const pa = this.eyeOff.clone().negate().applyQuaternion(qa), ph = tp.clone(); this.root.position.copy(ph.lerp(pa, k)).add(V(bx + ix + r.p.x, by + iy + r.p.y * .5 - air * .012, r.p.z)); this.root.quaternion.copy(qh);
+    this.root.position.addScaledVector(V(this.sway.x * -.0012, this.sway.y * .0012, 0), 1 - .8 * k);
+    this.solveArm(); const m = this.world = new THREE.Matrix4().multiplyMatrices(cam.matrixWorld, new THREE.Matrix4().compose(this.root.position, this.root.quaternion, V(1, 1, 1))); this.root.matrixAutoUpdate = false; this.root.matrix.copy(m); this.root.matrixWorldNeedsUpdate = true; this.root.updateMatrixWorld(true);
+    if (this.lens) { const u = this.lens.uniforms; u.uAds.value = k > .55 ? Math.min(1, (k - .55) / .3) : 0; u.uCtr.value.setFromMatrixPosition(this.lensObj.matrixWorld).add(V(0, 0, -.0116).applyQuaternion(this.lensObj.getWorldQuaternion(new THREE.Quaternion()))); u.uAxis.value.set(0, 0, 1).transformDirection(this.lensObj.matrixWorld); }
+  }
+}

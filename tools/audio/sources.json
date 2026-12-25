@@ -1,0 +1,1574 @@
+{
+ "ffsl": {
+  "A_17": "Master Tracks/1911/A_17.wav",
+  "A_19": "Master Tracks/1911/A_19.wav",
+  "A_24": "Master Tracks/1911/A_24.wav",
+  "A_26": "Master Tracks/1911/A_26.wav",
+  "A_30": "Master Tracks/1911/A_30.wav",
+  "A_31": "Master Tracks/1911/A_31.wav",
+  "A_34P": "Prepared SFX/1911/A_34P.wav",
+  "A_36": "Master Tracks/1911/A_36.wav",
+  "A_42P": "Prepared SFX/1911/A_42P.wav",
+  "A_5": "Master Tracks/1911/A_5.wav",
+  "C_1": "Master Tracks/AK-47/C_1.wav",
+  "C_10": "Master Tracks/AK-47/C_10.wav",
+  "C_11": "Master Tracks/AK-47/C_11.wav",
+  "C_13": "Master Tracks/AK-47/C_13.wav",
+  "C_14": "Master Tracks/AK-47/C_14.wav",
+  "C_15": "Master Tracks/AK-47/C_15.wav",
+  "C_2": "Master Tracks/AK-47/C_2.wav",
+  "C_28P": "Prepared SFX/AK-47/C_28P.wav",
+  "C_31P": "Prepared SFX/AK-47/C_31P.wav",
+  "C_42": "Master Tracks/AK-47/C_42.wav",
+  "C_5": "Master Tracks/AK-47/C_5.wav",
+  "C_7": "Master Tracks/AK-47/C_7.wav",
+  "D_10": "Master Tracks/AR-15/D_10.wav",
+  "D_13": "Master Tracks/AR-15/D_13.wav",
+  "D_14": "Master Tracks/AR-15/D_14.wav",
+  "D_15": "Master Tracks/AR-15/D_15.wav",
+  "D_16": "Master Tracks/AR-15/D_16.wav",
+  "D_20": "Master Tracks/AR-15/D_20.wav",
+  "D_22": "Master Tracks/AR-15/D_22.wav",
+  "D_24P": "Prepared SFX/AR-15/D_24P.wav",
+  "D_27": "Master Tracks/AR-15/D_27.wav",
+  "D_29": "Master Tracks/AR-15/D_29.wav",
+  "D_32P": "Prepared SFX/AR-15/D_32P.wav",
+  "D_4": "Master Tracks/AR-15/D_4.wav",
+  "D_5": "Master Tracks/AR-15/D_5.wav",
+  "D_6": "Master Tracks/AR-15/D_6.wav",
+  "D_7": "Master Tracks/AR-15/D_7.wav",
+  "D_8": "Master Tracks/AR-15/D_8.wav",
+  "H_16P": "Prepared SFX/CD/H_16P.wav",
+  "H_18": "Master Tracks/Charles Daly/H_18.wav",
+  "H_2": "Master Tracks/Charles Daly/H_2.wav",
+  "H_20": "Master Tracks/Charles Daly/H_20.wav",
+  "H_21P": "Prepared SFX/CD/H_21P.wav",
+  "H_3": "Master Tracks/Charles Daly/H_3.wav",
+  "H_6": "Master Tracks/Charles Daly/H_6.wav",
+  "H_7": "Master Tracks/Charles Daly/H_7.wav",
+  "H_8": "Master Tracks/Charles Daly/H_8.wav",
+  "J_1": "Master Tracks/Marvel Suppressed .22 Handgun/J_1.wav",
+  "J_2": "Master Tracks/Marvel Suppressed .22 Handgun/J_2.wav",
+  "M_20": "Master Tracks/Mosin Nagant/M_20.wav",
+  "M_21P": "Prepared SFX/Mosin Nagant/M_21P.wav",
+  "M_26P": "Prepared SFX/Mosin Nagant/M_26P.wav",
+  "M_8": "Master Tracks/Mosin Nagant/M_8.wav",
+  "M_9": "Master Tracks/Mosin Nagant/M_9.wav",
+  "O_17P": "Prepared SFX/Nova/O_17P.wav",
+  "O_21P": "Prepared SFX/Nova/O_21P.wav",
+  "O_6": "Master Tracks/Nova/O_6.wav",
+  "U_14P": "Prepared SFX/SKS/U_14P.wav",
+  "U_15": "Master Tracks/SKS/U_15.wav",
+  "U_19P": "Prepared SFX/SKS/U_19P.wav",
+  "U_3": "Master Tracks/SKS/U_3.wav",
+  "U_4": "Master Tracks/SKS/U_4.wav",
+  "U_6": "Master Tracks/SKS/U_6.wav",
+  "W_12": "Master Tracks/Tikka/W_12.wav",
+  "W_13": "Master Tracks/Tikka/W_13.wav",
+  "W_16": "Master Tracks/Tikka/W_16.wav",
+  "W_24P": "Prepared SFX/Tikka/W_24P.wav",
+  "W_26": "Master Tracks/Tikka/W_26.wav",
+  "W_29P": "Prepared SFX/Tikka/W_29P.wav",
+  "W_4": "Master Tracks/Tikka/W_4.wav",
+  "W_5": "Master Tracks/Tikka/W_5.wav",
+  "W_6": "Master Tracks/Tikka/W_6.wav",
+  "W_9": "Master Tracks/Tikka/W_9.wav",
+  "X_11": "Master Tracks/Walther PPQ/X_11.wav",
+  "X_17": "Master Tracks/Walther PPQ/X_17.wav",
+  "X_18": "Master Tracks/Walther PPQ/X_18.wav",
+  "X_2": "Master Tracks/Walther PPQ/X_2.wav",
+  "X_31P": "Prepared SFX/Walther PPQ/X_31P.wav",
+  "X_39P": "Prepared SFX/Walther PPQ/X_39P.wav",
+  "X_8": "Master Tracks/Walther PPQ/X_8.wav"
+ },
+ "fsd": {
+  "132929": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "CkSned",
+   "title": "Explosion and Rubble/Debris"
+  },
+  "144890": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Crack_of_branch.wav"
+  },
+  "144945": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Crack_of_branch_2.wav"
+  },
+  "147867": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "letssfx",
+   "title": "shatter.wav"
+  },
+  "148972": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Squelch_4.wav"
+  },
+  "162260": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "Railgun - Extremely LOUD Cannon"
+  },
+  "164220": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Thud_metallic_1.wav"
+  },
+  "164494": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Creak_floorboard 01.wav"
+  },
+  "164561": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Clang metallic 2.wav"
+  },
+  "164562": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Clang metallic 1.wav"
+  },
+  "164566": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Door impact 1.wav"
+  },
+  "164663": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Door_slam_2.wav"
+  },
+  "171758": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Groan_male_normalised.wav"
+  },
+  "172407": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "EagleStealthTeam",
+   "title": "Creaking Metal - With Metallic Reverb"
+  },
+  "182429": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "Explosion"
+  },
+  "182431": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "Explosive 1 v2 [DOD 130303].flac"
+  },
+  "182713": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "Keychain Movement.flac"
+  },
+  "182797": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "Windy Explosion.flac"
+  },
+  "182904": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "toiletrolltube",
+   "title": "kitchen window 15 - 3.2.11.wav"
+  },
+  "182923": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "toiletrolltube",
+   "title": "living room window 11 - 3.2.11.wav"
+  },
+  "183450": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "corkscr3w",
+   "title": "Wood Crack 5"
+  },
+  "183453": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "corkscr3w",
+   "title": "Wood Crack 1"
+  },
+  "184275": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "Distant Tank Shots.flac"
+  },
+  "186951": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "ReadeOnly",
+   "title": "cannon_boom7.wav"
+  },
+  "187676": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "Driving Tank Engine.flac"
+  },
+  "187767": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "Cannon Shot"
+  },
+  "193058": {
+   "split": "eval",
+   "lic": "CC0 1.0",
+   "by": "Nomadyag",
+   "title": "ratchet.wav"
+  },
+  "203368": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "C_Rogers",
+   "title": "glass-shattering-hit_01.ogg"
+  },
+  "203372": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "C_Rogers",
+   "title": "glass-shattering_04.ogg"
+  },
+  "203373": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "C_Rogers",
+   "title": "glass-shattering_03.ogg"
+  },
+  "203374": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "C_Rogers",
+   "title": "glass-shattering_02.ogg"
+  },
+  "208689": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Ownederd",
+   "title": "jacket zipping and rustling"
+  },
+  "208696": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "peridactyloptrix",
+   "title": "Glass smash under boot (+ footsteps)"
+  },
+  "209393": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "peridactyloptrix",
+   "title": "Kung Fu punch 2"
+  },
+  "214191": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "kikuchiyo",
+   "title": "ceramicCups3.wav"
+  },
+  "216878": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "CastIronCarousel",
+   "title": "Squeaky door opened quickly.wav"
+  },
+  "216881": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "CastIronCarousel",
+   "title": "opening squeaky wooden door.wav"
+  },
+  "218888": {
+   "split": "dev",
+   "lic": "CC BY 3.0",
+   "by": "qubodup",
+   "title": "Door Smash 3"
+  },
+  "218889": {
+   "split": "dev",
+   "lic": "CC BY 3.0",
+   "by": "qubodup",
+   "title": "Door Smash 2"
+  },
+  "233606": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Agaxly",
+   "title": "Breaking Glass #2.wav"
+  },
+  "234782": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "wubitog",
+   "title": "Steam/hiss"
+  },
+  "240475": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Godowan",
+   "title": "velcro3.wav"
+  },
+  "240478": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Godowan",
+   "title": "velcro.wav"
+  },
+  "245410": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Spankous",
+   "title": "breaking glass.wav"
+  },
+  "248258": {
+   "split": "eval",
+   "lic": "CC0 1.0",
+   "by": "stondi",
+   "title": "floorboards creaking"
+  },
+  "249931": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "hintringer",
+   "title": "pressing a light toggle switch"
+  },
+  "253628": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "KingBowser",
+   "title": "Compressors #2.ogg"
+  },
+  "256857": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Kodack",
+   "title": "Punching a Door"
+  },
+  "267893": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "coolguy244e",
+   "title": "Bullet Hit Metal"
+  },
+  "272556": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "sturmankin",
+   "title": "lino_17c_boots_run.wav"
+  },
+  "272557": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "sturmankin",
+   "title": "lino_18c_trekkingboots_run.wav"
+  },
+  "273116": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "sturmankin",
+   "title": "paving_17c_boots_run.wav"
+  },
+  "273117": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "sturmankin",
+   "title": "paving_18c_trekkingboots_run.wav"
+  },
+  "273399": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "sturmankin",
+   "title": "wood_17c_boots_run.wav"
+  },
+  "273409": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "sturmankin",
+   "title": "wood_18c_trekkingboots_run.wav"
+  },
+  "273647": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qyxs",
+   "title": "Glass Bottle Shatter.wav"
+  },
+  "278930": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "sturmankin",
+   "title": "soil_17c_boots_run.wav"
+  },
+  "278931": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "sturmankin",
+   "title": "soil_18c_trekkingboots_run.wav"
+  },
+  "319529": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Vehicle",
+   "title": "metal-hammer-hit-01.wav"
+  },
+  "321143": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "rodincoil",
+   "title": "Concrete and Glass breaking in dumpster"
+  },
+  "332661": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Reitanna",
+   "title": "big thud.wav"
+  },
+  "332668": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Reitanna",
+   "title": "big thud2.wav"
+  },
+  "333449": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "noisesounds",
+   "title": "centraleverwarming .wav"
+  },
+  "337226": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Anthousai",
+   "title": "pentax me - shutter 01.wav"
+  },
+  "337233": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Anthousai",
+   "title": "bullet shells - single - consolidated.wav"
+  },
+  "337236": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Anthousai",
+   "title": "bullet shells - handfull - consolidated.wav"
+  },
+  "340496": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "mickyman5000",
+   "title": "Metallic_Barrel_Hits_Various.wav"
+  },
+  "340523": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "mickyman5000",
+   "title": "Metallic_Ringing_Clicks_Hits.wav"
+  },
+  "340567": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "mickyman5000",
+   "title": "Hollow_Thuds_Many.wav"
+  },
+  "340594": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "mickyman5000",
+   "title": "Drill_Held_Slow.wav"
+  },
+  "340632": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "mickyman5000",
+   "title": "Factory_Crane_Bang.wav"
+  },
+  "340686": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "mickyman5000",
+   "title": "JCB_Hydraulic_Power_Steering.wav"
+  },
+  "340687": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "mickyman5000",
+   "title": "JCB_Moving.wav"
+  },
+  "340728": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "mickyman5000",
+   "title": "JCB_Engine_High_Revs.wav"
+  },
+  "340733": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "mickyman5000",
+   "title": "JCB_Bucket_Rattling.wav"
+  },
+  "346692": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Body fall_04.wav"
+  },
+  "346693": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Body fall_03.wav"
+  },
+  "346694": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Body fall_02.wav"
+  },
+  "346695": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Body fall_01.wav"
+  },
+  "348243": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "newagesoup",
+   "title": "PUNCH-BOXING-02.wav"
+  },
+  "349265": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Clatter wood_02.wav"
+  },
+  "349269": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Clatter wood_06.wav"
+  },
+  "349271": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Clatter wood_10.wav"
+  },
+  "349273": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Adam_N",
+   "title": "Clatter wood_11.wav"
+  },
+  "353799": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "monte32",
+   "title": "Footsteps_6_Dirt_shoe.wav"
+  },
+  "354102": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Bini_trns",
+   "title": "single small branch snapping, close up, high frequency, H6.wav"
+  },
+  "354103": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Bini_trns",
+   "title": "few small branches snapping, close up, high frequency,H6.wav"
+  },
+  "361414": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "toiletrolltube",
+   "title": "160928_0049 wind.wav"
+  },
+  "362431": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "AlexanderChe",
+   "title": "basement Pravdi st. 24 160928_0260.wav"
+  },
+  "367052": {
+   "split": "eval",
+   "lic": "CC0 1.0",
+   "by": "TheBuilder15",
+   "title": "Wooden door creaking"
+  },
+  "369924": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "mephisto_egmont",
+   "title": "Metal Doors Close.wav"
+  },
+  "372713": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - tight pizzicato - C2 (pizzT_C1_v1_RR1.wav)"
+  },
+  "372730": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - tight pizzicato - E2 (pizzT_E1_v2_RR1.wav)"
+  },
+  "372734": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - tight pizzicato - F#2 (pizzT_G1_v2_RR1.wav)"
+  },
+  "372739": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - tight pizzicato - C2 (pizzT_C1_v1_RR2.wav)"
+  },
+  "372756": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - tight pizzicato - E2 (pizzT_E1_v2_RR2.wav)"
+  },
+  "372760": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - tight pizzicato - F#2 (pizzT_G1_v2_RR2.wav)"
+  },
+  "372762": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - A3 (spic_A2_v1_RR1.wav)"
+  },
+  "372766": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - C4 (spic_C3_v1_RR1.wav)"
+  },
+  "372767": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - D3 (spic_D2_v1_RR1.wav)"
+  },
+  "372769": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - E2 (spic_E1_v1_RR1.wav)"
+  },
+  "372771": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - E#3 (spic_F2_v1_RR1.wav)"
+  },
+  "372773": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - F#2 (spic_G1_v1_RR1.wav)"
+  },
+  "372775": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - A3 (spic_A2_v2_RR1.wav)"
+  },
+  "372776": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - B2 (spic_B1_v2_RR1.wav)"
+  },
+  "372782": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - E2 (spic_E1_v2_RR1.wav)"
+  },
+  "372788": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - A3 (spic_A2_v1_RR2.wav)"
+  },
+  "372791": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - C2 (spic_C1_v1_RR2.wav)"
+  },
+  "372793": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - D3 (spic_D2_v1_RR2.wav)"
+  },
+  "372799": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - F#2 (spic_G1_v1_RR2.wav)"
+  },
+  "372802": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - B2 (spic_B1_v2_RR2.wav)"
+  },
+  "372805": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - C4 (spic_C3_v2_RR2.wav)"
+  },
+  "372806": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - D3 (spic_D2_v2_RR2.wav)"
+  },
+  "372808": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - spiccato - E2 (spic_E1_v2_RR2.wav)"
+  },
+  "372815": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - vibrato sustain - B2 (susvib_B1_v1_1.wav)"
+  },
+  "372817": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - vibrato sustain - C2 (susvib_C1_v1_1.wav)"
+  },
+  "372821": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - vibrato sustain - E2 (susvib_E1_v1_1.wav)"
+  },
+  "372824": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - vibrato sustain - E#3 (susvib_F2_v1_1.wav)"
+  },
+  "372833": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - vibrato sustain - D3 (susvib_D2_v3_1.wav)"
+  },
+  "372842": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - tremolo - B2 (trem_B1_v1_1.wav)"
+  },
+  "372858": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - tremolo - D3 (trem_D2_v2_1.wav)"
+  },
+  "372860": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cello Section - tremolo - E2 (trem_E1_v2_1.wav)"
+  },
+  "373176": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "F Horn - muted sustain - E#3 (MOHorn_mute_F2_v1_1.wav)"
+  },
+  "373179": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "F Horn - muted sustain - A#2 (MOHorn_mute_A#1_v2_1.wav)"
+  },
+  "373197": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "F Horn - staccato - F#2 (MOHorn_stac_G1_v1_rr1.wav)"
+  },
+  "373219": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "F Horn - staccato - D#2 (MOHorn_stac_D#1_v1_rr2.wav)"
+  },
+  "373244": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "F Horn - sustain - C2 (MOHorn_sus_C1_v1_1.wav)"
+  },
+  "373261": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "F Horn - sustain - A3 (MOHorn_sus_A2_v3_1.wav)"
+  },
+  "373269": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "F Horn - sustain - D3 (MOHorn_sus_D2_v4_1.wav)"
+  },
+  "373914": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Timpani - F2 (Timpani1_Hit_v3_rr1_Sum.wav)"
+  },
+  "373928": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Timpani - F2 (Timpani1_Hit_v3_rr2_Sum.wav)"
+  },
+  "374193": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Tuba - staccato - A#1 (Tuba3_stac_A#0_v2_rr1_Sum.wav)"
+  },
+  "374209": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Tuba - staccato - A#1 (Tuba3_stac_A#0_v2_rr2_Sum.wav)"
+  },
+  "374252": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Tuba - sustain - D#2 (Tuba3_sus_D#1_v1_rr1_Mid.wav)"
+  },
+  "374265": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Tuba - sustain - A#1 (Tuba3_sus_A#0_v3_rr1_Mid.wav)"
+  },
+  "374392": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Viola Section - spiccato - B3 (Violas_spic_B2_v1_rr1.wav)"
+  },
+  "374404": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Viola Section - spiccato - B3 (Violas_spic_B2_v2_rr1.wav)"
+  },
+  "374410": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Viola Section - spiccato - E3 (Violas_spic_E2_v2_rr1.wav)"
+  },
+  "374444": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Viola Section - vibrato sustain - D3 (ViolaEns_susvib_D2_v1_1.wav)"
+  },
+  "374457": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Viola Section - vibrato sustain - D3 (ViolaEns_susvib_D2_v2_1.wav)"
+  },
+  "374462": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Viola Section - vibrato sustain - E#4 (ViolaEns_susvib_F3_v2_1.wav)"
+  },
+  "374476": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Viola Section - tremolo - F#5 (Violas_trem_G4_v1_rr1.wav)"
+  },
+  "374485": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Viola Section - tremolo - E5 (Violas_trem_E4_v2_rr1.wav)"
+  },
+  "374600": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Violin Section - tremolo - A4 (VlnEns_Trem_A3_v1.wav)"
+  },
+  "374606": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Violin Section - tremolo - E5 (VlnEns_Trem_E4_v1.wav)"
+  },
+  "374609": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Violin Section - tremolo - F#5 (VlnEns_Trem_G4_v1.wav)"
+  },
+  "374614": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Violin Section - tremolo - C5 (VlnEns_Trem_C4_v2.wav)"
+  },
+  "374891": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "OldTrombone - F1 (Trombone_Short_F1_v3_2.wav)"
+  },
+  "374892": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "OldTrombone - F1 (Trombone_Short_F1_v3_3.wav)"
+  },
+  "374953": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "OldTrombone - A#1 (Trombone_Sustain_A#1_v5_1.wav)"
+  },
+  "374968": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "OldTrombone - A1 (Trombone_Sustain_A1_v4_1.wav)"
+  },
+  "374969": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "OldTrombone - A1 (Trombone_Sustain_A1_v5_1.wav)"
+  },
+  "374985": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "OldTrombone - C2 (Trombone_Sustain_C2_v4_2.wav)"
+  },
+  "374986": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "OldTrombone - C2 (Trombone_Sustain_C2_v5_1.wav)"
+  },
+  "375031": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "OldTrombone - F1 (Trombone_Sustain_F1_v3_1.wav)"
+  },
+  "375035": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "OldTrombone - F1 (Trombone_Sustain_F1_v5_2.wav)"
+  },
+  "375057": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "OldTrombone - G1 (Trombone_Sustain_G1_v4_1.wav)"
+  },
+  "375365": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Snare (snare1_f_2.wav)"
+  },
+  "375367": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Snare (snare1_ff_1.wav)"
+  },
+  "375396": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Snare (snare1_rimshot_f.wav)"
+  },
+  "375518": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cymbals (susp_hit_softmall_roll1.wav)"
+  },
+  "375519": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cymbals (susp_hit_softmall_roll2_cresc.wav)"
+  },
+  "375528": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Cymbals (susp_hit_woodmall_roll_fx.wav)"
+  },
+  "375531": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Gong (gong_hit_ff_hard.wav)"
+  },
+  "375537": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Gong (gong_hit_mp.wav)"
+  },
+  "375543": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Samulis",
+   "title": "Gong (gong_hit_pp.wav)"
+  },
+  "381656": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "13FPanska_Prochazkova_Lucie",
+   "title": "oblékání a svlékání bundy - dressing and undressing jackets.wav"
+  },
+  "386007": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "kessir",
+   "title": "Rabbit Thump on Soil"
+  },
+  "386113": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "ldezem",
+   "title": "Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time short"
+  },
+  "386114": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "ldezem",
+   "title": "Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time short v2"
+  },
+  "386117": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "ldezem",
+   "title": "Anvil - Lokomo A 100 kg - Forging hot steel 1 time short"
+  },
+  "386173": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "ldezem",
+   "title": "Chain pulley 750kg - Pulled down 1 short"
+  },
+  "386224": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "ldezem",
+   "title": "Wood - Chopping 1 snappy"
+  },
+  "386792": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "RichieMcMullen",
+   "title": "engine_idle_loop_2.wav"
+  },
+  "388506": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "singingmonk02",
+   "title": "DrippingWater.wav"
+  },
+  "388507": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "singingmonk02",
+   "title": "DrippingSink.wav"
+  },
+  "389609": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "16coreyn",
+   "title": "Crows-Clean_mixdown.wav"
+  },
+  "389793": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "krnash",
+   "title": "Breaking Glass Window.wav"
+  },
+  "389804": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "krnash",
+   "title": "Shattering Glass.wav"
+  },
+  "389805": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "krnash",
+   "title": "Tearing Cotton Cloth.wav"
+  },
+  "390124": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "XPLOman",
+   "title": "Door Creak 01"
+  },
+  "391503": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "nathaliacv",
+   "title": "VELCRO.wav"
+  },
+  "392070": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Alexbuk",
+   "title": "METAL SFX & FOLEY, light metal tap with reverb (empty canister hit with a coin).wav"
+  },
+  "394731": {
+   "split": "eval",
+   "lic": "CC0 1.0",
+   "by": "jasonlee3071",
+   "title": "Humming Electric Sound.mp3"
+  },
+  "394859": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "islandan",
+   "title": "tlf-walking_running_gravel_02.wav"
+  },
+  "395041": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "AslakHostaker",
+   "title": "Turn crank_Squeak_Old_Metal_Machine_Loop.wav"
+  },
+  "395883": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "jokallset",
+   "title": "flame in furnace.wav"
+  },
+  "396240": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "weaveofkev",
+   "title": "Welding_Electric Sparks.wav"
+  },
+  "396316": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "morganpurkis",
+   "title": "Meaty Gunshot.wav"
+  },
+  "396429": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "SoundEffEcks",
+   "title": "ClothingEquip.mp3"
+  },
+  "398734": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Anthousai",
+   "title": "owl.wav"
+  },
+  "399626": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "SoundsForHim",
+   "title": "Male grunt.MP3"
+  },
+  "400866": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "eardeer",
+   "title": "metallic thumps.wav"
+  },
+  "401609": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "1histori",
+   "title": "Air Explosion.wav"
+  },
+  "402465": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "LampEight",
+   "title": "Door Open Close Heavy Wooden Hard Loud Creak Seal Theatre"
+  },
+  "403642": {
+   "split": "eval",
+   "lic": "CC0 1.0",
+   "by": "LamaMakesMusic",
+   "title": "Wood_Bones_Break_Quick_Dry - 04.wav"
+  },
+  "403643": {
+   "split": "eval",
+   "lic": "CC0 1.0",
+   "by": "LamaMakesMusic",
+   "title": "Wood_Bones_Break_Quick_Dry - 03.wav"
+  },
+  "403644": {
+   "split": "eval",
+   "lic": "CC0 1.0",
+   "by": "LamaMakesMusic",
+   "title": "Wood_Bones_Break_Quick_Dry - 02.wav"
+  },
+  "403645": {
+   "split": "eval",
+   "lic": "CC0 1.0",
+   "by": "LamaMakesMusic",
+   "title": "Wood_Bones_Break_Quick_Dry - 01.wav"
+  },
+  "405139": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Mjeno",
+   "title": "Autumn leaves falling on forest floor, fly nearby"
+  },
+  "405140": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Mjeno",
+   "title": "Autumn leaves falling on forest floor, moderate wind (loopable)"
+  },
+  "406197": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "kyles",
+   "title": "door metal big heavy close kinda slam thud echo offmic.wav"
+  },
+  "406270": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Anthousai",
+   "title": "hit - wooden 04.wav"
+  },
+  "406272": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Anthousai",
+   "title": "hit - wooden 02.wav"
+  },
+  "406274": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Anthousai",
+   "title": "hit - wooden 08.wav"
+  },
+  "406276": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "Anthousai",
+   "title": "hit - wooden 06.wav"
+  },
+  "406628": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "tlcolbe",
+   "title": "Bathroom door slam open with handle_harder hit.wav"
+  },
+  "407012": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "erothebest",
+   "title": "Wind_Arctic_Storm_Breeze-002.wav"
+  },
+  "407025": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "erothebest",
+   "title": "Wind_Arctic_Storm_Breeze-019.wav"
+  },
+  "407029": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "erothebest",
+   "title": "Wind_Arctic_Storm_Breeze-021.wav"
+  },
+  "410559": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "MichelleGrobler",
+   "title": "Old camera flash.wav"
+  },
+  "411370": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "penetrermind",
+   "title": "Gong_01.wav"
+  },
+  "418009": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "derjuli",
+   "title": "Dripping Faucet 2"
+  },
+  "418016": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "derjuli",
+   "title": "Dripping Faucet 3"
+  },
+  "422342": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "BehanSean",
+   "title": "heavy breathing.wav"
+  },
+  "425268": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "77Pacer",
+   "title": "Airplane/Tank Engine Sound"
+  },
+  "427972": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "lipalearning",
+   "title": "male grunt.wav"
+  },
+  "429130": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "leonelmail",
+   "title": "Spring Loaded Metal Door Creak Open Close 02"
+  },
+  "434344": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "draftcraft",
+   "title": "Buzzing old fridge"
+  },
+  "434548": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "TheCurlyOne",
+   "title": "Scared Breathing 2.flac"
+  },
+  "59994": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "swosh-07.flac"
+  },
+  "60007": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "Swipe Whoosh"
+  },
+  "60013": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "Clean Whoosh Sound"
+  },
+  "67470": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "m67_fragmentation_grenade_explosion_2.flac"
+  },
+  "67473": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "m67_fragmentation_grenade_explosion_3_no_echo.flac"
+  },
+  "67474": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "m67_fragmentation_grenade_explosion_4.flac"
+  },
+  "67519": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "m1a1_abrams_canon_shot_1.flac"
+  },
+  "67522": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "m1a1_abrams_canon_shot_3.flac"
+  },
+  "67629": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_drop_the_weapon_1.flac"
+  },
+  "67634": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_get_the_guy_in_the_field_1.flac"
+  },
+  "67635": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_get_the_guy_in_the_field_2.flac"
+  },
+  "67639": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_hes_wounded_1.flac"
+  },
+  "67641": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_hit_em_2.flac"
+  },
+  "67644": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_im_engaging_1.flac"
+  },
+  "67647": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_location_1.flac"
+  },
+  "67650": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_auto_range_1.flac"
+  },
+  "67651": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_positive_1.flac"
+  },
+  "67655": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_roger_1.flac"
+  },
+  "67656": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_roger_2.flac"
+  },
+  "67660": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_roger_6.flac"
+  },
+  "67662": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_roger_that_2.flac"
+  },
+  "67663": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_second_one_1.flac"
+  },
+  "67665": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_stand_by_1.flac"
+  },
+  "67666": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_take_the_shot_1.flac"
+  },
+  "67669": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "qubodup",
+   "title": "voice_male_radio_who_to_engage_2.flac"
+  },
+  "90143": {
+   "split": "dev",
+   "lic": "CC0 1.0",
+   "by": "pengo_au",
+   "title": "steam_burst.wav"
+  },
+  "96630": {
+   "split": "dev",
+   "lic": "CC BY 3.0",
+   "by": "CGEffex",
+   "title": "Ricochet metal2.wav"
+  },
+  "96635": {
+   "split": "dev",
+   "lic": "CC BY 3.0",
+   "by": "CGEffex",
+   "title": "Ricochet wood2.wav"
+  }
+ }
+}

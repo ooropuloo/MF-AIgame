@@ -1,0 +1,9 @@
+# 文字檔一律用 LF；PowerShell 腳本用 CRLF
+* text=auto eol=lf
+*.ps1 text eol=crlf
+
+# 遊戲素材一個位元組都不能變，不做換行轉換
+public/assets/** -text
+
+# 說明文件的圖
+docs/img/** binary

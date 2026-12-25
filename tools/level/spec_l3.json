@@ -1,0 +1,12 @@
+{
+  "dynamo": ["assets_src/obja/05cb0187.glb", 2.3, 6500, 1024, 0, ["mat:material"], "metal", true, 62],
+  "coalcart": ["assets_src/obja/04592a5b.glb", 1.7, 3000, 1024, 0, [], "metal", true],
+  "oldtank": ["assets_src/obja/376cab2e.glb", 2.5, 4600, 1024, 0, [], "metal", true],
+  "ecabinet": ["assets_src/obja/13124cf4.glb", 2.05, 1800, 1024, 0, [], "metal", true],
+  "bunkerdoor": ["assets_src/obja/7fd90dcd.glb", 2.8, 3800, 1024, 0, [], "metal", true],
+  "worklamp": ["assets_src/obja/ff0abe17.glb", 2.6, 3200, 512, 0, [], "metal", false],
+  "valve": ["assets_src/obja/9883eac2.glb", 0.62, 1500, 512, 0, [], "metal", false],
+  "motor": ["assets_src/obja/19d028eb.glb", 0.95, 2200, 512, 0, [], "metal", false],
+  "steeltable": ["assets_src/obja/fb73798b.glb", 2.0, 2600, 512, 0, [], "metal", true],
+  "barrow": ["assets_src/obja/2be2971d.glb", 1.45, 2000, 512, 0, [], "metal", false]
+}

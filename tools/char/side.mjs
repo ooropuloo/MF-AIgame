@@ -1,0 +1,7 @@
+// 與標竿同格並排：node tools/char/side.mjs。上排標竿、下排主線引擎裡的敵兵，輸出到 compare/char/
+import { spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import sharp from 'sharp'; import { ROOT } from './rig.mjs';
+const CROP = { s_00: [640, 300], s_01: [560, 260], s_06: [560, 400], s_07: [540, 400], s_08: [520, 400], s_09: [500, 400], s_10: [590, 400] }, W = 340, H = 500, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'char_side_')).replaceAll('\\', '/'), keys = Object.keys(CROP);
+const r = spawnSync(process.execPath, [`${ROOT}/tools/cams.mjs`, tmp + '/', ...keys.map(k => `${k}=x@pose('${k}')`), '--size=1206x900', '--page=view.html', '--q=foe=-14.3,1,0,rifle', "--eval=import('/tools/char/ref_pose.js').then(()=>1)"], { encoding: 'utf8' }); process.stdout.write(r.stdout + r.stderr);
+const cut = async (f, k) => sharp(f).extract({ left: CROP[k][0], top: CROP[k][1], width: W, height: H }).png().toBuffer(), layers = [];
+for (const [i, k] of keys.entries()) for (const [j, f] of [`${ROOT}/compare/ref/${k}.png`, `${tmp}/${k}.png`].entries()) layers.push({ input: await cut(f, k), left: i * W, top: j * H });
+fs.mkdirSync(`${ROOT}/compare/char`, { recursive: true }); await sharp({ create: { width: W * keys.length, height: H * 2, channels: 3, background: '#000' } }).composite(layers).png().toFile(`${ROOT}/compare/char/same_frame.png`); fs.rmSync(tmp, { recursive: true }); console.log('compare/char/same_frame.png');

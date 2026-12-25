@@ -1,0 +1,15 @@
+// 找邏輯尖峰：機器人跑一關，記下超過門檻的那幾格花在哪個函式。node tools/test/spikes.mjs <關卡> [門檻毫秒]
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+import { chromium } from '../pw.mjs'; const lv = process.argv[2] || 'l1', th = +(process.argv[3] || 8);
+const dir = path.join(os.tmpdir(), 'aigame_spk'); fs.mkdirSync(dir, { recursive: true });
+const b = await chromium.launchPersistentContext(dir, { channel: 'chrome', headless: true, viewport: { width: 640, height: 360 }, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--disable-features=OptimizationGuideModelDownloading'] });
+try {
+  const p = b.pages()[0] || await b.newPage(); await p.addInitScript(() => { window.WebSocket = class { constructor() { this.readyState = 0; } addEventListener() {} removeEventListener() {} send() {} close() {} }; }); p.on('pageerror', e => console.log('PAGEERROR', e.message));
+  await p.goto(`http://127.0.0.1:6100/index.html?q=low&level=${lv}`); await p.waitForFunction('window.G&&G.state==="menu"', null, { timeout: 90000 });
+  console.log(await p.evaluate(async th => {
+    const G = window.G; G.manual = true; G.action('play'); await new Promise(r => setTimeout(r, 600)); const B = await import('/tools/test/bot.js'); G.bot = B.makeBot(G); const acc = {}, wrap = (o, k, n) => { if (!o || !o[k]) return; const f = o[k]; o[k] = function (...a) { const t = performance.now(); try { return f.apply(this, a); } finally { acc[n || k] = (acc[n || k] || 0) + performance.now() - t; } }; };
+    wrap(G.phys, 'step', 'phys'); wrap(G.dir, 'update', 'ai'); wrap(G.dir, 'spawn'); wrap(G.nav, 'path'); wrap(G.nav, 'cover'); wrap(G.world, 'sees'); wrap(G.world, 'cast'); wrap(G.world, 'bullet'); wrap(G.fx, 'update', 'fx'); wrap(G.fx, 'decal'); wrap(G.fx, 'explosion'); wrap(G.vm, 'update', 'vm'); wrap(G.hud, 'update', 'hud'); wrap(G.mission, 'tick', 'mission'); wrap(G.combat, 'update', 'combat'); wrap(G.player, 'update', 'player'); wrap(G.items, 'update', 'items'); wrap(G.audio, 'play', 'audio'); wrap(G, 'bot'); wrap(G.dir, 'die'); wrap(G.kit, 'create'); G.draw = () => {}; G.god = true;
+    const out = [], ms = []; for (let i = 0; i < 60 * 240 && G.state === 'play'; i++) { for (const k in acc) acc[k] = 0; const t = performance.now(); G.tick(1 / 60, 1 / 60); G.input.end(); const d = performance.now() - t; ms.push(d); if (d > th) out.push([(i / 60).toFixed(1) + 's', +d.toFixed(1), Object.entries(acc).filter(e => e[1] > .8).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => k + ' ' + v.toFixed(1)).join('、')]); if (i % 30 === 0) await new Promise(r => setTimeout(r, 0)); }
+    const s = [...ms].sort((a, b) => a - b), q = f => +s[Math.min(s.length - 1, Math.floor(s.length * f))].toFixed(2); return `格數 ${ms.length}　中位 ${q(.5)}　95% ${q(.95)}　99% ${q(.99)}　最大 ${q(1)}　超過 ${th}ms：${out.length}\n` + out.sort((a, b) => b[1] - a[1]).slice(0, 22).map(r => r.join('  ')).join('\n');
+  }, th));
+} finally { await Promise.race([b.close(), new Promise(r => setTimeout(r, 4000))]); process.exit(0); }

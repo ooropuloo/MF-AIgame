@@ -1,0 +1,133 @@
+冷光 COLDLIGHT 素材來源
+製作：MF AI 開搞 × Claude Opus 5.6 Max
+
+CC BY 4.0：https://creativecommons.org/licenses/by/4.0/
+CC BY 3.0：https://creativecommons.org/licenses/by/3.0/
+CC0 1.0：https://creativecommons.org/publicdomain/zero/1.0/
+
+武器與戰車
+- "M4A1"，Firewarden，CC BY 4.0，https://sketchfab.com/3d-models/m4a1-40d8ef818c7549a896371cbb1f64fec6
+  用在：玩家的卡賓槍。修改：移除原手臂、重排零件、調整貼圖亮度。
+- "Fps arms"，bumstrum（DJMaesen），CC BY 4.0，https://sketchfab.com/3d-models/fps-arms-9452ce4cddde4110a4fd73e555a8e412
+  用在：玩家的手臂與手套。修改：重新擺姿勢、貼圖壓暗。
+- "RPG-7"，Tactical_Beard，CC BY 4.0，https://sketchfab.com/3d-models/01c0fa7bb9e0439cac27264b3119a3fd
+  用在：火箭筒。修改：減面、貼圖重新打包、拆出彈頭。
+- "T-34 85 Tank"，julianrijken，CC BY 4.0，https://sketchfab.com/3d-models/ca24cc254922473a91ec213aebd83292
+  用在：第四章的戰車與燒毀殘骸。修改：拆成車體、砲塔、砲管與履帶，重新上迷彩與泥、烘焙貼圖，加上感測眼。
+
+敵兵與動作
+- "SWAT operator"，Mateusz Woliński（jeandiz），CC BY 4.0，https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab
+  用在：敵兵身體、頭盔、夜視鏡、背心。修改：拿掉原槍與單位字樣、夜視鏡放下、減面成三級、貼圖併成一張圖集並壓黑、加裝護甲與無線電。
+- "M4A1"，Firewarden，CC BY 4.0，https://sketchfab.com/3d-models/m4a1-40d8ef818c7549a896371cbb1f64fec6
+  用在：步槍兵與狙擊手的槍。修改：拆掉手臂、減面、貼圖併入圖集、加裝消音器。
+- "Generic Red Dot Scope / Rifle Attachment Lowpoly"，valterjherson1，CC BY 4.0，https://sketchfab.com/3d-models/generic-red-dot-scope-rifle-attachment-lowpoly-8bf2794c30d04fa0aed1e3df92cd8a9e
+  用在：步槍兵的紅點鏡。修改：減面、貼圖併入圖集。
+- "Nightforce ATACR 4-20x50 F1 Riflescope"，ense7en，CC BY 4.0，https://sketchfab.com/3d-models/nightforce-atacr-4-20x50-f1-riflescope-2ae2ddbc7ee049e3afcc3117f4ce6aa5
+  用在：狙擊手的瞄準鏡。修改：減面、抹掉商標、貼圖併入圖集。
+- "100STYLE"，Ian Mason、Sebastian Starke、Taku Komura，CC BY 4.0，https://zenodo.org/records/8127870
+  用在：走、小跑、跑、蹲走的下半身動作。修改：擷取成循環、重定向到本角色骨架。
+- "FREE [Military Soldier] RIGGED"，BAMEN，CC BY 4.0，https://sketchfab.com/3d-models/free-military-soldier-rigged-e9c56308a67d4a3db62e914fafa4d198
+  用在：動捕重定向的中介骨架（沒有放進遊戲）。修改：只讀取骨架與動作。
+- "AK-47"，taradavies；由 Operation Steel Tide（AetherRadar）改編，CC0 1.0；改編部分 MIT，https://opengameart.org/content/ak-47-1
+  用在：衝鋒兵的槍、重裝兵的機槍。修改：拆掉手臂、減面、貼圖併入圖集；機槍加上彈鼓與長槍管。
+- "Universal Animation Library（Standard）"，Quaternius，CC0 1.0，https://quaternius.com
+  用在：衝刺的下半身動作。修改：重定向到本角色骨架。
+
+場景模型（CC BY 4.0；修改：減面、貼圖縮小並重新打包、統一法線方向、重排光照貼圖座標）
+- "Bunker Door Large"，neverfollow81，https://sketchfab.com/3d-models/7fd90dcd55e640a8bdbcf6e6c798ff48
+- "Coal Cart"，darker，https://sketchfab.com/3d-models/04592a5b58884bc39e4e77dd7f3127e5
+- "Dirty Toilet"，shedmon，https://sketchfab.com/3d-models/389d5427a1f344c4aa4883ec5a6aaf05
+- "Dissection Table"，shiningsalt，https://sketchfab.com/3d-models/fb73798b95b84dabb5eef1b74f36b15c
+- "Electric motor"，takeboncog，https://sketchfab.com/3d-models/19d028eb4e504314bf909a381b6796eb
+- "Electrical box - FREE"，Mathieu.Godard，https://sketchfab.com/3d-models/383a234d6d80421fbe67080048cbbc70
+- "Hospital Bed"，loxfear，https://sketchfab.com/3d-models/f8c13a19e84343e7b644c19f7b9488d3
+- "Hospital Stretcher"，gunnarcorrea，https://sketchfab.com/3d-models/a74239ec0dfe454a906c339071855d87
+- "Industrial Work Light"，denis_cliofas，https://sketchfab.com/3d-models/ff0abe17dc64498191bb41c905d00ab0
+- "Laboratory / Hospital Troly"，ferofluid，https://sketchfab.com/3d-models/7a520914b8cd429fb5972b01ee219814
+- "Locker"，loichuet1，https://sketchfab.com/3d-models/ed00cf5ea92741eab1d9ce1371681618
+- "Log Pile (Game Ready / 2K PBR)"，meerschaumdigital，https://sketchfab.com/3d-models/3f4205a30a7d4adda50c775fb8cce06c
+- "Military box with ammunition PG-7V"，vanidza，https://sketchfab.com/3d-models/d3049e1b629b4af2a0cc62025cd7eee0
+- "old boiler"，Lulaa，https://sketchfab.com/3d-models/376cab2e7b9c4434b047e5d2b7a77116
+- "Old piano."，aid2901，https://sketchfab.com/3d-models/62a09b0a7c094e5585f2057d64ee31f9
+- "Old Pipe Valve"，lpfeffer，https://sketchfab.com/3d-models/9883eac239314cb6abb1583e0e200c29
+- "Old Radiator"，thethieme，https://sketchfab.com/3d-models/8a1a2e0263aa401591c1e87d824a79ef
+- "Old Sink"，shedmon，https://sketchfab.com/3d-models/4e8ce1e067b6426494cf724dbe4e0f71
+- "Old Soviet Transformer Low-Poly"，MrUnityCreations，https://sketchfab.com/3d-models/13124cf4ef264a2eabe79b92679d6d49
+- "Operating Table"，shashkinv1ad，https://sketchfab.com/3d-models/e3a4512227d34b098e2ef0d11c8a80fd
+- "PE-77-D Generator"，krambulini，https://sketchfab.com/3d-models/05cb0187751541f195d8b7cf3c4736ef
+- "Rusty Filing Cabinet"，pamikoe，https://sketchfab.com/3d-models/619484b78fbe449ea5c0cdb68e8f2bd6
+- "Rusty Wheelbarrow"，MrM0lten，https://sketchfab.com/3d-models/2be2971dbfa742c292bfff11451d5bb8
+- "Stretcher"，Odlab，https://sketchfab.com/3d-models/bd69f5a963714cb2b2c08ee098a03aab
+- "Tank Trap"，Killian_Delias，https://sketchfab.com/3d-models/483a5b9634b541c18180936ef434a522
+- "Wheelchair"，maxencerouillet，https://sketchfab.com/3d-models/54911b7d81a44991804c87c6fc58c4df
+
+Poly Haven 模型（CC0）
+- Ammo Box，DanKit，https://polyhaven.com/a/ammo_box
+- Arm Chair 01，Kirill Sannikov，https://polyhaven.com/a/ArmChair_01
+- Barrel_01，Jorge Camacho，https://polyhaven.com/a/Barrel_01
+- Cardboard Box 01，Rahul Chaudhary，https://polyhaven.com/a/cardboard_box_01
+- Chandelier 03，Kirill Sannikov，https://polyhaven.com/a/Chandelier_03
+- Dead Tree Trunk 02，Jenelle van Heerden、Rico Cilliers，https://polyhaven.com/a/dead_tree_trunk_02
+- Dry Branches Medium 01，Rico Cilliers，https://polyhaven.com/a/dry_branches_medium_01
+- Medical Box，Ulan Cabanilla，https://polyhaven.com/a/medical_box
+- Metal Jerrycan Green，Ulan Cabanilla，https://polyhaven.com/a/metal_jerrycan_green
+- Metal Office Desk，Ulan Cabanilla，https://polyhaven.com/a/metal_office_desk
+- Old Military Crate，Jack Mavar，https://polyhaven.com/a/old_military_crate
+- Painted Wooden Bench，Kirill Sannikov，https://polyhaven.com/a/painted_wooden_bench
+- Painted Wooden Cabinet，Kirill Sannikov，https://polyhaven.com/a/painted_wooden_cabinet
+- Painted Wooden Cabinet 02，Kirill Sannikov，https://polyhaven.com/a/painted_wooden_cabinet_02
+- Painted Wooden Chair 01，Kuutti Siitonen，https://polyhaven.com/a/painted_wooden_chair_01
+- Painted Wooden Sofa，Kirill Sannikov，https://polyhaven.com/a/painted_wooden_sofa
+- Rock Moss Set 01，Kless Gyzen，https://polyhaven.com/a/rock_moss_set_01
+- Root Cluster 01，Jenelle van Heerden、Rico Cilliers，https://polyhaven.com/a/root_cluster_01
+- School Chair 01，Ethan Place，https://polyhaven.com/a/SchoolChair_01
+- Steel Frame Shelves 01，James Ray Cock，https://polyhaven.com/a/steel_frame_shelves_01
+- Tree Stump 01，Rob Tuytel，https://polyhaven.com/a/tree_stump_01
+- Tree Stump 02，Rob Tuytel，https://polyhaven.com/a/tree_stump_02
+- Vintage Grandfather Clock 01，Yann Kervran、James Ray Cock，https://polyhaven.com/a/vintage_grandfather_clock_01
+- Vintage Radio Transceiver，Mateusz Sadek，https://polyhaven.com/a/vintage_radio_transceiver
+- Vintage Suitcase，Maximilian Schuster，https://polyhaven.com/a/vintage_suitcase
+- Wooden Bookshelf Worn，Ulan Cabanilla，https://polyhaven.com/a/wooden_bookshelf_worn
+- Wooden Military Crate，Prabhjinder Singh，https://polyhaven.com/a/wooden_military_crate
+
+Poly Haven 掃描材質（CC0）
+- Bark Brown 02，Rob Tuytel，https://polyhaven.com/a/bark_brown_02
+- Blue Plaster Weathered，Amal Kumar，https://polyhaven.com/a/blue_plaster_weathered
+- Brown Mud 02，Rob Tuytel，https://polyhaven.com/a/brown_mud_02
+- Brown Mud 03，Rob Tuytel，https://polyhaven.com/a/brown_mud_03
+- Concrete Debris，Amal Kumar，https://polyhaven.com/a/concrete_debris
+- Concrete Floor Damaged 01，Rob Tuytel，https://polyhaven.com/a/concrete_floor_damaged_01
+- Concrete Wall 006，Dario Barresi、Charlotte Baglioni，https://polyhaven.com/a/concrete_wall_006
+- Damaged Plaster，Amal Kumar，https://polyhaven.com/a/damaged_plaster
+- Dirty Concrete，Rob Tuytel，https://polyhaven.com/a/dirty_concrete
+- Factory Brick，Rob Tuytel，https://polyhaven.com/a/factory_brick
+- Green Metal Rust，Rob Tuytel，https://polyhaven.com/a/green_metal_rust
+- Hessian 230，colormass、Rico Cilliers，https://polyhaven.com/a/hessian_230
+- Leaves Forest Ground，Dario Barresi、Dimitrios Savva，https://polyhaven.com/a/leaves_forest_ground
+- Mud Forest，eye-candy.xyz，https://polyhaven.com/a/mud_forest
+- Peeling Painted Wall，Dimitrios Savva，https://polyhaven.com/a/peeling_painted_wall
+- Rough Wood，Rob Tuytel，https://polyhaven.com/a/rough_wood
+- Rubble，Amal Kumar，https://polyhaven.com/a/rubble
+- Rust Coarse 01，Dimitrios Savva、Rico Cilliers，https://polyhaven.com/a/rust_coarse_01
+- White Plaster 02，Rob Tuytel，https://polyhaven.com/a/white_plaster_02
+- Wood Peeling Paint Weathered，Rob Tuytel、Dimitrios Savva，https://polyhaven.com/a/wood_peeling_paint_weathered
+- Worn Plaster Wall，Dimitrios Savva，https://polyhaven.com/a/worn_plaster_wall
+- Worn Tile Floor，Dimitrios Savva，https://polyhaven.com/a/worn_tile_floor
+
+解剖掛圖與 X 光片（維基共享資源；修改：裁切、調色、做舊）
+- "Normal posteroanterior (PA) chest radiograph (X-ray).jpg"，Mikael Häggström，CC0 1.0，https://commons.wikimedia.org/wiki/File%3ANormal_posteroanterior_%28PA%29_chest_radiograph_%28X-ray%29.jpg
+  用在：X 光片：胸腔。
+- "X-ray of normal hand by dorsoplantar projection.jpg"，Mikael Häggström, M.D.，CC0 1.0，https://commons.wikimedia.org/wiki/File%3AX-ray_of_normal_hand_by_dorsoplantar_projection.jpg
+  用在：X 光片：手掌。
+- "Gray188.png"，Henry Vandyke Carter，公有領域，https://commons.wikimedia.org/wiki/File%3AGray188.png
+  用在：X 光片：顱骨側面。
+- "Gray190.png"，Henry Vandyke Carter，公有領域，https://commons.wikimedia.org/wiki/File%3AGray190.png
+  用在：掛圖與 X 光片：顱骨正面。
+- "Gray490.png"，Henry Vandyke Carter，公有領域，https://commons.wikimedia.org/wiki/File%3AGray490.png
+  用在：掛圖：胸腔。
+- "Gray869.png"，Henry Vandyke Carter，公有領域，https://commons.wikimedia.org/wiki/File%3AGray869.png
+  用在：掛圖與黑板：眼球。
+- "Gray889.png"，Henry Vandyke Carter，公有領域，https://commons.wikimedia.org/wiki/File%3AGray889.png
+  用在：掛圖：眼外肌。
+
+音效的完整清單在 audio/CREDITS.txt；角色的完整清單在 char/CREDITS.txt；字型與程式庫授權全文在 LICENSES.txt。

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COLDLIGHT 音效試聽</title>
+<style>
+  :root { --bg:#0b0f0e; --card:#121917; --line:#243029; --txt:#d5ded8; --dim:#8a978f; --acc:#7dffa8; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.5 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif }
+  header { position:sticky; top:0; z-index:2; background:#0b0f0ef2; border-bottom:1px solid var(--line); padding:10px 16px; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center }
+  h1 { font-size:16px; margin:0; letter-spacing:.04em }
+  h2 { font-size:13px; margin:0 0 8px; color:var(--dim); font-weight:600 }
+  main { padding:14px 16px 60px; display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)) }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px }
+  section.wide { grid-column:1/-1 }
+  @media (min-width:760px) { .two { grid-column:span 2 } }
+  button,select { background:#1b2521; color:var(--txt); border:1px solid #2f3e36; border-radius:5px; padding:4px 9px; font:inherit; font-size:13px; cursor:pointer }
+  button:hover { border-color:var(--acc) } button:active { background:#26352e }
+  button:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid var(--acc); outline-offset:1px }
+  #go { background:var(--acc); color:#06210f; border:0; font-weight:700; padding:6px 14px } #go:disabled { opacity:.45 }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px }
+  label { display:inline-flex; gap:6px; align-items:center; color:var(--dim); font-size:13px } input[type=range] { width:110px; accent-color:var(--acc) }
+  canvas { width:100%; height:90px; display:block; background:#070a09; border-radius:5px }
+  table { border-collapse:collapse; width:100%; font-size:12px; font-variant-numeric:tabular-nums } td,th { padding:2px 8px; border-bottom:1px solid var(--line); text-align:right } td:first-child,th:first-child,td:nth-child(2),th:nth-child(2) { text-align:left }
+  #tbl { max-height:420px; overflow:auto } #stat { color:var(--dim); font-size:12px; font-variant-numeric:tabular-nums } .bad { color:#ff8a7a } .good { color:var(--acc) }
+</style>
+</head>
+<body>
+<header>
+  <h1>COLDLIGHT 音效試聽</h1>
+  <button id="go" disabled>載入中…</button>
+  <label>場所 <select id="zone"></select></label>
+  <label>距離 <input id="dist" type="range" min="1" max="120" value="6"><span id="distv">6 m</span></label>
+  <label>方向 <input id="ang" type="range" min="-180" max="180" value="35"><span id="angv">右 35°</span></label>
+  <label><input id="orbit" type="checkbox">繞著我轉</label>
+  <label>悶聲 <input id="muf" type="range" min="0" max="1" step=".01" value="0"></label>
+  <span id="stat"></span>
+</header>
+<main>
+  <section class="wide"><canvas id="cv" width="1600" height="180"></canvas></section>
+  <section id="vol"><h2>音量</h2></section>
+  <section id="guns" class="two"><h2>槍（自己＝不走方位；敵人＝用上面的距離與方向）</h2></section>
+  <section id="surf" class="two"><h2>表面</h2></section>
+  <section id="music"><h2>配樂與重音</h2></section>
+  <section id="test" class="wide"><h2>自我測試</h2><div class="row"><button id="t1">跑介面測試</button><button id="t2">量方位、距離、殘響</button><button id="t3">算繪 20 秒模擬交戰並播放</button></div><div id="tout"></div></section>
+  <section class="wide"><h2>每個檔案的量測（ms 長度、peak 峰值 dBFS、loud 響度、gain 遊戲內增益、on10 起音毫秒、cent 頻譜重心 Hz、qn 量化雜訊超出遮蔽門檻 dB）</h2><div id="tbl"></div></section>
+</main>
+<script type="module">
+import { AudioEngine } from '/src/core/audio.js';
+import * as selftest from '/tools/audio/selftest.js';
+
+const $ = (s) => document.querySelector(s), el = (t, txt, on) => { const e = document.createElement(t); e.textContent = txt; if (on) e.onclick = on; return e; };
+const au = window.au = new AudioEngine('/assets/audio/');
+window.selftest = selftest;
+const CAT = { gun_self: '玩家槍聲', gun_near: '敵人槍聲（近）', gun_far: '敵人槍聲（遠）', mech: '武器動作', reload: '換彈', impact: '擊中與跳彈', whiz: '子彈掠過', casing: '彈殼', step: '腳步', foley: '衣物、跳落、投擲', prop: '門與破壞', boom: '爆炸', voice: '敵兵', self_v: '玩家', ui: '介面', hit: '命中提示', tank: '坦克', big: '主砲與坦克爆炸', world: '環境點音' };
+
+const pos = () => { const d = +$('#dist').value, a = +$('#ang').value * Math.PI / 180; return [Math.sin(a) * d, 1.6, -Math.cos(a) * d]; };
+const loops = new Map();
+const toggle = (btn, name, where) => {
+  if (loops.has(name)) { loops.get(name).stop(0.4); loops.delete(name); btn.classList.remove('good'); return; }
+  loops.set(name, au.loop(name, { pos: where ? pos() : undefined, fade: 0.3 })); btn.classList.add('good');
+};
+
+for (const z of selftest.ZONES) $('#zone').append(new Option({ ward: '病房', corridor: '走廊', hall: '大廳', basement: '地下鍋爐房', outdoor: '戶外' }[z], z));
+$('#zone').onchange = (e) => au.setZone(e.target.value);
+$('#dist').oninput = (e) => { $('#distv').textContent = e.target.value + ' m'; };
+$('#ang').oninput = (e) => { const v = +e.target.value; $('#angv').textContent = v === 0 ? '正前' : Math.abs(v) === 180 ? '正後' : (v > 0 ? '右 ' : '左 ') + Math.abs(v) + '°'; };
+$('#muf').oninput = (e) => au.setMuffle(+e.target.value);
+for (const [k, n] of [['master', '主音量'], ['sfx', '音效'], ['music', '音樂'], ['voice', '語音']]) {
+  const l = el('label', n), i = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: 0.01, value: au.volume[k] });
+  i.oninput = () => au.setVolume({ [k]: +i.value }); l.append(i); const r = el('div', ''); r.className = 'row'; r.append(l); $('#vol').append(r);
+}
+const burst = (id, n, rpm, o) => { for (let i = 0; i < n; i++) setTimeout(() => { au.gun(id, o()); }, i * 60000 / rpm); };
+for (const id of selftest.GUNS) {
+  const r = el('div', ''); r.className = 'row';
+  r.append(Object.assign(el('span', { carbine: '卡賓槍', ak: 'AK', shotgun: '霰彈槍', pistol: '手槍', sniper: '狙擊槍', lmg: '機槍' }[id]), { style: 'width:56px;color:var(--dim)' }),
+    el('button', '自己', () => au.gun(id, { self: true })), el('button', '自己連發', () => burst(id, 8, { shotgun: 75, sniper: 50, pistol: 330 }[id] ?? 720, () => ({ self: true }))),
+    el('button', '自己消音', () => au.gun(id, { self: true, suppressed: true })), el('button', '敵人', () => au.gun(id, { pos: pos() })),
+    el('button', '敵人連發', () => burst(id, 5, 600, () => ({ pos: pos() }))), el('button', '敵人消音', () => au.gun(id, { pos: pos(), suppressed: true })), el('button', '空倉', () => au.play(id + '_dry')));
+  $('#guns').append(r);
+}
+for (const s of selftest.SURF.concat('gravel')) {
+  const r = el('div', ''); r.className = 'row';
+  r.append(Object.assign(el('span', { plaster: '灰泥', concrete: '水泥', tile: '磁磚', wood: '木', metal: '金屬', glass: '玻璃', cloth: '布', dirt: '泥土', flesh: '肉', gravel: '碎石' }[s]), { style: 'width:56px;color:var(--dim)' }),
+    el('button', '擊中', () => au.impact(s, { pos: pos() })), el('button', '自己走', () => { for (let i = 0; i < 4; i++) setTimeout(() => au.step(s), i * 480); }), el('button', '敵人跑', () => { for (let i = 0; i < 5; i++) setTimeout(() => au.step(s, { pos: pos(), run: true }), i * 320); }), el('button', '彈殼', () => au.casing(s, { pos: [0.6, 0, -0.4] })));
+  $('#surf').append(r);
+}
+{
+  const r = el('div', ''); r.className = 'row';
+  for (const [k, n] of [['menu', '選單'], ['calm', '探索'], ['combat', '戰鬥'], ['boss', '頭目'], [null, '停']]) r.append(el('button', n, () => au.music(k, 1.5)));
+  $('#music').append(r);
+}
+
+$('#go').onclick = async () => { await au.resume(); au.setListener([0, 1.6, 0], [0, 0, -1], [0, 1, 0]); au.setZone($('#zone').value); $('#go').textContent = '音效已啟用'; hook(); };
+function hook() {
+  if (window.__an) return;
+  const an = window.__an = au.ctx.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0.6; au._out.connect(an);
+  const c = $('#cv'), g = c.getContext('2d'), f = new Uint8Array(an.frequencyBinCount), w = new Float32Array(an.fftSize);
+  (function draw() {
+    requestAnimationFrame(draw);
+    an.getByteFrequencyData(f); an.getFloatTimeDomainData(w);
+    g.fillStyle = '#070a09'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#2f7d4d';
+    for (let x = 0; x < c.width / 2; x += 4) { const hz = 30 * (18000 / 30) ** (x / (c.width / 2)), v = f[Math.min(f.length - 1, Math.round(hz / au.ctx.sampleRate * 4096))] / 255; g.fillRect(x, c.height * (1 - v), 3, c.height * v); }
+    g.strokeStyle = '#7dffa8'; g.beginPath();
+    for (let x = 0; x < c.width / 2; x++) { const y = c.height / 2 * (1 - w[Math.floor(x / (c.width / 2) * w.length)]); x ? g.lineTo(c.width / 2 + x, y) : g.moveTo(c.width / 2, y); }
+    g.stroke();
+    if ($('#orbit').checked) { $('#ang').value = ((+$('#ang').value + 181.2) % 360) - 180; $('#ang').oninput({ target: $('#ang') }); for (const h of loops.values()) h.setPos?.(pos()); }
+    au.setListener([0, 1.6, 0], [0, 0, -1], [0, 1, 0]);
+    const s = au.stats(); $('#stat').textContent = `${s.rate} Hz｜發聲 ${s.voices}｜HRTF ${s.hrtf}｜壓限 ${s.reduction.toFixed(1)} dB｜延遲 ${(s.latency * 1000).toFixed(0)} ms`;
+  })();
+}
+
+const t0 = performance.now();
+await au.load((p) => { $('#go').textContent = `載入中 ${Math.round(p * 100)}%`; });
+const t1 = performance.now();
+$('#go').textContent = '啟用音效'; $('#go').disabled = false;
+const by = {};
+for (const [n, s] of Object.entries(au._man.sfx)) (by[s.c] ??= []).push([n, s]);
+for (const [c, list] of Object.entries(by)) {
+  const s = el('section', ''), r = el('div', ''); r.className = 'row'; s.append(el('h2', CAT[c] ?? c), r);
+  for (const [n, S] of list) {
+    const b = el('button', S.f.length > 1 ? `${n} ×${S.f.length}` : n);
+    b.onclick = () => (S.loop ? toggle(b, n, true) : au.play(n, { pos: au._man.cats[c].ref ? pos() : undefined }));
+    r.append(b);
+  }
+  $('main').insertBefore(s, $('#test'));
+}
+{
+  const r = el('div', ''); r.className = 'row';
+  for (const [n, L] of Object.entries(au._man.loops)) if (!n.startsWith('music_')) { const b = el('button', n); b.onclick = () => (L.loop ? toggle(b, n) : au.play(n)); r.append(b); }
+  $('#music').append(r, el('button', '近處爆炸（含耳鳴）', () => au.explosion({ pos: [2, 0, -3] })), ' ', el('button', '依距離爆炸', () => au.explosion({ pos: pos() })));
+}
+const table = (rows) => { const t = el('table', ''); if (!rows.length) return t; const k = Object.keys(rows[0]), h = el('tr', ''); k.forEach((x) => h.append(el('th', x))); t.append(h); for (const r of rows) { const tr = el('tr', ''); k.forEach((x) => tr.append(el('td', r[x] ?? ''))); t.append(tr); } return t; };
+$('#t1').onclick = async () => { $('#tout').textContent = '測試中…'; const R = await selftest.apiTest(au); $('#tout').replaceChildren(...R.map((r) => { const d = el('div', `${r.pass ? '通過' : '失敗'}　${r.name}${r.note ? '｜' + r.note : ''}`); d.className = r.pass ? 'good' : 'bad'; return d; })); };
+$('#t2').onclick = async () => { $('#tout').textContent = '量測中…'; const M = await selftest.measure(au); $('#tout').replaceChildren(...Object.entries(M).flatMap(([k, v]) => [el('h2', k), Array.isArray(v) ? table(v) : el('div', String(v))])); };
+$('#t3').onclick = async () => { $('#tout').textContent = '算繪中…'; const b = await selftest.renderBattle(au), s = au.ctx.createBufferSource(); s.buffer = b; s.connect(au._out); s.start(); $('#tout').textContent = '播放中（20 秒）'; };
+fetch('/tools/audio/report.csv').then((r) => (r.ok ? r.text() : '')).then((t) => { if (!t.includes(',')) return; const [h, ...L] = t.replace(/^\ufeff/, '').trim().split(/\r?\n/).map((x) => x.split(',')); $('#tbl').append(table(L.map((x) => Object.fromEntries(h.map((k, i) => [k, x[i]]))))); });
+await au.ready;
+window.__loaded = { 核心載入ms: Math.round(t1 - t0), 全部解碼ms: Math.round(performance.now() - t0), 短音種類: Object.keys(au._man.sfx).length };
+</script>
+</body>
+</html>

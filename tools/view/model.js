@@ -1,0 +1,38 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = +(q.get('exp') || 1);
+document.body.append(r.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(q.get('bg') || '#3a3d40');
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 30), innerWidth / innerHeight, 0.01, 500);
+const env = await new HDRLoader().loadAsync('/assets_src/ph/env_canteen_1k.hdr');
+env.mapping = THREE.EquirectangularReflectionMapping; scene.environment = env;
+const sun = new THREE.DirectionalLight('#ffe2b8', +(q.get('sun') || 2.5)); sun.position.set(3, 4, 2); scene.add(sun);
+const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder);
+const g = await l.loadAsync(q.get('m'));
+const root = new THREE.Group(); root.add(g.scene); scene.add(root);
+if (q.get('hide')) g.scene.traverse(o => { if (q.get('hide').split(',').some(h => o.name.includes(h))) o.visible = false; });
+if (q.get('only')) g.scene.traverse(o => { if (o.isMesh) o.visible = q.get('only').split(',').some(h => o.name.includes(h)); });
+const mixer = new THREE.AnimationMixer(g.scene);
+if (q.get('anim')) { const c = g.animations.find(a => a.name === q.get('anim')); mixer.clipAction(c).play(); mixer.setTime(+(q.get('t') || 0)); }
+g.scene.updateMatrixWorld(true);
+const box = new THREE.Box3();
+g.scene.traverse(o => { if (o.isMesh && o.visible) { o.frustumCulled = false; if (o.isSkinnedMesh) { o.skeleton.update(); o.computeBoundingBox(); } const b = (o.isSkinnedMesh ? o.boundingBox : (o.geometry.computeBoundingBox(), o.geometry.boundingBox)).clone().applyMatrix4(o.matrixWorld); box.union(b); } });
+const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+if (q.get('at')) c.fromArray(q.get('at').split(',').map(Number));
+const yaws = (q.get('yaw') || '30').split(',').map(Number), pitch = +(q.get('pitch') || 5) * Math.PI / 180;
+const dist = +(q.get('d') || Math.max(s.x, s.y, s.z) * 1.15 / Math.tan(cam.fov * Math.PI / 360) / 1.6);
+r.setScissorTest(true);
+const n = yaws.length, w = innerWidth / n;
+yaws.forEach((y, i) => {
+  const a = y * Math.PI / 180; cam.aspect = w / innerHeight; cam.updateProjectionMatrix();
+  cam.position.set(c.x + Math.sin(a) * Math.cos(pitch) * dist, c.y + Math.sin(pitch) * dist, c.z + Math.cos(a) * Math.cos(pitch) * dist); cam.lookAt(c);
+  r.setViewport(i * w, 0, w, innerHeight); r.setScissor(i * w, 0, w, innerHeight); r.render(scene, cam);
+});
+document.getElementById('i').textContent = `${q.get('m').split('/').pop()}  size ${s.toArray().map(v => v.toFixed(3))}  center ${c.toArray().map(v => v.toFixed(3))}  tris ${r.info.render.triangles}`;
+window.__info = { size: s.toArray(), center: c.toArray(), nodes: (() => { const a = []; g.scene.traverse(o => a.push(o.type + ':' + o.name)); return a; })() };
+window.__ready = true;
