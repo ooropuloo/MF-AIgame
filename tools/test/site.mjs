@@ -1,0 +1,18 @@
+// 部署後驗收：node tools/test/site.mjs <圖檔前綴> <網址> [--phone] [--server]　專案檔拿不拿得到、選單、四章各進去玩幾秒並截圖、錯誤與對外連線。有問題 exit 1。--server＝正式伺服器（有多人連線），沒加＝單人靜態版
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+import { chromium } from '../pw.mjs'; const [, , out, url, ...f] = process.argv, phone = f.includes('--phone'), solo = !f.includes('--server'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aigame_site_')), bad = [];
+for (const x of ['package.json', 'server.mjs', 'vite.config.js', 'src/main.js', 'view.html', 'LEDGER.md', 'README.md', '.git/config', '.runtime/local.env', 'assets/levels/m0/level.json', ...(solo ? ['assets/levels/m1/level.json'] : [])]) { const r = await fetch(new URL(x, url)); if (r.status !== 404) bad.push(`${x} 應該拿不到，卻回 ${r.status}`); }
+const o = phone ? { viewport: { width: 874, height: 402 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/159.0.0.0 Mobile/15E148 Safari/604.1' } : { viewport: { width: 1280, height: 720 } };
+const b = await chromium.launchPersistentContext(dir, { channel: 'chrome', headless: true, ...o, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--mute-audio', '--disable-features=OptimizationGuideModelDownloading'] }), p = b.pages()[0] || await b.newPage(), host = new Set(); let bytes = 0;
+p.on('pageerror', e => bad.push('頁面錯誤 ' + e.message.slice(0, 200))); p.on('crash', () => bad.push('分頁當掉')); p.on('console', m => { if (m.type() === 'error') bad.push('主控台 ' + m.text().slice(0, 200)); });
+p.on('response', r => { if (/^http/.test(r.url())) host.add(new URL(r.url()).host); if (r.status() >= 400) bad.push(r.status() + ' ' + r.url()); }); p.on('requestfinished', async r => { try { bytes += (await r.sizes()).responseBodySize; } catch { /* 分頁已關 */ } });
+const MB = n => (n / 1048576).toFixed(1) + ' MB'; let t = Date.now();
+try {
+  await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 }); await p.waitForFunction(() => window.G && G.state === 'menu' && !document.querySelector('.scr.load.on'), null, { timeout: 90000 }); await p.waitForTimeout(2500);
+  const m = await p.evaluate(() => ({ btn: [...document.querySelectorAll('.menu button')].map(b => b.innerText.trim()), ver: (document.body.innerText.match(/v\d[\w.]*\s+[\d.]+-\d{4}/) || [''])[0] })); console.log(phone ? '手機' : '電腦', `選單 ${Date.now() - t} ms，下載 ${MB(bytes)}　${m.ver}　${m.btn.join('｜')}`); if (!m.ver) bad.push('選單沒有版本字串'); if (solo === m.btn.some(x => x.includes('多人'))) bad.push('多人連線的選單不符：' + m.btn.join('｜')); await p.screenshot({ path: `${out}0.png` });
+  for (let i = 0; i < 4; i++) {
+    t = Date.now(); const n = bytes; await p.evaluate(i => { G.save && (G.save.open = 9); G.god = true; G.startLevel(i); }, i); await p.waitForFunction(i => G.state === 'play' && G.def?.id === 'l' + (i + 1), i, { timeout: 60000 }); const ms = Date.now() - t; await p.evaluate(() => { G.god = true; }); await p.waitForTimeout(4000);
+    const s = await p.evaluate(() => { const c = document.querySelector('canvas'); return { 狀態: G.state, 畫布: c.width + 'x' + c.height, 逐頂點光照: !!G.level?.pv, 敵兵: G.dir?.list?.length }; }); console.log(`第 ${i + 1} 章 ${ms} ms，多下載 ${MB(bytes - n)}`, JSON.stringify(s)); if (s.狀態 !== 'play') bad.push(`第 ${i + 1} 章狀態 ${s.狀態}`); await p.screenshot({ path: `${out}${i + 1}.png` });
+  }
+} catch (e) { bad.push('中斷 ' + e.message.slice(0, 200)); }
+console.log('連過的主機：', [...host].join('、')); if (host.size > 1) bad.push('連到別的主機'); await b.close(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); console.log(bad.length ? '不通過\n' + [...new Set(bad)].join('\n') : '全部通過'); process.exit(bad.length ? 1 : 0);

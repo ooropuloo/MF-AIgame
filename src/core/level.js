@@ -74,7 +74,7 @@ export class Level {
       if (kind === 'ground') Object.assign(u, tex2('tSoil', 'l4_soil', 'tSoilN'), tex2('tLeaf', 'l4_leaf', 'tLeafN'), tex2('tMud', 'l4_mud', 'tMudN'));
       if (kind === 'scan') Object.assign(u, tex2('tS', g.mat.slice(2), 'tSn'), { uScan: { value: new THREE.Vector2(...(m.scan?.[g.mat] || [1, 1])) } });
       if (kind === 'water') Object.assign(u, this.mir);
-      if (prop) { u.tC = { value: T.get(`props/${g.mat.slice(2)}_c`, { srgb: true, flip: false }) }; u.tN = { value: T.get(`props/${g.mat.slice(2)}_n`, { srgb: false, flip: false }) }; }
+      if (prop) { u.tC = { value: T.get(`props/${g.mat.slice(2)}_c`, { srgb: true, flip: false }) }; u.tN = { value: T.get(`props/${g.mat.slice(2)}_n`, { srgb: false, flip: false }) }; u.uPropK = { value: m.propK?.[g.mat] ?? 1 }; }
       if (kind === 'floor') { u.tFloor = { value: T.get(g.mat) }; u.tFloorN = { value: T.get(g.mat + '_n') }; u.uScale = { value: m.floorScale?.[g.mat] ?? FLOOR_SCALE[g.mat] ?? 3.4 }; }
       if (kind === 'metal') u.uMetal = { value: g.mat === 'metal' ? .85 : 0 };
       if (kind === 'wall' || kind === 'walltile') u.uUp = { value: new THREE.Vector3(...m.rooms[cell].up) };

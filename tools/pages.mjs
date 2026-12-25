@@ -1,6 +1,6 @@
 // 單人版（四章）打包，放 Cloudflare Pages：node tools/pages.mjs　建置 → 壓縮 → 檢查，結果在 dist-pages/（線上版用的 dist/ 不會動到）
 //   --deploy 檢查通過才上傳；--no-build 不重建，沿用現有的 dist-pages/（要上傳剛剛在本機測過的那一份，或上次沒傳完要接著傳）
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { createHash } from 'node:crypto'; import { spawn } from 'node:child_process'; import { promisify } from 'node:util';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { createHash } from 'node:crypto'; import { spawn } from 'node:child_process'; import { promisify } from 'node:util'; import { split } from './tex/split.mjs';
 const PROJECT = 'coldlight-mfai' /* coldlight.pages.dev 是別人的 */, root = path.resolve(import.meta.dirname, '..'), out = path.join(root, 'dist-pages'), has = k => process.argv.includes('--' + k), mb = n => (n / 1048576).toFixed(1) + ' MiB';
 const gzip = promisify(zlib.gzip), packed = b => b[0] === 0x1f && b[1] === 0x8b, open = b => packed(b) ? zlib.gunzipSync(b) : b /* 跟 fetchBin 一樣，只解一層 */, sha = b => createHash('sha256').update(b).digest('hex'), walk = (d = '') => fs.readdirSync(path.join(out, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(d + e.name + '/') : [d + e.name]), size = f => fs.statSync(path.join(out, f)).size;
 os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); globalThis.location = { search: '' }; const { LEVELS } = await import('../src/game/levels/index.js'), maps = LEVELS.map(l => l.id);
@@ -17,7 +17,7 @@ if (!has('no-build')) {
       await fs.promises.writeFile(path.join(out, f), z); if (sha(open(await fs.promises.readFile(path.join(out, f)))) !== sha(raw)) throw new Error(`${f} 解開後跟原檔不同`); n++; a += raw.length; b += z.length;
     }
   }));
-  console.log(`壓縮 ${n} 個檔：${mb(a)} → ${mb(b)}，逐檔解開比對都跟原檔相同；${old} 個本來就壓過、${list.length - n - old} 個省不到 5%，不動`);
+  console.log(`壓縮 ${n} 個檔：${mb(a)} → ${mb(b)}，逐檔解開比對都跟原檔相同；${old} 個本來就壓過、${list.length - n - old} 個省不到 5%，不動`); console.log(await split(out));
   fs.writeFileSync(path.join(out, '_headers'), `/*\n  X-Content-Type-Options: nosniff\n  X-Robots-Tag: noindex, nofollow\n  X-Frame-Options: DENY\n  Referrer-Policy: same-origin\n` + hashed.map(f => `/${f}\n  Cache-Control: public, max-age=31536000, immutable\n`).join(''));
   // 沒有這一頁的話，找不到的路徑會回首頁（200）
   fs.writeFileSync(path.join(out, '404.html'), `<!doctype html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050708"><title>找不到頁面｜冷光</title><link rel="icon" href="data:,"><style>html,body{margin:0;height:100%;background:#050708;color:#eef3f2;font:700 20px/1.8 'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif}body{display:grid;place-content:center;text-align:center}p{margin:.3em}a{display:inline-block;padding:.3em 1em;background:#c9ff2f;color:#050708;text-decoration:none}</style></head>\n<body><p>沒有這個頁面</p><p><a href="/">回到冷光</a></p></body></html>\n`);

@@ -61,7 +61,7 @@ export class Touch {
   }
   lift(id) { if (!id) return; this.sel = id; for (const k in this.b) this.b[k].classList.toggle('pick', k === id); const { k } = this.at = this.spot(id); this.size.value = Math.round(k * 100); this.label(); }
   shift(dx, dy) { if (!this.at) return; this.at.x += dx / this.pads.clientWidth * 100; this.at.y += dy / this.pads.clientHeight * 100; this.put(this.sel, { x: this.at.x, y: this.at.y }); }
-  label() { const o = PAD[this.sel], v = this.size.value; this.ui.querySelector('.row span').textContent = `${o.name || o.t}大小`; this.ui.querySelector('output').textContent = v; this.size.style.setProperty('--p', (v - this.size.min) / (this.size.max - this.size.min) * 100 + '%'); }
+  label() { const o = PAD[this.sel], v = this.size.value; this.ui.querySelector('.row span').textContent = `${o.name || o.t}大小`; this.ui.querySelector('output').textContent = v; this.size.style.setProperty('--p', (v - this.size.min) / (this.size.max - this.size.min)); }
   save() { this.at = this.spot(this.sel); this.label(); this.g.applySettings(); }
   reset() { this.g.settings.pad = {}; this.place(); this.lift(this.sel); this.save(); }
   edit(on) { this.show(on); this.ed = on; this.el.classList.toggle('ed', on); if (on) { this.lift('fire'); this.clash(); } }

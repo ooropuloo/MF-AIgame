@@ -60,7 +60,7 @@ function reinforce(m, group, kinds) {
 }
 
 export default {
-  id: 'l4', ready: true, title: '枯林', chapter: '第四章', place: '療養院後山，碉堡', music: 'calm', start: [-35.5, 27.5, -60], par: 480, exposure: 15, view: .72, arms: [1.7, 1.7, 1.15], exposureAt: [4, 1.6, -9], boss: 'tank', menu: { cam: [-3, 1.4, -9.5, -40, 2, 50], foes: [], boss: 14 },
+  id: 'l4', ready: true, title: '枯林', chapter: '第四章', place: '療養院後山，碉堡', music: 'calm', start: [-35.5, 27.5, -60], par: 480, exposure: 15, soil: [.085, .072, .056], view: .72, arms: [1.7, 1.7, 1.15], exposureAt: [4, 1.6, -9], boss: 'tank', menu: { cam: [-3, 1.4, -9.5, -40, 2, 50], foes: [], boss: 14 },
   pickups: [['ammo', -26.6, 21.4], ['ammo', -9.9, 5.4], ['nade', .3, 2.0], ['ammo', 13.6, 3.0], ['ammo', 18.6, 3.9], ['nade', 23.0, 4.0], ['ammo', -4.6, -6.2], ['nade', -3.3, -7.9], ['ammo', 23.2, -6.6],
     ['intel', -31.0, 23.4, '搜索紀錄：第一批六人入林，無人折返。同一天夜裡，六組義眼的訊號重新上線。'], ['intel', 14.9, 3.05, '一號維修單：護目鏡已改裝濾光鏡片，配戴者看不到自己發出的光。'], ['intel', 23.95, 2.2, '母機操作須知：指揮訊號中斷時，全部單位立即停止。一號除外。一號自帶指令。']],
   stages: [

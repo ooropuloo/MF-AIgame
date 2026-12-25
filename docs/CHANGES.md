@@ -106,3 +106,9 @@
 - 12-26 04:15｜主線｜tools/pages.mjs｜單人版重新部署，版本 `2026.12.26-0415`
 - 12-26 04:32｜主線｜tools/test/levels.mjs（新）｜同一個分頁連續換關，每次記下記憶體；分頁當掉時保存當機檔到 `shots/crash/`
 - 12-26 05:02｜主線｜tools/gpu.sh、tools/pw.mjs、start.ps1、tools/audio/voice.py 等｜跟 GitHub 上的版本合併成同一份：工具裡不再寫死這台電腦的位址和路徑，改讀環境變數或 `.runtime/local.env`（一行一個「名稱=值」，不進版控）。`start.ps1` 會先執行 `.runtime/before-start.ps1`（有的話）
+- 12-26 05:15｜主線｜tools/tex/split.mjs（新）、vite.config.js、tools/pages.mjs、src/core/textures.js、src/core/engine.js｜電腦版第一次開只先載夠清楚的那一層貼圖，最大一層在背景補：正式網址進選單從 17.2 秒、113 MB 變成 11.9 秒、53.5 MB。只改建置結果，專案裡的貼圖檔不動；手機走另一套較小的貼圖，不受影響。拍照或錄影前要先等 `G.e.tex.full()`（`play.mjs`、`record.mjs` 已經加了）
+- 12-26 05:18｜主線｜tools/test/site.mjs（新）｜部署後驗收：專案檔要 404、選單版本字串、四章各進去一次、錯誤與對外連線。`node tools/test/site.mjs <圖檔前綴> <網址> [--phone] [--server]`
+- 12-26 05:20｜主線｜src/game/trooper.js（`CLOTH`）、src/core/dynamic.js、src/core/glsl.js（`gF0`）｜敵兵和隊友的制服有布料的樣子了：三色斑塊、褲腳沾灰，顏色從冷灰改成標竿量到的暖褐黑。原本顏色怎麼調都偏冷，是因為黑布的底色只有 3%，那層固定 4% 的無色反光比布料本身還亮；布料的反光改成 1%。五張地圖都量過，敵兵和背景的亮度差比以前大，更好認
+- 12-26 05:21｜主線｜src/core/surfaces.js、src/core/level.js、src/game/levels/l4.js（`soil`）、tools/level/l4.py（`propK`）｜第四關開場的岩石和倒木太亮：道具朝天的面會蓋一層室內的灰泥粉塵，戶外改成泥土色；掃描素材本身太亮的可以個別調暗
+- 12-26 05:21｜主線｜src/ui/hud.js、touch.js、hud.css、src/game/levels/l3.js｜設定的「上下反轉」跟其他選項一樣改成先「開」後「關」；滑桿填色對齊滑塊；第三關提示改成「點手電筒圖示」；版本字串看得清楚一點
+- 12-26 05:28｜主線｜正式站與單人版都上線 `2026.12.26-0528`｜四關機器人、換關八次、特效、轉向、存檔、合作／對戰／防護、兩個瀏覽器連線都通過；部署後兩站各驗收一次

@@ -10,6 +10,8 @@ const J = { hips: 0, spine: 1, spine1: 2, chest: 3, neck: 4, head: 5, clavL: 6, 
 const EYE_SIZES = 10, NJ = 22, TAU = Math.PI * 2, DEG = Math.PI / 180, UP = new THREE.Vector3(0, 1, 0);
 
 /** girth：骨頭橫向粗細；eye 是線性 HDR 顏色（亮度大於 1 會被泛光抓到）。 */
+/** 制服布料：三色斑塊的倍率（乘在黑布底色上）、斑塊大小、褲腳沾的牆灰、布料的正面反射率。標竿量到制服偏暖褐（紅藍比 1.0～1.3），牆是冷的（0.8）。 */
+export const CLOTH = { base: [1.9, 1.47, .96], a: [.75, .71, .48], b: [3.2, 2.35, 1.42], scale: 1.6, dust: .35, f0: .010 };
 export const VARIANTS = {
   rifle: { gun: 'm4', scale: 1, tint: [1, 1, 1], eye: [0.07, 0.92, 0.64], girth: 1, carry: 0 },
   rusher: { gun: 'ak', scale: 0.975, tint: [1.05, 0.98, 0.9], eye: [0.2, 0.96, 0.24], girth: 0.95, carry: 0 },

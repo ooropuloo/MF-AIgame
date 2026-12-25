@@ -30,7 +30,7 @@ uniform mat4 uDynMat; uniform float uDynOn; uniform sampler2DShadow uDynMap;
 uniform sampler3D uPr, uPg, uPb; uniform vec3 uPmin, uPinv, uPn;
 uniform samplerCube uEnv; uniform vec3 uEnvPos, uEnvMin, uEnvMax; uniform float uEnvK;
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform vec4 uSpot; uniform vec3 uSpotDir;
-uniform vec3 uFogCol; uniform vec4 uFogUp; uniform float uFogK, uWater, uBare, uSpotOc; uniform vec4 uGunFill; uniform vec3 uFogB0, uFogB1;
+uniform vec3 uFogCol; uniform vec4 uFogUp; uniform float uFogK, uWater, uBare, uSpotOc; uniform vec3 uSoil; uniform vec4 uGunFill; uniform vec3 uFogB0, uFogB1;
 uniform int uNO; uniform vec4 uOcc[8];
 
 // 分支裡一律用不需要梯度的取樣：D3D 遇到要梯度的取樣會把分支攤平，沒走到的那邊也照算
@@ -68,9 +68,10 @@ vec3 fogAt(float y) { return uFogCol * (y > 0. ? mix(1., uFogUp.x, smoothstep(0.
 // 視線落在室內盒子（碉堡）裡的那一段不算霧
 float fogLen(vec3 P, float d) { vec3 r = P - uCam + 1e-5, a = (uFogB0 - uCam) / r, b = (uFogB1 - uCam) / r, lo = min(a, b), hi = max(a, b); return fogD(d * (1. - .9 * max(min(min(hi.x, hi.y), min(hi.z, 1.)) - max(max(lo.x, lo.y), max(lo.z, 0.)), 0.))); }
 struct Surf { vec3 alb; vec3 N; vec3 Ng; float rough; float metal; float ao; float sun; vec3 emi; };
+float gF0 = .04;   // 非金屬的正面反射率；黑布的底色只有 .03，照樣給 4% 會比漫射還亮，又冷又像皮衣，所以布料自己調低
 vec3 shade(Surf s, vec3 P, vec3 E, vec3 D) {
   vec3 V = uCam - P; float dist = length(V); V /= dist; float nv = abs(dot(s.N, V)) + 1e-3;
-  vec3 f0 = mix(vec3(.04), s.alb, s.metal), df = s.alb * (1. - s.metal); float a = max(s.rough * s.rough, .012);
+  vec3 f0 = mix(vec3(gF0), s.alb, s.metal), df = s.alb * (1. - s.metal); float a = max(s.rough * s.rough, .012);
   float oc = occl(P, s.Ng); vec3 Ea = E * (s.ao * oc);
   vec3 c = df * Ea;
   float dl = length(D); vec3 L = D / max(dl, 1e-3), H = normalize(L + V);

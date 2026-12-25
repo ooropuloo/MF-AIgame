@@ -25,6 +25,7 @@ try {
   });
   await p.goto(`${opt.base || 'http://127.0.0.1:6100/'}?q=${opt.q || 'mid'}&noscale&level=${opt.level || 'l1'}${opt.stage ? '&stage=' + opt.stage : ''}`); await p.waitForFunction('window.G && (G.ready || G.lastError)', null, { timeout: 120000 }); say('載入', await p.evaluate('G.lastError || G.state'));
   await p.evaluate(s => import(URL.createObjectURL(new Blob([s], { type: 'text/javascript' }))).then(m => { window.B = m; }), fs.readFileSync(new URL('./test/bot.js', import.meta.url), 'utf8'));
+  await p.evaluate(() => G.e?.tex.full?.());   // 上線版的電腦貼圖分兩段載入，拍照錄影要等最清楚那層補完
   const { info, wav } = await p.evaluate(async ({ end, fps, wins, seed, setup, log, tall, dry }) => {
     const wait = s => new Promise(r => setTimeout(r, s * 1000)), A = G.audio, K = Math.round(end * fps), off = new OfflineAudioContext(2, Math.ceil((end + .1) * 48000), 48000); for (let i = 0; i < 100 && !A._say; i++) await wait(.1); await A.ready;
     A._attach(off); A._offline = true; A.resume = () => Promise.resolve(); A.suspend = () => Promise.resolve(); G.manual = true; G.applySettings(); __fix(G); __rng(1); G.action('play'); for (let j = 0; j < 30; j++) await null; __rng(0); await wait(.5); G.bot = B.makeBot(G, { seed, watch: 2.4, react: .34, err: 1.2, turn: 210 }); if (tall) { document.head.append(Object.assign(document.createElement('style'), { textContent: '#ui{font-size:18px}' })); G.e.q.w = 1920; G.e.q.h = 1080; G.e.w = 0; G.e.resize(); } if (setup) await (0, eval)(`(async()=>{${setup}})()`);

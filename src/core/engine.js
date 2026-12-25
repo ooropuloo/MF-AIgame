@@ -26,7 +26,7 @@ export class Engine {
     for (const t of [this.rtSun, this.rtDyn]) { r.setRenderTarget(t); r.clear(true, true, false); } r.setRenderTarget(null);
     this.S = { uCam: v(new THREE.Vector3()), uSunL: v(new THREE.Vector3(0, 1, 0)), uSunCol: v(new THREE.Vector3()), uSunMat: v(new THREE.Matrix4()), uSunRes: v(this.q.sun), uSunMap: v(this.rtSun.depthTexture), uDynMat: v(new THREE.Matrix4()), uDynOn: v(0), uDynMap: v(this.rtDyn.depthTexture),
       uPr: v(null), uPg: v(null), uPb: v(null), uPmin: v(new THREE.Vector3()), uPinv: v(new THREE.Vector3()), uPn: v(new THREE.Vector3(1, 1, 1)), uLmGain: v(1),
-      uNL: v(0), uLP: v([0, 1, 2, 3].map(() => new THREE.Vector4())), uLC: v([0, 1, 2, 3].map(() => new THREE.Vector3())), uSpot: v(new THREE.Vector4()), uSpotDir: v(new THREE.Vector3()), uFogCol: v(new THREE.Vector3(.012, .016, .019)), uFogN: v(0), uFogUp: v(new THREE.Vector4(1, 1, 1, 1)), uFogB0: v(new THREE.Vector3(1e6, 1e6, 1e6)), uFogB1: v(new THREE.Vector3(2e6, 2e6, 2e6)), uFogK: v(.012), uNO: v(0), uOcc: v(Array.from({ length: 8 }, () => new THREE.Vector4())), uTime: v(0), uDbg: v(0), uInvEv: v(1 / 9), uWater: v(0), uBare: v(0), uPond: v(new THREE.Vector4()), uSpotOc: v(0), uGunFill: v(new THREE.Vector4(0, 0, 0, 0)) };
+      uNL: v(0), uLP: v([0, 1, 2, 3].map(() => new THREE.Vector4())), uLC: v([0, 1, 2, 3].map(() => new THREE.Vector3())), uSpot: v(new THREE.Vector4()), uSpotDir: v(new THREE.Vector3()), uFogCol: v(new THREE.Vector3(.012, .016, .019)), uFogN: v(0), uFogUp: v(new THREE.Vector4(1, 1, 1, 1)), uFogB0: v(new THREE.Vector3(1e6, 1e6, 1e6)), uFogB1: v(new THREE.Vector3(2e6, 2e6, 2e6)), uFogK: v(.012), uNO: v(0), uOcc: v(Array.from({ length: 8 }, () => new THREE.Vector4())), uTime: v(0), uDbg: v(0), uInvEv: v(1 / 9), uWater: v(0), uBare: v(0), uSoil: v(new THREE.Vector3(.27, .255, .23)), uPond: v(new THREE.Vector4()), uSpotOc: v(0), uGunFill: v(new THREE.Vector4(0, 0, 0, 0)) };
     this.post = post; this.GUN_DEPTH = GUN_DEPTH; this.gunProj = v(new THREE.Matrix4()); this.gunFov = 52; this.dynEnv = { uEnv: v(this.blackCube), uEnvK: v(0), uEnvPos: v(new THREE.Vector3()), uEnvMin: v(new THREE.Vector3(-1, -1, -1)), uEnvMax: v(new THREE.Vector3(1, 1, 1)) };
     this.depthMat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'precision highp float; in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }', fragmentShader: 'precision mediump float; out vec4 o; void main() { o = vec4(1.); }', side: THREE.DoubleSide, colorWrite: false });
     // 矩陣相乘的順序要跟 STATIC_VS 一模一樣，深度才會逐位元相同
@@ -70,7 +70,7 @@ export class Engine {
   }
   /** 主畫面 App 模式下，轉向事件可能早於真正的尺寸，所以每格開頭核對一次。 */
   fit() { if (innerWidth !== this.vw || innerHeight !== this.vh) this.resize(); }
-  setQuality(name) { const q = QUALITY[name]; if (!q) return; Object.assign(this.q, { w: q.w, h: q.h, msaa: q.msaa, shafts: q.shafts, bloom: q.bloom }); this.scale = 1; this.w = 0; this.resize(); }
+  setQuality(name) { const q = QUALITY[name]; if (!q) return; this.tex.maxSize = q.texSize; Object.assign(this.q, { w: q.w, h: q.h, msaa: q.msaa, shafts: q.shafts, bloom: q.bloom }); this.scale = 1; this.w = 0; this.resize(); }
   resize() {
     const W = this.vw = innerWidth, H = this.vh = innerHeight; if (!W || !H) return; const asp = W / H, area = this.q.w * this.q.h * (this.scale || 1) ** 2, dpr = Math.min(devicePixelRatio || 1, 2);
     let h = Math.sqrt(area / asp), w = h * asp; const k = Math.min(1, W * dpr / w); w = Math.max(320, Math.round(w * k / 8) * 8); h = Math.max(180, Math.round(h * k / 8) * 8);
@@ -108,6 +108,7 @@ export class Engine {
     this.skinDepth ??= depthSkinned(); for (const o of list) o.onBeforeShadow?.(); S.uDynMap.value = null; this.r.setRenderTarget(this.rtDyn); this.r.clear(true, true, false); this.scene.overrideMaterial = this.skinDepth; this.r.render(this.scene, c); this.scene.overrideMaterial = null; for (const o of list) o.onAfterShadow?.(); S.uDynMap.value = this.rtDyn.depthTexture;
   }
   render(dt, exposureTarget) {
+    this.tex.step();
     const { r, S, cam, look } = this, gl = this.gl; this.frame++; S.uTime.value += dt; r.info.reset(); cam.updateMatrixWorld(); S.uCam.value.setFromMatrixPosition(cam.matrixWorld);
     if (exposureTarget) this.ev += (exposureTarget - this.ev) * (this.first ? 1 : 1 - Math.exp(-dt * (exposureTarget > this.ev ? 1.6 : 4)));
     S.uInvEv.value = 1 / this.ev; this.gunCam ??= new THREE.PerspectiveCamera(); Object.assign(this.gunCam, { fov: this.gunFov, aspect: cam.aspect, near: .012, far: 6 }); this.gunCam.updateProjectionMatrix(); this.gunProj.value.copy(this.gunCam.projectionMatrix); cam.layers.enable(1);

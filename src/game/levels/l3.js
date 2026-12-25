@@ -73,7 +73,7 @@ function adapt(m) {
   });
 }
 /** 沒電時的提示：依照手上的裝置講不同的鍵。 */
-const TORCH = { mouse: '按 F 開關手電筒', pad: '按 LB 開關手電筒', touch: '點「燈」鈕開關手電筒' };
+const TORCH = { mouse: '按 F 開關手電筒', pad: '按 LB 開關手電筒', touch: '點手電筒圖示開關手電筒' };
 const torchHint = (m, s = 3.4) => { if (!m.g.fx.torch) m.g.hud.toast(TORCH[m.g.input.device] || TORCH.mouse, s); };
 const post = (kind, at, to, o) => ({ kind, x: at[0] + rnd(-.35, .35), z: at[1] + rnd(-.3, .3), yaw: at[1] > 5 ? 180 : 0, awake: true, ...(to ? { post: to } : {}), ...o });
 

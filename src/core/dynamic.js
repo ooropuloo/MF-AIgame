@@ -5,7 +5,7 @@ import { HEAD, LIGHT, TBN } from './glsl.js';
 const VS = /* glsl */`
 #include <skinning_pars_vertex>
 out vec3 vW; out vec3 vN; out vec2 vUv; out vec4 vC; out vec3 vL;
-#ifdef CAMO
+#if defined(CAMO) || defined(CLOTH)
 out vec3 vNl;
 #endif
 #ifdef VIEWMODEL
@@ -21,7 +21,7 @@ void main() {
   transformed = (instanceMatrix * vec4(transformed, 1.)).xyz; objectNormal = mat3(instanceMatrix) * objectNormal;
   #endif
   vec4 w = modelMatrix * vec4(transformed, 1.); vW = w.xyz; vN = mat3(modelMatrix) * objectNormal; vUv = uv; vL = position;
-  #ifdef CAMO
+  #if defined(CAMO) || defined(CLOTH)
   vNl = normal.xyz;
   #endif
   #ifdef USE_COLOR_ALPHA
@@ -43,7 +43,7 @@ uniform sampler2D tMap, tNor, tOrm; uniform vec3 uTint; uniform vec4 uAdj; unifo
 #ifdef SCOPE
 uniform sampler2D tPlaster, tGrunge; uniform mat4 modelMatrix;
 #endif
-#ifdef CAMO
+#if defined(CAMO) || defined(CLOTH)
 in vec3 vNl; uniform sampler2D tGrunge; uniform vec3 uCam0, uCam1, uCam2; uniform vec4 uCamK;
 vec3 tri(vec3 q, vec3 w, float b) { return texture(tGrunge, q.zy, b).gba * w.x + texture(tGrunge, q.xz, b).gba * w.y + texture(tGrunge, q.xy, b).gba * w.z; }
 #endif
@@ -69,6 +69,12 @@ void main() {
     #ifdef ORM_AO
     ao = m.r;
     #endif
+    #ifdef CLOTH
+    // 布料：粗糙度 .9 以上的才是布（制服、背心、彈匣袋），頭盔、槍、護目鏡不蓋。斑塊取自掃描牆面，投影在身體自己的座標上；褲腳和膝蓋沾牆灰
+    float fab = smoothstep(.86, .92, m.g); vec3 cw = pow(abs(normalize(vNl)), vec3(4.)); cw /= cw.x + cw.y + cw.z; vec3 c1 = tri(vL * uCamK.x + 3.1, cw, 3.), c2 = tri(vL * uCamK.x * 1.7 + 7.7, cw, 2.4);
+    float k1 = smoothstep(.46, .56, c1.x), k2 = smoothstep(.48, .58, c2.z) * (1. - .7 * k1); alb *= mix(vec3(1.), mix(mix(uCam0, uCam1, k1), uCam2, k2), fab);
+    alb = mix(alb, vec3(.120, .113, .100), uCamK.y * smoothstep(.70, .0, vL.y) * smoothstep(.30, .75, c2.y + .25 * k1));
+    #endif
     #endif
     #ifdef HAS_NOR
     N = nmap(tbn(Ng, vW, vUv), nxy(texture(tNor, vUv).rg) * uAdj.w);
@@ -78,6 +84,9 @@ void main() {
     #endif
     #ifdef DESAT
     alb = mix(vec3(lum(alb)), alb, DESAT);
+    #endif
+    #ifdef CLOTH
+    gF0 = mix(.04, uCamK.z, fab);
     #endif
   #endif
   vec3 E, D; probe(vW, N, E, D); E = E * uAmb + vec3(.0012, .0016, .0018);
@@ -104,10 +113,11 @@ void main() {
 }`;
 
 export function dynMaterial(e, opt = {}) {
-  const { map, nor, orm, tint = [1, 1, 1], rough = 1, metal = 1, roughAdd = 0, nScale = 1, view = false, scope = false, colorAO = false, ormAO = false, desat, camo, side = THREE.FrontSide, amb = 1 } = opt, d = {}; if (camo) d.CAMO = 1; if (map) d.HAS_MAP = 1; if (nor) d.HAS_NOR = 1; if (orm) d.HAS_ORM = 1; if (view) d.VIEWMODEL = 1; if (scope) d.SCOPE = 1; if (colorAO) d.COLOR_AO = 1; if (ormAO) d.ORM_AO = 1; if (desat !== undefined) d.DESAT = desat.toFixed(3);
+  const { map, nor, orm, tint = [1, 1, 1], rough = 1, metal = 1, roughAdd = 0, nScale = 1, view = false, scope = false, colorAO = false, ormAO = false, desat, camo, cloth, side = THREE.FrontSide, amb = 1 } = opt, d = {}; if (camo) d.CAMO = 1; if (cloth) d.CLOTH = 1; if (map) d.HAS_MAP = 1; if (nor) d.HAS_NOR = 1; if (orm) d.HAS_ORM = 1; if (view) d.VIEWMODEL = 1; if (scope) d.SCOPE = 1; if (colorAO) d.COLOR_AO = 1; if (ormAO) d.ORM_AO = 1; if (desat !== undefined) d.DESAT = desat.toFixed(3);
   const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, defines: d, side, vertexColors: scope || colorAO, uniforms: { ...e.S, ...e.dynEnv, uGunProj: e.gunProj, tMap: { value: map || null }, tNor: { value: nor || null }, tOrm: { value: orm || null }, uTint: { value: new THREE.Vector3(...tint) }, uAdj: { value: new THREE.Vector4(rough, metal, roughAdd, nScale) }, uFlash: { value: new THREE.Vector3() }, uAmb: { value: amb }, uSunK: { value: view ? .10 : .45 } } });
   m.userData.src = opt; if (scope) { m.uniforms.tPlaster = { value: e.tex.get('plaster') }; m.uniforms.tGrunge = { value: e.tex.get('grunge') }; }
   if (camo) Object.assign(m.uniforms, { tGrunge: { value: e.tex.get('grunge') }, uCam0: { value: new THREE.Vector3(...camo.base) }, uCam1: { value: new THREE.Vector3(...camo.a) }, uCam2: { value: new THREE.Vector3(...camo.b) }, uCamK: { value: new THREE.Vector4(camo.scale, camo.fine, camo.streak, camo.rust) } });
+  if (cloth) Object.assign(m.uniforms, { tGrunge: { value: e.tex.get('grunge') }, uCam0: { value: new THREE.Vector3(...cloth.base) }, uCam1: { value: new THREE.Vector3(...cloth.a) }, uCam2: { value: new THREE.Vector3(...cloth.b) }, uCamK: { value: new THREE.Vector4(cloth.scale, cloth.dust, cloth.f0, 0) } });
   if (view) viewDepth(e, m); return m;
 }
 /** 第一人稱武器寫進最前面的深度區段：永遠不會插進牆裡，後製也能靠深度認出它。 */
