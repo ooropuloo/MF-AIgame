@@ -3,6 +3,8 @@ import { HEAD } from '../core/glsl.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
 const PUFF = 0, FLASH = 6, SPLAT = 10, DOT = 12, CHIP = 13, GLOW = 14, FIRE = 15;
+/** 牆上人影用的身體：骨架點、骨架點、半徑（頭只給一點，往上長） */
+const BODY = [['hips', 'neck', .165], ['armL', 'armR', .085], ['head', '', .115, .12], ['thighL', 'footL', .07], ['thighR', 'footR', .07]];
 const FACE = { plaster: 'plaster', concrete: 'concrete', tile: 'concrete', wood: 'wood', metal: 'metal', glass: 'glass', cloth: 'cloth', dirt: 'dirt', water: 'cloth' };
 /** 每種表面的牆灰顏色（反照率）與彈孔格 */
 const DUST = { plaster: [.62, .54, .40], concrete: [.46, .43, .38], brick: [.42, .27, .20], wood: [.36, .28, .19], metal: [.22, .21, .20], cloth: [.40, .38, .34], glass: [.6, .65, .66], dirt: [.26, .21, .15], water: [.40, .42, .42] };
@@ -53,7 +55,7 @@ export class Fx {
     this.updateEmitters(dt, cam); const S = this.e.S, amb = this.tmp; for (let i = this.lights.length - 1; i >= 0; i--) { const l = this.lights[i]; l.t += dt; if (l.t >= l.d) this.lights.splice(i, 1); }
     // 點光最多四盞，照目前亮度挑最亮的；0 號留給手電筒
     const base = this.torch ? (this.bounce ? 2 : 1) : 0, act = this.lights.map(l => [l, l.keep ? l.k * (.74 + .16 * Math.sin(l.t * 17) * Math.sin(l.t * 7.3) + .10 * Math.sin(l.t * 31)) : l.k * (l.d < .2 ? 1 - (l.t / l.d) ** 2 : (1 - l.t / l.d) ** 1.5) * (l.flick ? rnd(.7, 1.1) : 1)]).sort((a, b) => b[1] - a[1]).slice(0, 4 - base); S.uNL.value = act.length + base;
-    act.forEach(([l, k], i) => { S.uLP.value[i + base].set(l.p.x, l.p.y, l.p.z, 1 / (l.r * l.r)); S.uLC.value[i + base].set(l.c[0] * k, l.c[1] * k, l.c[2] * k); }); this.act = act;
+    act.forEach(([l, k], i) => { S.uLP.value[i + base].set(l.p.x, l.p.y, l.p.z, 1 / (l.r * l.r)); S.uLC.value[i + base].set(l.c[0] * k, l.c[1] * k, l.c[2] * k); }); this.act = act; this.bodyShade(act, base);
     const { iP, iC, iM, iV } = this.a, A = this.p, TL = this.torch && this.torchLit ? { p: S.uLP.value[0], d: S.uSpotDir.value, c: S.uLC.value[0], y: S.uSpot.value.y, z: S.uSpot.value.z, s: 1.2 + S.uSpot.value.w } : null; let n = 0, j = 0;
     for (let i = 0; i < A.length; i++) {
       const q = A[i]; q.t += dt; if (q.t >= q.life) continue; A[j++] = q; if (q.t < 0) continue; const k = q.t / q.life;
@@ -81,6 +83,22 @@ export class Fx {
   }
   beam(a, b, c, w = .006, k = 1) { if (this.beams.length < this.nBeam) this.beams.push([a.x, a.y, a.z, w, b.x, b.y, b.z, k, c[0], c[1], c[2], 1]); }
   updateBeams() { const { iA, iB, iC } = this.ba, B = this.beams; B.forEach((b, i) => { iA.setXYZW(i, b[0], b[1], b[2], b[3]); iB.setXYZW(i, b[4], b[5], b[6], b[7]); iC.setXYZW(i, b[8], b[9], b[10], b[11]); }); this.bg.instanceCount = B.length; if (B.length) iA.needsUpdate = iB.needsUpdate = iC.needsUpdate = true; B.length = 0; }
+  /** 一閃而過的光（槍口、爆炸、火花）照到人時牆上的影子：挑離光最近的兩個人，每人五段膠囊，外面再包一段給著色器粗篩。常亮的火堆不算，省下每格都算的成本。 */
+  bodyShade(act, base) {
+    const S = this.e.S, A = S.uBA.value, B = S.uBB.value, L = act.find(([l]) => !l.keep)?.[0]; let n = 0, m = 0;
+    if (L && this.crowd?.length) {
+      act.forEach(([l], i) => { if (!l.keep) m |= 1 << (i + base); });
+      const near = this.crowd.filter(f => !f.dead).map(f => [f, f.pos.distanceToSquared(L.p)]).filter(q => q[1] < 30).sort((a, b) => a[1] - b[1]).slice(0, 2);
+      for (const [{ t }] of near) {
+        const j = n++ * 6; BODY.forEach(([a, b, r, up], k) => { const i = j + 1 + k; t.joint(a, B[i]); A[i].set(B[i].x, B[i].y, B[i].z, r * t.s); if (up) B[i].y += up; else t.joint(b, B[i]); });
+        // 大膠囊：兩腳中間到頭頂，半徑剛好包住五段加上最糊的影子邊（.104）
+        const lo = V().addVectors(B[j + 4], B[j + 5]).multiplyScalar(.5), ax = V().subVectors(B[j + 3], lo), q = V(); let R = 0;
+        for (let i = j + 1; i < j + 6; i++) for (const e of [A[i], B[i]]) { q.set(e.x, e.y, e.z).sub(lo); R = Math.max(R, q.addScaledVector(ax, -Math.max(0, Math.min(1, q.dot(ax) / ax.lengthSq()))).length() + A[i].w); }
+        A[j].set(lo.x, lo.y, lo.z, R + .104); B[j].copy(B[j + 3]);
+      }
+    }
+    S.uNB.value = n; S.uBL.value = m;
+  }
   light(p, c, k, r, d, flick) { this.lights.push({ p: p.clone(), c, k, r, d, t: 0, flick }); }
   // ------------------------------------------------------------ 彈孔：乘在底色上，直接沿用牆面已有的光照
   initDecals() {
@@ -120,15 +138,18 @@ export class Fx {
   /** 槍口離最近的牆多近，換成火光照明的倍率（0.3～1）：壕溝、窄走廊裡牆就在旁邊，不收斂會整片過曝 */
   close(p, dir) { const { world: W, RAPIER: K, GROUP: { PLAYER: g } } = this.phys; let d = 2; for (const [x, y, z] of [[dir.z, 0, -dir.x], [-dir.z, 0, dir.x], [0, 1, 0], [dir.x, dir.y, dir.z]]) { const h = W.castRay(new K.Ray(p, { x, y, z }), 2, true, undefined, g); if (h) d = Math.min(d, h.timeOfImpact); } return Math.max(.3, ((d * d + .24) / 4.24) ** .7); }
   muzzle(p, dir, { self = false, big = 1, ads = 0 } = {}) {
-    const f = this.e.S.uInvEv.value; this.light(V(p.x + dir.x * .35, p.y + dir.y * .35 + .05, p.z + dir.z * .35), [1, .53, .215], (self ? 10 * this.close(p, dir) : 9) * big * f * this.flash, self ? 11 : 9, .062);
-    const c = [26 * f, 16 * f, 7 * f], s = self ? .068 : .17; const o = { x: p.x + dir.x * .05, y: p.y + dir.y * .05, z: p.z + dir.z * .05, add: 1, soft: self ? -1 : .05, mz: self ? p : null };
+    // 敵兵貼近開火時火光縮小、收暗，不然整個人被一團白光蓋掉；遠的維持原樣，才看得到是誰在開槍
+    const f = this.e.S.uInvEv.value, far = self ? 1 : Math.min(1, Math.max(0, (this.e.S.uCam.value.distanceTo(p) - 2.5) / 11)); this.light(V(p.x + dir.x * .35, p.y + dir.y * .35 + .05, p.z + dir.z * .35), [1, .50, .19], (self ? 7 * this.close(p, dir) : 4.5 + 3.5 * far) * big * f * this.flash, self ? 11 : 9, .062);
+    const s = self ? .084 : .115 + .075 * far; const o = { x: p.x + dir.x * .05, y: p.y + dir.y * .05, z: p.z + dir.z * .05, add: 1, soft: self ? -1 : .05, mz: self ? p : null };
     // 開鏡時槍口在鏡筒正下方，火光被鏡身擋住：只留下緣一小團，鏡內要看得清楚
     if (ads > .55) { this.add({ ...o, y: o.y - .04, life: .05, s0: s * 5.2, s1: s * 5.8, c: [.62 * f, .34 * f, .13 * f], f: GLOW, a: .5 }); for (let i = 0; i < 2; i++) { const w = rnd(6.3), v = rnd(2.5, 6), u = rnd(1.6, 3.4); this.add({ x: p.x, y: p.y, z: p.z, vx: dir.x * v + Math.cos(w) * dir.z * u, vy: Math.sin(w) * u, vz: dir.z * v - Math.cos(w) * dir.x * u, drag: 4, g: 5, life: rnd(.05, .11), s0: .0012, s1: .0008, c: [30 * f, 14 * f, 4 * f], add: 1, f: GLOW, str: .005, soft: -1 }); } if (Math.random() < .5) this.add({ x: p.x + dir.x * .2, y: p.y - .05, z: p.z + dir.z * .2, vx: rnd(-.3, .3), vy: rnd(.1, .4), vz: rnd(-.3, .3), drag: 3, life: rnd(.4, .8), s0: .03, s1: rnd(.16, .26), ease: true, c: [.55, .55, .53], a: .07, f: PUFF + (Math.random() * 6 | 0), lit: 1, soft: .2, fin: .1 }); return; }
     // 火舌：中心一小團接近白，外圍三到五條長短不一的橘色火焰，形狀每發都不同
-    const hot = self ? 1 : this.hot, hf = f * hot, h = self ? .42 : .55 * hot;   // hot／halo：別人槍口火焰的亮度、霧狀光暈的亮度，預設 1；暗的關卡調低才看得到火焰的紋理
-    this.add({ ...o, life: .045, s0: s * rnd(1.0, 1.5) * big, s1: s * 1.6 * big, c: [c[0] * h, c[1] * h, c[2] * h], f: FLASH + (Math.random() * 4 | 0), a: .8, hold: .4 }); const n = 3 + (Math.random() * 3 | 0), a0 = rnd(6.3); for (let i = 0; i < n; i++) { const u = rnd(.04, .30) * (self ? .8 : 1.3), w = a0 + i / n * 6.3 + rnd(-.5, .5), q = rnd(.02, .085) * (self ? 1 : 1.8); this.add({ ...o, x: p.x + dir.x * u + Math.cos(w) * dir.z * q, y: p.y + dir.y * u + Math.sin(w) * q, z: p.z + dir.z * u - Math.cos(w) * dir.x * q, life: rnd(.045, .075), s0: s * rnd(.35, .95) * big, s1: s * rnd(.8, 1.9) * big, ...(i % 2 ? { c: [(self ? 4.6 : 6.4) * hf, (self ? 3.15 : 4.05) * hf, (self ? 1.5 : 1.8) * hf], f: PUFF + (Math.random() * 6 | 0), a: self ? .85 : .8 } : { c: [(self ? 7.2 : 10.2) * hf, (self ? 5.2 : 7.2) * hf, (self ? 2.3 : 2.7) * hf], f: FIRE, a: self ? .9 : .78 }), hold: .35, add: self ? .6 : .7, w: rnd(-3, 3) }); }   // 一半用火球、一半用煙塵的形狀染成黃色：火球的邊緣是橘紅的，全用它熄滅時會剩一團紅
-    this.add({ ...o, x: p.x + dir.x * (self ? .10 : .2), y: p.y + dir.y * (self ? .10 : .2), z: p.z + dir.z * (self ? .10 : .2), life: .04, s0: s * (self ? .38 : .7) * big, s1: s * (self ? .5 : .9) * big, c: [c[0] * hot, c[1] * hot, c[2] * hot], f: FIRE, a: .9, hold: .4 }); this.add({ ...o, life: .06, s0: s * 3.2, s1: s * 3.6, c: self ? [2.4 * f, 1.3 * f, .5 * f] : [3.0 * f * this.halo, 1.5 * f * this.halo, .52 * f * this.halo], f: GLOW, a: .5 }); if (!self) for (let i = 0; i < 2; i++) { const u = rnd(.7, 1); this.add({ ...o, x: p.x + dir.x * .20 * u, y: p.y + dir.y * .20 * u, z: p.z + dir.z * .20 * u, vx: dir.x + rnd(-.16, .16), vy: dir.y + rnd(-.10, .16), vz: dir.z + rnd(-.16, .16), str: .24 * u * big, life: .05, s0: s * .42 * big, s1: s * .55 * big, c: [13 * hf, 5.4 * hf, 1.5 * hf], f: FIRE, a: .9, hold: .4, add: .75 }); }   // 從側面看得到往前噴的長火舌，正對著看就縮成一團
-    for (let i = 0; i < (self ? 2 : 3); i++) { const v = rnd(.6, 1.8); this.add({ x: p.x + dir.x * .12, y: p.y + dir.y * .12, z: p.z + dir.z * .12, vx: dir.x * v + rnd(-.2, .2), vy: dir.y * v + rnd(.05, .3), vz: dir.z * v + rnd(-.2, .2), drag: 3.5, life: rnd(.5, 1.0), s0: .03, s1: rnd(.18, .32), ease: true, c: [.55, .55, .53], a: self ? .09 : .16, f: PUFF + (Math.random() * 6 | 0), lit: 1, w: rnd(-1, 1), soft: .2, fin: .08 }); }
+    const hot = self ? 1 : this.hot * (.55 + .45 * far), hf = f * hot;   // hot／halo：別人槍口火焰的亮度、霧狀光暈的亮度，預設 1；暗的關卡調低才看得到火焰的紋理
+    // 一片主體加一兩片轉了角度的疊在一起：形狀是流體模擬的（tools/fx/flame.py），每發組合都不同；位移跟著大小走，不會散成一顆顆分開的球
+    const w0 = rnd(6.3), n = Math.random() < .5 ? 2 : 3; for (let i = 0; i < n; i++) { const z = s * big * (i ? rnd(1.1, 1.7) : rnd(2.0, 2.6)), u = i ? rnd(.03, .16) * (self ? 1 : 1.5) : .02, w = w0 + i * rnd(1.6, 2.6), q = i ? z * rnd(.08, .25) : 0, k = (i ? .55 : 1) * (self ? 9 : 12) * hf;
+      this.add({ ...o, x: p.x + dir.x * u + Math.cos(w) * dir.z * q, y: p.y + dir.y * u + Math.sin(w) * q, z: p.z + dir.z * u - Math.cos(w) * dir.x * q, life: i ? rnd(.045, .07) : .055, s0: z * .72, s1: z, r: w, w: rnd(-2, 2), c: [k, k, k], f: FLASH + (Math.random() * 4 | 0), a: 1, hold: .4 }); }
+    this.add({ ...o, x: p.x + dir.x * (self ? .10 : .2), y: p.y + dir.y * (self ? .10 : .2), z: p.z + dir.z * (self ? .10 : .2), life: .04, s0: s * .9 * big, s1: s * 1.1 * big, c: [9 * hf, 9 * hf, 9 * hf], f: FLASH + (Math.random() * 4 | 0), a: 1, hold: .4 }); this.add({ ...o, life: .06, s0: s * 3.2, s1: s * 3.6, c: self ? [2.4 * f, 1.3 * f, .5 * f] : [3.0 * f * this.halo, 1.5 * f * this.halo, .52 * f * this.halo], f: GLOW, a: .5 }); if (!self) for (let i = 0; i < 2; i++) { const u = rnd(.7, 1); this.add({ ...o, x: p.x + dir.x * .20 * u, y: p.y + dir.y * .20 * u, z: p.z + dir.z * .20 * u, vx: dir.x + rnd(-.16, .16), vy: dir.y + rnd(-.10, .16), vz: dir.z + rnd(-.16, .16), str: .24 * u * big, life: .05, s0: s * .8 * big, s1: s * 1.0 * big, c: [10 * hf, 10 * hf, 10 * hf], f: FLASH + (Math.random() * 4 | 0), a: 1, hold: .4 }); }   // 從側面看得到往前噴的長火舌，正對著看就縮成一團
+    for (let i = 0; i < (self ? 2 : 3); i++) { const v = rnd(.6, 1.8); this.add({ x: p.x + dir.x * .12, y: p.y + dir.y * .12, z: p.z + dir.z * .12, vx: dir.x * v + rnd(-.2, .2), vy: dir.y * v + rnd(.05, .3), vz: dir.z * v + rnd(-.2, .2), drag: 3.5, life: rnd(.5, 1.0), s0: .03, s1: rnd(.18, .32), ease: true, c: [.52, .46, .37], a: self ? .10 : .18, f: PUFF + (Math.random() * 6 | 0), lit: 1, w: rnd(-1, 1), soft: .2, fin: .08 }); }
     for (let i = 0; i < 3; i++) { const v = rnd(5, 11); this.add({ x: p.x, y: p.y, z: p.z, vx: dir.x * v + rnd(-1.5, 1.5), vy: dir.y * v + rnd(-1.2, 1.6), vz: dir.z * v + rnd(-1.5, 1.5), drag: 5, g: 4, life: rnd(.05, .13), s0: .0035, s1: .002, c: [40 * f, 17 * f, 4 * f], add: 1, f: GLOW, str: .012, soft: .02 }); }
   }
   tracer(a, b, speed = 210, warm = true) { const d = V().subVectors(b, a), L = d.length(); if (L < 2.5) return; d.multiplyScalar(1 / L); const f = this.e.S.uInvEv.value, o = Math.min(1.5, L * .2), life = (L - o) / speed; this.add({ x: a.x + d.x * o, y: a.y + d.y * o, z: a.z + d.z * o, vx: d.x * speed, vy: d.y * speed, vz: d.z * speed, life: Math.max(life, .02), hold: .9, s0: .007, s1: .007, c: warm ? [26 * f, 15 * f, 6 * f] : [11 * f, 21 * f, 14 * f], a: .42, add: 1, f: GLOW, str: Math.min(.9, L * .08) / speed, soft: .03 }); }
@@ -140,11 +161,11 @@ export class Fx {
     if (hard || k === 'concrete' || (k === 'plaster' && Math.random() < .3)) { const m = hard ? 11 : 4; for (let i = 0; i < m; i++) { const v = rnd(2, hard ? 9 : 6); this.add({ x: p.x + n.x * .01, y: p.y + n.y * .01, z: p.z + n.z * .01, vx: n.x * v + rnd(-3, 3), vy: n.y * v + rnd(-1.5, 3.5), vz: n.z * v + rnd(-3, 3), g: 9.8, drag: 1.2, life: rnd(.12, .42), s0: .0045, s1: .002, c: [42 * f, 20 * f, 5.5 * f], add: 1, f: GLOW, str: .016, soft: .01, floor: true }); } if (hard) this.light(p.clone().addScaledVector(n, .08), [1, .7, .36], 1.4 * f, 2.2, .07); }
     if (k === 'glass') for (let i = 0; i < 9; i++) this.add({ x: p.x, y: p.y, z: p.z, vx: n.x * rnd(.4, 2.4) + rnd(-1, 1), vy: rnd(-.5, 1.6), vz: n.z * rnd(.4, 2.4) + rnd(-1, 1), g: 9.8, life: rnd(.6, 1.2), hold: .85, s0: rnd(.004, .011), s1: .006, c: [1.7, 1.9, 1.9], a: .8, f: CHIP, lit: 1, w: rnd(-16, 16), soft: .01, floor: true });
   }
-  /** 命中機械兵：火花、深色機油、布料灰；避免血腥。 */
+  /** 命中機械兵：火花、布料灰、碎屑；避免血腥。 */
   hitBody(p, dir, part) {
-    const f = this.e.S.uInvEv.value, head = part === 'head'; for (let i = 0; i < (head ? 14 : 7); i++) { const v = rnd(1.5, 7); this.add({ x: p.x, y: p.y, z: p.z, vx: -dir.x * v + rnd(-2.6, 2.6), vy: -dir.y * v + rnd(-1, 3.4), vz: -dir.z * v + rnd(-2.6, 2.6), g: 9.8, drag: 1.4, life: rnd(.10, .36), s0: .0045, s1: .002, c: head ? [12 * f, 40 * f, 24 * f] : [42 * f, 21 * f, 6 * f], add: 1, f: GLOW, str: .015, soft: .01, floor: true }); }
-    for (let i = 0; i < 4; i++) this.add({ x: p.x, y: p.y, z: p.z, vx: dir.x * rnd(.2, 1.8) + rnd(-.5, .5), vy: rnd(-.3, .7), vz: dir.z * rnd(.2, 1.8) + rnd(-.5, .5), drag: 4, g: .6, life: rnd(.35, .8), s0: .03, s1: rnd(.14, .26), ease: true, c: i < 2 ? [.030, .034, .036] : [.24, .23, .21], a: .5, f: PUFF + (Math.random() * 6 | 0), lit: 1, w: rnd(-2, 2), soft: .1 });
-    for (let i = 0; i < 5; i++) this.add({ x: p.x, y: p.y, z: p.z, vx: dir.x * rnd(.5, 3.5) + rnd(-.9, .9), vy: rnd(-.2, 2.2), vz: dir.z * rnd(.5, 3.5) + rnd(-.9, .9), g: 9.8, life: rnd(.4, .9), hold: .8, s0: rnd(.006, .014), s1: .008, c: [.018, .022, .022], a: 1, f: DOT, lit: 1, soft: .01, floor: true, str: .012 }); this.light(p.clone().addScaledVector(dir, -.1), head ? [.4, 1, .7] : [1, .7, .4], .8 * f, 1.8, .06);
+    const f = this.e.S.uInvEv.value, head = part === 'head'; for (let i = 0; i < (head ? 13 : 7); i++) { const v = rnd(1, 8), vx = -dir.x * v + rnd(-2.6, 2.6), vy = -dir.y * v + rnd(-1.6, 3.4), vz = -dir.z * v + rnd(-2.6, 2.6), o = rnd(.045), k = rnd(.2, 1) ** 1.5; this.add({ x: p.x + vx * o, y: p.y + vy * o, z: p.z + vz * o, vx, vy, vz, g: 9.8, drag: 1.4, life: rnd(.10, .36), s0: rnd(.0018, .0036), s1: .0012, c: head ? [12 * f * k, 40 * f * k, 24 * f * k] : [40 * f * k, 16 * f * k, 3.6 * f * k], add: 1, f: GLOW, str: rnd(.003, .012), soft: .01, floor: true }); } this.add({ x: p.x - dir.x * .03, y: p.y - dir.y * .03, z: p.z - dir.z * .03, life: .04, s0: .03, s1: .05, c: head ? [1.6 * f, 6 * f, 3.6 * f] : [7 * f, 3.4 * f, 1.1 * f], a: .8, add: 1, f: GLOW, soft: .02 });   // 火花出發的時間錯開，不會第一格全擠在同一點變成一顆白星星
+    for (let i = 0; i < 4; i++) this.add({ x: p.x, y: p.y, z: p.z, vx: dir.x * rnd(.2, 1.8) + rnd(-.5, .5), vy: rnd(-.3, .7), vz: dir.z * rnd(.2, 1.8) + rnd(-.5, .5), drag: 4, g: .6, life: rnd(.35, .8), s0: .025, s1: rnd(.10, .24), ease: true, c: i < 1 ? [.10, .10, .095] : [.34, .31, .26], a: rnd(.25, .5), f: PUFF + (Math.random() * 6 | 0), lit: 1, w: rnd(-2, 2), soft: .1 });
+    for (let i = 0; i < 5; i++) { const vx = -dir.x * rnd(.3, 2.6) + rnd(-1.4, 1.4), vy = rnd(-.2, 2.2), vz = -dir.z * rnd(.3, 2.6) + rnd(-1.4, 1.4), o = rnd(.03, .09); this.add({ x: p.x + vx * o, y: p.y + vy * o, z: p.z + vz * o, vx, vy, vz, g: 9.8, life: rnd(.4, .9), hold: .8, s0: rnd(.0025, .0065), s1: .004, c: [.13, .115, .095], a: 1, f: CHIP, lit: 1, w: rnd(-16, 16), soft: .01, floor: true }); } this.light(p.clone().addScaledVector(dir, -.1), head ? [.4, 1, .7] : [1, .7, .4], .8 * f, 1.8, .06);
   }
   splat(p, n) { this.decal(p, n, rnd(.18, .42), 7, .8); }
   explosion(p) {

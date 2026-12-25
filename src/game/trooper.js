@@ -11,9 +11,9 @@ const EYE_SIZES = 10, NJ = 22, TAU = Math.PI * 2, DEG = Math.PI / 180, UP = new 
 
 /** girth：骨頭橫向粗細；eye 是線性 HDR 顏色（亮度大於 1 會被泛光抓到）。 */
 /** 制服布料：三色斑塊的倍率（乘在黑布底色上）、斑塊大小、褲腳沾的牆灰、布料的正面反射率。標竿量到制服偏暖褐（紅藍比 1.0～1.3），牆是冷的（0.8）。 */
-export const CLOTH = { base: [1.9, 1.47, .96], a: [.75, .71, .48], b: [3.2, 2.35, 1.42], scale: 1.6, dust: .35, f0: .010 };
+export const CLOTH = { base: [1.9, 1.47, .96], a: [.75, .71, .48], b: [3.2, 2.35, 1.42], scale: 1.6, dust: .35, f0: .010, rim: .34 };
 export const VARIANTS = {
-  rifle: { gun: 'm4', scale: 1, tint: [1, 1, 1], eye: [0.07, 0.92, 0.64], girth: 1, carry: 0 },
+  rifle: { gun: 'm4', scale: 1, tint: [1, 1, 1], eye: [0.12, 0.72, 0.52], girth: 1, carry: 0 },
   rusher: { gun: 'ak', scale: 0.975, tint: [1.05, 0.98, 0.9], eye: [0.2, 0.96, 0.24], girth: 0.95, carry: 0 },
   heavy: { gun: 'lmg', scale: 1.055, tint: [0.74, 0.78, 0.84], eye: [1.25, 0.36, 0.05], girth: 1.1, carry: 1 },
   sniper: { gun: 'sniper', scale: 0.99, tint: [0.96, 1.05, 0.98], eye: [0.05, 0.62, 1.1], girth: 0.97, carry: 0 },
@@ -120,7 +120,7 @@ class TrooperKit {
   #eyeGeometry() {
     // 光暈是平面，側看會變成一條亮線；備好 EYE_SIZES 種大小，繪製前依視角挑，越側越小
     const g = new THREE.BufferGeometry(), P = [], U = [], I = [], lens = this.meta.lens;
-    for (let k = 1; k <= EYE_SIZES; k++) for (const { c: [x, y, z0] } of lens) { const r = lens[0].r * 3.1 * k / EYE_SIZES; const z = z0 + 0.008, b = P.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push(x + (u * 2 - 1) * r, y + (v * 2 - 1) * r, z); U.push(u, v); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    for (let k = 1; k <= EYE_SIZES; k++) for (const { c: [x, y, z0] } of lens) { const r = lens[0].r * 2.75 * k / EYE_SIZES; const z = z0 + 0.008, b = P.length / 3; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push(x + (u * 2 - 1) * r, y + (v * 2 - 1) * r, z); U.push(u, v); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
   }
   material(role, variant) {
@@ -166,7 +166,7 @@ const CARRY = {
   patrol: { butt: V(-0.17, 1.24, 0.12), dir: V(0.6, -0.62, 0.5).normalize() },
   sprint: { butt: V(-0.2, 1.06, 0.14), dir: V(0.6, 0.66, 0.42).normalize() },
 };
-const POCKET = V(-0.145, 1.44, 0.13);
+const POCKET = V(-0.092, 1.508, 0.135);   // 抵在鎖骨下緣、靠近脖子：真人舉槍是把槍抬到眼前，不是把頭留在上面往下看
 
 /** 命中判定：骨頭膠囊。a／b 是骨頭編號，off 是綁定座標裡的位移（跟著 a 旋轉）；pack 只有背著腰包的兵種才有。 */
 const HULL = [
@@ -224,7 +224,7 @@ export class Trooper {
     const cfg = VARIANTS[variant]; if (!cfg) throw new Error('沒有這種敵兵：' + variant);
     let s = (seed * 2654435761) >>> 0 || 1; this.rand = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
     this.kit = kit; this.variant = variant; this.cfg = cfg; this.gun = kit.guns[cfg.gun]; this.rest = kit.rest; this.s = cfg.scale * (0.985 + 0.03 * this.rand());
-    this.sway = (seed * 0.618034 % 1) * 40; this.root = new THREE.Object3D(); this.root.name = 'trooper_' + variant; this.rig = kit.rig(variant); this.eyes = this.rig.eyes; this.eyeBase = new THREE.Color().setRGB(...cfg.eye); this.eyes.material.color?.copy(this.eyeBase); this.eyes.visible = true;
+    this.sway = (seed * 0.618034 % 1) * 40; this.own = [0.618034, 0.754878, 0.569840, 0.324718].map(k => (seed * k + k) % 1 * 2 - 1); /* 每個人的站姿差一點：側身、前傾、腳寬、頭傾 */ this.root = new THREE.Object3D(); this.root.name = 'trooper_' + variant; this.rig = kit.rig(variant); this.eyes = this.rig.eyes; this.eyeBase = new THREE.Color().setRGB(...cfg.eye); this.eyes.material.color?.copy(this.eyeBase); this.eyes.visible = true;
     const { body, gun, eyes } = this.rig; body.matrix.makeScale(this.s, this.s, this.s); body.matrixWorldNeedsUpdate = true; body.castShadow = body.receiveShadow = gun.castShadow = gun.receiveShadow = true; this.root.add(body, gun, eyes);
     this.p = Array.from({ length: NJ }, (_, i) => this.rest[i].clone()); this.q = Array.from({ length: NJ }, Q); this.pp = this.p.map(v => v.clone()); this.pq = this.q.map(q => q.clone()); this.girth = this.#girth(cfg.girth);
     this.gp = V(); this.gq = Q(); this.t = this.rand() * 50; this.phase = 0; this.mv = 0; this.moving = false; this.back = 0; this.speed = 0; this.theta = 0; this.aimW = 0; this.crW = 0; this.alW = 1; this.aimYaw = 0; this.aimPitch = 0; this.acc = new Float64Array(kit.moves.w); this.first = true; this.dead = false; this.asleep = false; this.lastDt = 1 / 60;
@@ -303,7 +303,7 @@ export class Trooper {
         f.h = damp(f.h ?? 0, acc[o + 1] - this.rest[J.toeL].y, 40, dt); const e = 1 - Math.exp(-30 * dt);
         f.tilt.slerp(q3.setFromAxisAngle(UP, -ly).multiply(q1), e); f.toe.slerp(q3.setFromAxisAngle(UP, -2 * Math.atan2(q2.y, q2.w)).multiply(q2), e);
       } else {
-        const kn = c, gp = this.stg ? this.stg.shift : 0, h = b1.set(sd > 0 ? 0.155 : -0.17, 0, sd > 0 ? lerp(0.2, 0.28, kn) : lerp(-0.14, -0.27, kn)); if (gp) h.addScaledVector(this.stg.dir, gp);
+        const kn = c, gp = this.stg ? this.stg.shift : 0, wide = 1 + 0.12 * this.own[2], h = b1.set(sd > 0 ? 0.185 * wide : -0.225 * wide, 0, sd > 0 ? lerp(0.25, 0.28, kn) : lerp(-0.20 * wide, -0.27, kn)); if (gp) h.addScaledVector(this.stg.dir, gp);
         rotY(h.multiplyScalar(s), yaw).add(this.root.position); const hy = yaw + (sd > 0 ? -10 : -24) * DEG;
         if (this.first) { f.w.copy(h); f.yaw = hy; f.on = true; f.st = -1; f.h = 0; }
         const ex = f.w.x - h.x, ez = f.w.z - h.z, err = Math.hypot(ex, ez) / 0.13 + Math.abs(wrap(f.yaw - hy)) / 0.42, other = feet[1 - i];
@@ -323,8 +323,8 @@ export class Trooper {
   #torso(dt, aim) {
     const { p, q, rest, acc, mv, feet } = this, c = this.crW, aw = this.aimW, sprint = smooth(3, 4.4, this.speed) * mv * (1 - aw), stg = this.stg;
     // 骨盆：靜止時用側身站姿，移動時換成動捕
-    const idleY = lerp(0.915, 0.565, c), hipY = lerp(idleY, acc[1] - 0.24 * c, mv), mid = b1.addVectors(feet[0].ball, feet[1].ball).multiplyScalar(0.5);
-    const H = p[J.hips].set(lerp(mid.x * 0.75, acc[0], mv), hipY, lerp(mid.z * 0.75 - 0.045, acc[2] - 0.02 * this.speed * 0.2, mv)).add(this.hipS.x);
+    const [own0, own1, , own3] = this.own, idleY = lerp(lerp(0.915, 0.875, aw), 0.565, c), hipY = lerp(idleY, acc[1] - 0.24 * c, mv), mid = b1.addVectors(feet[0].ball, feet[1].ball).multiplyScalar(0.5);
+    const H = p[J.hips].set(lerp(mid.x * 0.75, acc[0], mv), hipY, lerp(mid.z * 0.75 - 0.045 - 0.03 * aw, acc[2] - 0.02 * this.speed * 0.2, mv)).add(this.hipS.x);
     // 站定時人不會完全靜止：重心在兩腳間慢慢移，骨盆跟著微轉，肩膀反向補回來（槍口由瞄準另外解，不受影響）
     const st = (1 - mv) * (1 - 0.45 * c), t0 = this.t + this.sway, wx = (Math.sin(t0 * 0.71) + 0.55 * Math.sin(t0 * 1.63 + 1.1)) * st, wz = (Math.sin(t0 * 0.53 + 2.2) + 0.5 * Math.sin(t0 * 1.37)) * st; H.x += wx * 0.016; H.z += wz * 0.011; H.y -= Math.abs(wx) * 0.005;
     q2.set(acc[3], acc[4], acc[5], acc[6]).normalize(); q1.setFromEuler(eul.set(3 * DEG, -26 * DEG * (0.35 + 0.65 * aw) + wx * 2.4 * DEG, wx * 1.3 * DEG, 'YXZ')); q[J.hips].slerpQuaternions(q1, q2, mv);
@@ -340,17 +340,17 @@ export class Trooper {
     this.aimYaw += (ty - this.aimYaw) * e; this.aimPitch += (tp - this.aimPitch) * e;
     const look = Math.max(aw, this.alW), run = sat(this.speed / 4.5) * mv, br = Math.sin(this.t * 1.7), step = Math.sin(TAU * this.phase) * mv, hipYaw = 2 * Math.atan2(q[J.hips].y, q[J.hips].w);
     // 中彈先被推得側傾，接著往同側扭身，側傾就成了彎腰護住傷處
-    const fold = stg ? stg.fold : 0; let cy = lerp(lerp(hipYaw * 0.35, this.aimYaw * 0.75, look * (1 - sprint)) - 10 * DEG, this.aimYaw - lerp(28, 22, mv) * DEG, aw) + step * 7 * DEG * sprint + fold * Math.sign(stg?.dir.x ?? 0) * 34 * DEG; cy = hipYaw + clamp(wrap(cy - hipYaw), -1.35, 1.35);
-    const cx = lerp(5, 8.5, aw) * DEG + 7 * DEG * c + 11 * DEG * run + br * 0.35 * DEG - this.aimPitch * 0.5 * aw - 4 * DEG * fold;
+    const fold = stg ? stg.fold : 0; let cy = lerp(lerp(hipYaw * 0.35, this.aimYaw * 0.75, look * (1 - sprint)) - 10 * DEG, this.aimYaw - (lerp(28, 22, mv) + 7 * own0) * DEG, aw) + step * 7 * DEG * sprint + fold * Math.sign(stg?.dir.x ?? 0) * 34 * DEG; cy = hipYaw + clamp(wrap(cy - hipYaw), -1.35, 1.35);
+    const cx = lerp(5, lerp(16 + 3 * own1, 11, c), aw) * DEG + 7 * DEG * c + 11 * DEG * run + br * 0.35 * DEG - this.aimPitch * 0.5 * aw - 4 * DEG * fold;
     const ch = q[J.chest].setFromEuler(eul.set(cx + wz * 1.1 * DEG, cy - wx * 1.2 * DEG, step * 1.6 * DEG - wx * 1.4 * DEG, 'YXZ')); this.#rotvec(this.chestS.x, q1, 0.62); ch.premultiply(q1);
     if (stg) { const l = b2.set(stg.dir.z * (1 - fold), 0, -stg.dir.x).length(); ch.premultiply(q1.setFromAxisAngle(b2.multiplyScalar(1 / l), stg.env * l * (9 + 15 * stg.k) * DEG)); }
     if (this.act) this.#actTorso(ch);
     const hq = q[J.hips]; q[J.spine].slerpQuaternions(hq, ch, 0.28); q[J.spine1].slerpQuaternions(hq, ch, 0.64);
     for (let j = J.spine; j <= J.neck; j++) p[j].subVectors(rest[j], rest[j - 1]).applyQuaternion(q[j - 1]).add(p[j - 1]);
     // 頭：看向目標；貼腮時往右下傾
-    const hy = clamp(wrap(lerp(cy + Math.sin(this.t * 0.6) * 22 * DEG * (1 - this.alW), this.aimYaw, look) - cy), -1.25, 1.25) + cy, hd = q[J.head].setFromEuler(eul.set(-this.aimPitch * 0.92 * look + lerp(4, 3, aw) * DEG + wz * 0.8 * DEG, hy + wx * 0.9 * DEG, 11 * DEG * aw + wx * 1.1 * DEG, 'YXZ'));
+    const hy = clamp(wrap(lerp(cy + Math.sin(this.t * 0.6) * 22 * DEG * (1 - this.alW), this.aimYaw, look) - cy), -1.25, 1.25) + cy, hd = q[J.head].setFromEuler(eul.set(-this.aimPitch * 0.92 * look + lerp(4, 3, aw) * DEG + wz * 0.8 * DEG, hy + wx * 0.9 * DEG, (15 + 4 * own3) * DEG * aw + wx * 1.1 * DEG, 'YXZ'));
     this.#rotvec(this.headS.x, q1, 0.8); hd.premultiply(q1); if (stg) hd.slerp(ch, 0.8 * Math.max(stg.env, fold)).premultiply(q1.setFromAxisAngle(b2.set(Math.cos(cy), 0, -Math.sin(cy)), fold * 14 * DEG));
-    q[J.neck].slerpQuaternions(ch, hd, 0.45).premultiply(q1.setFromAxisAngle(b2.set(Math.cos(hy), 0, -Math.sin(hy)), lerp(6, 15, aw) * (1 - 0.8 * fold) * DEG)); p[J.head].subVectors(rest[J.head], rest[J.neck]).applyQuaternion(q[J.neck]).add(p[J.neck]);
+    q[J.neck].slerpQuaternions(ch, hd, 0.45).premultiply(q1.setFromAxisAngle(b2.set(Math.cos(hy), 0, -Math.sin(hy)), lerp(6, 25, aw) * (1 - 0.8 * fold) * DEG)); p[J.head].subVectors(rest[J.head], rest[J.neck]).applyQuaternion(q[J.neck]).add(p[J.neck]);
   }
   #rotvec(v, out, max) { const l = v.length(); return l < 1e-6 ? out.identity() : out.setFromAxisAngle(b2.copy(v).multiplyScalar(1 / l), max * Math.tanh(l / max)); }
 
@@ -380,7 +380,7 @@ export class Trooper {
       const T = b1.copy(H.p).applyQuaternion(gq).add(gp), hq = q[hand].multiplyQuaternions(gq, H.q), free = this.act ? this.#actHand(side, T, hq) : null;
       p[clav].subVectors(rest[clav], rest[J.chest]).applyQuaternion(ch).add(p[J.chest]); const c0 = b2.subVectors(rest[arm], rest[clav]).applyQuaternion(ch), len = c0.length(), reach = (L.l1 + L.l2) * 0.93;
       // 鎖骨往目標方向帶，手才搆得到又不用拉長手臂
-      const d = a1.subVectors(T, p[clav]).sub(c0).length(), ang = clamp((d - reach * 0.86) / len, 0, 0.5); a2.subVectors(T, p[clav]); const ax = a3.crossVectors(c0, a2); if (ax.lengthSq() > 1e-8) q1.setFromAxisAngle(ax.normalize(), ang); else q1.identity();
+      const d = a1.subVectors(T, p[clav]).sub(c0).length(), ang = clamp((d - reach * 0.86) / len, 0, 0.5); a2.subVectors(T, p[clav]); const ax = a3.crossVectors(c0, a2); if (ax.lengthSq() > 1e-8) q1.setFromAxisAngle(ax.normalize(), ang); else q1.identity(); q1.multiply(q4.setFromAxisAngle(a3.set(0, 0, 1).applyQuaternion(ch), sg * 13 * DEG * this.aimW));   // 舉槍時肩膀會縮起來護著脖子
       q[clav].multiplyQuaternions(q1, ch); p[arm].copy(c0).applyQuaternion(q1).add(p[clav]);
       // 手臂搆不到時沿護木往槍身滑，像真人換握點，而不是讓手懸在護木外
       if (side === 'L') { const R = (L.l1 + L.l2) * 0.995, w = a1.subVectors(T, p[arm]), b = a2.set(0, 0, 1).applyQuaternion(gq), wb = w.dot(b), out = w.lengthSq() - R * R; this.slide = !free && out > 0 && wb * wb > out ? clamp(-wb - Math.sqrt(wb * wb - out), 0, 0.08) : 0; T.addScaledVector(b, this.slide); }
@@ -392,7 +392,7 @@ export class Trooper {
   #legs() {
     const { p, q, rest, kit, feet } = this, hq = q[J.hips], hipYaw = 2 * Math.atan2(hq.y, hq.w);
     for (const [i, f] of feet.entries()) {
-      const L = i ? kit.limbs.legR : kit.limbs.legL, sd = f.side, th = p[L.a].subVectors(rest[L.a], rest[J.hips]).applyQuaternion(hq).add(p[J.hips]), fy = 2 * Math.atan2(f.q.y, f.q.w), a = hipYaw + 0.55 * wrap(fy - hipYaw) + sd * 9 * DEG;
+      const L = i ? kit.limbs.legR : kit.limbs.legL, sd = f.side, th = p[L.a].subVectors(rest[L.a], rest[J.hips]).applyQuaternion(hq).add(p[J.hips]), fy = 2 * Math.atan2(f.q.y, f.q.w), a = hipYaw + 0.55 * wrap(fy - hipYaw) + sd * lerp(9, 17, this.aimW) * DEG;
       this.#limb(L, th, f.ankle, b3.set(Math.sin(a), 0, Math.cos(a))); const [ft, te] = i ? [J.footR, J.toeR] : [J.footL, J.toeL];
       q[ft].copy(f.q); q[te].copy(f.tq); p[te].subVectors(rest[te], rest[ft]).applyQuaternion(f.q).add(p[ft]);
     }
@@ -449,7 +449,7 @@ export class Trooper {
   toWorld(v) { return rotY(v.multiplyScalar(this.s), this.root.rotation.y).add(this.root.position); }
   muzzle(outPos, outDir) { outPos.copy(this.gun.muzzle).applyQuaternion(this.gq).add(this.gp); this.toWorld(outPos); if (outDir) rotY(outDir.set(0, 0, -1).applyQuaternion(this.gq), this.root.rotation.y); return outPos; }
   joint(name, out) { return this.toWorld(out.copy(this.p[J[name]])); }
-  fire() { const r = this.rand; this.kick.v.z += 1.7; this.kickR.v.x += 2.1 + 0.9 * r(); this.kickR.v.y += (r() - 0.5) * 1.6; this.chestS.v.x -= 0.55; this.headS.v.x -= 0.35; }
+  fire() { const r = this.rand; this.kick.v.z += 1.7; this.kickR.v.x += 2.1 + 0.9 * r(); this.kickR.v.y += (r() - 0.5) * 1.6; this.chestS.v.x -= 0.95; this.headS.v.x -= 0.6; this.hipS.v.z -= 0.05; }
   /** 回傳動作長度（秒）；throw 的 release、melee 的 hit 見 ACTIONS。stagger 可帶子彈的世界方向，不帶就隨機往一側。 */
   play(name, dirWorld) {
     if (this.dead) return 0; const c = Math.cos(this.root.rotation.y), s = Math.sin(this.root.rotation.y), r = this.rand;
@@ -469,7 +469,7 @@ export class Trooper {
     if (part === 'head') { this.headS.v.addScaledVector(ax, 13 * k); this.chestS.v.addScaledVector(ax, 2.8 * k); }
     else if (part === 'arm') { this.chestS.v.addScaledVector(ax, 3.2 * k); this.chestS.v.y += side * 6.5 * k; this.kickR.v.y += side * 5 * k; this.kickR.v.x -= 3 * k; }
     else if (part === 'leg') { this.hipS.v.y -= 1.7 * k; this.hipS.v.addScaledVector(d, 0.55 * k); this.chestS.v.addScaledVector(ax, -3 * k); }
-    else { this.chestS.v.addScaledVector(ax, 6.4 * k); this.chestS.v.y += side * 3.2 * k; this.chestS.v.z += side * 3.4 * k; this.headS.v.addScaledVector(ax, -4.5 * k); this.hipS.v.addScaledVector(d, 0.8 * k); this.kickR.v.x += 1.8 * k; }
+    else { this.chestS.v.addScaledVector(ax, 7.2 * k); this.chestS.v.y += side * 6.4 * k; this.chestS.v.z += side * 4.6 * k; this.headS.v.addScaledVector(ax, -5.5 * k); this.headS.v.z -= side * 4 * k; this.hipS.v.addScaledVector(d, 1.15 * k); this.hipS.v.x += side * 0.35 * k; this.kickR.v.x += 2.4 * k; }
     this.flinch = Math.min(1, this.flinch + 0.42 * k);
   }
   /** impulse 單位是公斤·公尺／秒，步槍致死約 60～120，霰彈或爆炸約 200～350。 */

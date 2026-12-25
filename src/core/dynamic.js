@@ -72,7 +72,8 @@ void main() {
     #ifdef CLOTH
     // 布料：粗糙度 .9 以上的才是布（制服、背心、彈匣袋），頭盔、槍、護目鏡不蓋。斑塊取自掃描牆面，投影在身體自己的座標上；褲腳和膝蓋沾牆灰
     float fab = smoothstep(.86, .92, m.g); vec3 cw = pow(abs(normalize(vNl)), vec3(4.)); cw /= cw.x + cw.y + cw.z; vec3 c1 = tri(vL * uCamK.x + 3.1, cw, 3.), c2 = tri(vL * uCamK.x * 1.7 + 7.7, cw, 2.4);
-    float k1 = smoothstep(.46, .56, c1.x), k2 = smoothstep(.48, .58, c2.z) * (1. - .7 * k1); alb *= mix(vec3(1.), mix(mix(uCam0, uCam1, k1), uCam2, k2), fab);
+    float k1 = smoothstep(.46, .56, c1.x), k2 = smoothstep(.48, .58, c2.z) * (1. - .7 * k1), ax = abs(vL.x), arm = smoothstep(0., .015, ax - .185 - (1.40 - vL.y) * .30) * step(.86, vL.y);   // 袖子淺、手套深、背心深：分得出穿了幾層，不會是一片黑
+    alb *= mix(vec3(1.), mix(mix(uCam0, uCam1, k1), uCam2, k2) * mix(mix(1.18, .74, smoothstep(.96, 1.0, vL.y)), mix(.50, 1.42, smoothstep(.965, .985, vL.y)), arm), fab);
     alb = mix(alb, vec3(.120, .113, .100), uCamK.y * smoothstep(.70, .0, vL.y) * smoothstep(.30, .75, c2.y + .25 * k1));
     #endif
     #endif
@@ -97,7 +98,12 @@ void main() {
   // 射手的臉就貼在槍後面：往回反射的面照到的是自己，一片黑；只有側緣的斜面照得到房間，才會亮一條
   vec3 Vd = normalize(uCam - vW); ao *= mix(1., .18, smoothstep(.25, .90, dot(reflect(-Vd, N), Vd)));
   #endif
-  o = vec4(shade(Surf(alb, N, Ng, ro, me, ao, uSunK, uFlash * alb), vW, E, D), 1.);
+  vec3 em = uFlash * alb;
+  #ifdef CLOTH
+  // 布的絨毛在輪廓上會被背後的光勾亮：站在窗前的人，肩膀和頭盔邊緣有一圈亮線；背後暗就沒有
+  vec3 Vr = normalize(uCam - vW); float rm = pow(1. - sat(dot(N, Vr)), 2.6); if (rm > .02) em += envSample(vW, normalize(N * .45 - Vr), .42) * (min(lum(E) * uEnvK, 2.5) * rm * uCamK.w * ao);
+  #endif
+  o = vec4(shade(Surf(alb, N, Ng, ro, me, ao, uSunK, em), vW, E, D), 1.);
   #ifdef SCOPE
   if (vC.b > .75) {   // 車床車出來的環：刀紋繞著光軸走，反光沿半徑方向拉開，變成放射狀的亮暗
     vec3 rad = normalize(mat3(modelMatrix) * vec3(vL.xy, 0.)), acc = vec3(0.); float an = atan(vL.y, vL.x) * .15915494, rr = length(vL.xy) * 1000., st = textureLod(tGrunge, vec2(an * 5., rr * .03), 2.).g * .6 + textureLod(tGrunge, vec2(an * 2., rr * .35), 1.).r * .4;
@@ -117,7 +123,7 @@ export function dynMaterial(e, opt = {}) {
   const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, defines: d, side, vertexColors: scope || colorAO, uniforms: { ...e.S, ...e.dynEnv, uGunProj: e.gunProj, tMap: { value: map || null }, tNor: { value: nor || null }, tOrm: { value: orm || null }, uTint: { value: new THREE.Vector3(...tint) }, uAdj: { value: new THREE.Vector4(rough, metal, roughAdd, nScale) }, uFlash: { value: new THREE.Vector3() }, uAmb: { value: amb }, uSunK: { value: view ? .10 : .45 } } });
   m.userData.src = opt; if (scope) { m.uniforms.tPlaster = { value: e.tex.get('plaster') }; m.uniforms.tGrunge = { value: e.tex.get('grunge') }; }
   if (camo) Object.assign(m.uniforms, { tGrunge: { value: e.tex.get('grunge') }, uCam0: { value: new THREE.Vector3(...camo.base) }, uCam1: { value: new THREE.Vector3(...camo.a) }, uCam2: { value: new THREE.Vector3(...camo.b) }, uCamK: { value: new THREE.Vector4(camo.scale, camo.fine, camo.streak, camo.rust) } });
-  if (cloth) Object.assign(m.uniforms, { tGrunge: { value: e.tex.get('grunge') }, uCam0: { value: new THREE.Vector3(...cloth.base) }, uCam1: { value: new THREE.Vector3(...cloth.a) }, uCam2: { value: new THREE.Vector3(...cloth.b) }, uCamK: { value: new THREE.Vector4(cloth.scale, cloth.dust, cloth.f0, 0) } });
+  if (cloth) Object.assign(m.uniforms, { tGrunge: { value: e.tex.get('grunge') }, uCam0: { value: new THREE.Vector3(...cloth.base) }, uCam1: { value: new THREE.Vector3(...cloth.a) }, uCam2: { value: new THREE.Vector3(...cloth.b) }, uCamK: { value: new THREE.Vector4(cloth.scale, cloth.dust, cloth.f0, cloth.rim) } });
   if (view) viewDepth(e, m); return m;
 }
 /** 第一人稱武器寫進最前面的深度區段：永遠不會插進牆裡，後製也能靠深度認出它。 */
@@ -141,14 +147,14 @@ export function lensMaterial(e, pip) {
       // 眼睛偏離光軸時，出瞳的黑影會往反方向滑進來
       vec3 off = V - uAxis * dot(V, uAxis); vec3 X = normalize(cross(vec3(0., 1., 0.), uAxis)), Y = cross(uAxis, X); vec2 ec = vec2(dot(normalize(uCam - uCtr), X), dot(normalize(uCam - uCtr), Y));
       vec2 pq = q - ec * 3.2; float pr = length(pq), eye = 1. - smoothstep(.80, 1.02, pr); vec2 uv = .5 + q * .5 * (1. - .06 * (1. - r * r));
-      vec3 img = texture(tPip, uv).rgb * vec3(1.02, .97, .86) * eye; float rr = length(q);
+      vec3 img = texture(tPip, uv).rgb * vec3(.95, .90, .86) * eye; float rr = length(q);
       vec2 c = (uv - .5) * 2.; float ret = max(ln(c.x, .0045) * step(.055, abs(c.y)) * step(abs(c.y), .9), ln(c.y, .0045) * step(.055, abs(c.x)) * step(abs(c.x), .9)); ret = max(ret, ln(c.x, .016) * step(.52, abs(c.y)) * step(abs(c.y), .97)); ret = max(ret, ln(c.y, .016) * step(.52, abs(c.x)) * step(abs(c.x), .97));
       for (float i = 1.; i < 5.; i++) { ret = max(ret, ln(c.y + i * .09, .004) * step(abs(c.x), .038 - .004 * i)); ret = max(ret, ln(abs(c.x) - i * .09, .004) * step(abs(c.y), .018)); }
       img *= 1. - ret * eye * .96; float dot0 = 1. - smoothstep(.011, .018, length(c)); img = mix(img, vec3(1.9, .16, .05) * uRet, dot0 * eye);
       vec3 R = reflect(-V, N); vec3 E, D; probe(vW, uAxis, E, D); float el = max(lum(E) + uGunFill.w * .18, .004); vec3 env = envSample(vW, R, .12) * el * uEnvK; float fr = .05 + .95 * pow(1. - sat(dot(N, V)), 4.);
       vec3 coat = mix(vec3(1.0, .52, .16), vec3(.35, .55, 1.0), smoothstep(.2, .9, r)); if (uGunFill.w > 0.) coat = mix(vec3(.62), coat, .5); vec3 glass = env * coat * (.55 + 1.6 * fr) + E * vec3(.10, .045, .014) * (1. - r * r);
       float edge = smoothstep(.86, 1., r); vec3 hip = mix(vec3(lum(glass)), glass, .6) * (.055 - .04 * edge) + vec3(.0004); hip /= 1. + lum(hip) / (uInvEv * .05);   // 沒開鏡時鏡片幾乎是黑的，只有一點鍍膜反光；對著亮窗也不能變成一面鏡子
-      vec3 ads = img + env * coat * (.10 + .5 * edge) * fr * 2.; ads = mix(ads, vec3(.10, .068, .042) * el * .85, smoothstep(.88, .97, r) * .8);
+      vec3 ads = img + env * coat * (.10 * smoothstep(.6, .92, r) + .5 * edge) * fr * 2.; ads = mix(ads, vec3(.10, .068, .042) * el * .85, smoothstep(.88, .97, r) * .8);
       o = vec4(mix(hip, ads, uAds), 1.);
       if (uGunFill.w > 0.) { vec2 k = q / max(r, 1e-3); float arc = smoothstep(.62, .90, r) * smoothstep(1., .93, r) * smoothstep(.25, .95, dot(k, vec2(-.72, .69))) + .45 * smoothstep(.40, .56, r) * smoothstep(.70, .60, r) * smoothstep(.55, .98, dot(k, vec2(.60, -.80))); o.rgb += arc * uGunFill.w * mix(vec3(.050, .062, .078), vec3(.020, .024, .030), uAds); } }` }); return m;   // 鏡片邊緣的兩道弧形反光，跟槍身的輪廓光同一個來源
 }

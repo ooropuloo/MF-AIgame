@@ -37,7 +37,8 @@ export const ACTS = {
 };
 /** 關鍵影格取樣，段落之間用 smoothstep，節奏由時間間距決定。 */
 function key(T, t, out) { let i = 0; while (i < T.length - 1 && T[i + 1][0] <= t) i++; const a = T[i], b = T[Math.min(i + 1, T.length - 1)], s = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 0, k = s * s * (3 - 2 * s); for (let j = 1; j < a.length; j++) out[j - 1] = a[j] + (b[j] - a[j]) * k; return out; }
-export const EYE = .088;   // 開鏡時眼睛到目鏡面的距離
+export const EYE = globalThis.matchMedia?.('(pointer: coarse)').matches ? .096 : .107;   // 開鏡時眼睛到目鏡面的距離：越遠鏡筒越小、兩側看得到越多；手機螢幕小，鏡筒留大一點才好瞄
+export const PIP_FOV = 1.012 / EYE;   // 鏡內畫面的視角跟著鏡筒大小走，倍率才會固定
 
 export class ViewModel {
   constructor(e) { this.e = e; this.root = new THREE.Group(); this.root.name = 'viewmodel'; this.gun = new THREE.Group(); this.root.add(this.gun); this.ads = 0; this.pose = { p: POSE.hip.p.clone(), r: POSE.hip.r.clone() }; this.rec = { p: V(0, 0, 0), v: V(0, 0, 0), r: V(0, 0, 0), rv: V(0, 0, 0) }; this.sway = V(0, 0, 0); this.bob = 0; this.t = 0; }

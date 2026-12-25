@@ -1,7 +1,9 @@
 // 靜態場景的材質。每段只負責算出 Surf，光照在 glsl.js 的 shade()。
 import { HEAD, LIGHT, LM, LM_PV, TBN } from './glsl.js';
 
-const BASE = /* glsl */`${HEAD}${LIGHT}${LM}${TBN}
+const BASE = /* glsl */`${HEAD}
+#define BODY_SHADE
+${LIGHT}${LM}${TBN}
 in vec3 vW; in vec3 vN; in vec2 vUv; in vec2 vLm; in vec4 vC; out vec4 o;
 uniform sampler2D tPaintA, tPaintN, tPlaster, tBreak, tBrick, tBrickN, tGrunge, tWoodA, tWoodN, tMetalA, tMetalN, tRust, tFloor, tFloorN, tDebris, tDebrisN, tC, tN;
 uniform float uTime; uniform int uDbg;
@@ -14,7 +16,8 @@ const WALL_FN = /* glsl */`
 const vec3 STRIPE = vec3(.028, .055, .085);
 uniform float uY0;
 Surf wallSurf(vec3 up, vec3 low, float line) {
-  vec3 Ng = normalize(vN); vec2 uv = vUv; float y = vW.y - uY0, dm = vC.a; mat3 T = tbn(Ng, vW, uv);
+  // 面對面的兩道牆水平座標相同，剝落的形狀會左右對稱；依朝向錯開取樣位置
+  vec3 Ng = normalize(vN); vec2 uv = vUv + vec2(step(.5, -Ng.z) * 4.37 + step(.5, Ng.x) * 7.91 + step(.5, -Ng.x) * 12.53, 0.); float y = vW.y - uY0, dm = vC.a; mat3 T = tbn(Ng, vW, uv);
   vec4 g1 = texture(tGrunge, uv * .29 + .13), g2 = texture(tGrunge, uv * .083 + .41);
   vec4 pa = texture(tPaintA, uv / 1.8), pn = texture(tPaintN, uv / 1.8), pl = texture(tPlaster, uv * .9), bk = texture(tBreak, uv / 1.85 + .37);
   float yy = y + (g1.g - .5) * .012;
@@ -28,7 +31,7 @@ Surf wallSurf(vec3 up, vec3 low, float line) {
   // 低頻遮罩讓剝落成群出現，其餘牆面保持完整；細節圖把邊緣打碎
   float clus = smoothstep(.40, .78, g2.g), peel = max(pa.r + .04, pa.g - .05) + (pl.a - .5) * .12 + (g1.a - .5) * .10, th = mix(.985, .40, smoothstep(.04, .95, dm)) - clus * .20;
   float bare = smoothstep(th - .012, th + .012, peel), rim = smoothstep(th - .075, th, peel) * (1. - bare);
-  float bth = mix(1.12, .24, smoothstep(.42, 1., dm)) + (g1.g - .5) * .24 + (pl.a - .5) * .05, open = bk.r, br = smoothstep(bth - .012, bth + .02, open);
+  float crumb = pl.r + pl.g - 1., bth = mix(1.12, .24, smoothstep(.42, 1., dm)) + (g1.g - .5) * .24 + (pl.a - .5) * .05 + crumb * .20, open = bk.r, br = smoothstep(bth - .012, bth + .02, open);
   vec3 plast = vec3(.40, .375, .325) * mix(.62, 1.3, pl.a) * (.72 + .5 * g1.g);
   plast = mix(plast, plast * vec3(1.02, .9, .72), smoothstep(.3, .9, g1.r) * .6) * (1. - uBare);   // uBare：煙燻過的地下室，露出來的灰泥不該是白的
   vec3 alb = mix(paint * (1. + .35 * rim), plast, bare);
@@ -39,11 +42,13 @@ Surf wallSurf(vec3 up, vec3 low, float line) {
   float sun = 1.; vec2 gx = dFdx(uv), gy = dFdy(uv);
   if (br > .003) {
     vec3 V = normalize(uCam - vW) * T; vec2 off = -V.xy / max(V.z, .35) * .020; vec2 q = (uv + off) / 1.5; vec4 b = textureGrad(tBrick, q, gx / 1.5, gy / 1.5), bn = textureGrad(tBrickN, q, gx / 1.5, gy / 1.5);
-    float open2 = textureGrad(tBreak, (uv + off * .8) / 1.85 + .37, gx / 1.85, gy / 1.85).r, edge = smoothstep(bth, bth + .16, open2); edge = mix(edge, 1., min(.8, uBare * 1.7));
+    float open2 = textureGrad(tBreak, (uv + off * .8) / 1.85 + .37, gx / 1.85, gy / 1.85).r, edge = smoothstep(bth, bth + .09, open2); edge = mix(edge, 1., min(.8, uBare * 1.7));
+    // 灰泥約兩公分厚，光多半從上面來：洞的上緣把影子投在磚上，下緣沒有，不是整圈描黑
+    float roof = textureGrad(tBreak, (uv + off * .8 + vec2(0., .020 + .012 * g1.g)) / 1.85 + .37, gx / 1.85, gy / 1.85).r; edge = mix(edge, 1., .55) * mix(.42, 1., smoothstep(bth - .03, bth + .05, roof));
     vec3 bc = mix(vec3(lum(b.rgb)), b.rgb, 1.15) * vec3(.98, .74, .62) * (.62 + .55 * g1.g); float dust = smoothstep(.35, .8, g2.g + .35 * (1. - b.a)); bc = mix(bc, vec3(.33, .30, .26), dust * .5);
     alb = mix(alb, bc * mix(.35, 1., edge), br); n = mix(n, nxy(bn.rg) * 1.15 + (open2 - open) * 4. * vec2(0.), br); rough = mix(rough, .93, br); ao = mix(ao, bn.a * mix(.45, 1., edge), br); sun = mix(1., smoothstep(bth, bth + .05, open2), br);
   }
-  float lip = smoothstep(bth - .05, bth - .012, open) * (1. - br); alb = mix(alb, vec3(.52, .49, .44) * mix(.8, 1.1, pl.a) * (1. - uBare), lip * .8);
+  float lw = .012 + .085 * smoothstep(.35, .75, pl.a + crumb * .8) * g1.g, lip = smoothstep(bth - lw, bth - lw * .3, open) * (1. - br); alb = mix(alb, vec3(.47, .44, .385) * mix(.72, 1.12, pl.a) * (1. - uBare), lip * .8);   // 斷面寬窄不一，有些地方幾乎沒有
   if (uBare > 0. && open > bth - .03 && open < bth + .07) {   // 破口的斷面朝洞裡斜：受光那側亮、背光那側暗，不是整圈描黑
     vec2 q = uv / 1.85 + .37, d = vec2(textureGrad(tBreak, q + vec2(.007, 0.), gx / 1.85, gy / 1.85).r, textureGrad(tBreak, q + vec2(0., .007), gx / 1.85, gy / 1.85).r) - open;
     n += d / (length(d) + .03) * smoothstep(bth - .03, bth, open) * (1. - smoothstep(bth + .01, bth + .07, open)) * .42;
@@ -103,7 +108,7 @@ export const FRAG = {
   plasterchunk: `void main() { vec3 Ng = normalize(vN); vec4 p = texture(tPlaster, vUv * .7); float f = step(.55, abs(Ng.y)); emit(Surf(vC.rgb * vec3(.80, .77, .70) * mix(.62, 1.3, p.a), nmap(tbn(Ng, vW, vUv), nxy(p.rg) * 1.2), Ng, .95, 0., .55 + .45 * sat(Ng.y * .5 + .6), 1., vec3(0.))); }`,
   paper: `void main() { vec3 Ng = normalize(vN); if (!gl_FrontFacing) Ng = -Ng; vec2 q = vec2(fract(vUv.x * 4.), vUv.y); float k = floor(vUv.x * 4.); vec4 g = texture(tGrunge, vW.xz * 1.7); float l = fract(q.y * (26. + 6. * k)), r = floor(q.y * (26. + 6. * k)); float ink = step(.45, l) * step(l, .75) * step(.1, q.x) * step(q.x, .55 + .37 * hash12(vec2(r, k))) * step(.08, q.y) * step(q.y, .9) * step(.35, hash12(vec2(floor(q.x * 46.), r + k * 40.))); vec3 a = vC.rgb * vec3(.66, .63, .55) * (1. - .5 * ink) * (1. - .55 * smoothstep(.4, .9, g.r));
     emit(Surf(a, Ng, Ng, .85, 0., 1., 1., vec3(0.))); }`,
-  prop: `uniform float uPropK; void main() { vec3 Ng = normalize(vN); vec4 c = texture(tC, vUv), n = texture(tN, vUv), g = texture(tGrunge, vW.xz * .35 + vW.y * .31); if (!gl_FrontFacing) Ng = -Ng; float dust = smoothstep(.3, 1., Ng.y) * (.35 + .5 * g.g); vec3 a = c.rgb * vC.rgb * uPropK * (1. - .35 * g.r); a = mix(a, uSoil, dust * .5);   // 積在上面的東西：室內是灰泥粉，戶外是泥土（def.soil）
+  prop: `uniform vec3 uPropK; void main() { vec3 Ng = normalize(vN); vec4 c = texture(tC, vUv), n = texture(tN, vUv), g = texture(tGrunge, vW.xz * .35 + vW.y * .31); if (!gl_FrontFacing) Ng = -Ng; float dust = smoothstep(.3, 1., Ng.y) * (.35 + .5 * g.g); vec3 a = c.rgb * vC.rgb * uPropK * (1. - .35 * g.r); a = mix(a, uSoil, dust * .5);   // 積在上面的東西：室內是灰泥粉，戶外是泥土（def.soil）
     emit(Surf(a, nmap(tbn(Ng, vW, vUv), nxy(n.rg)), Ng, mix(max(n.b, .22), .92, dust * .7), n.a * (1. - dust), 1., 1., vec3(0.))); }`,
   emissive: `uniform vec3 uEmi; void main() { vec3 Ng = normalize(vN); emit(Surf(vec3(.55, .56, .54), Ng, Ng, .25, 0., 1., 1., uEmi)); }`,
   ember: `uniform vec3 uEmi; uniform float uInvEv; void main() { vec3 Ng = normalize(vN); vec2 p = vUv * 1.15; vec4 d = texture(tDebris, p), l = texture(tPlaster, p * 1.7 + .3), g = texture(tGrunge, p * .55 + vec2(0., uTime * .006)); float lump = smoothstep(.12, .78, d.a * .8 + (l.a - .5) * .7), ash = smoothstep(.35, .8, g.g), hot = pow(1. - lump, 1.6) * (.45 + 1.1 * g.b) * (.80 + .20 * sin(uTime * 1.7 + g.r * 11.) * sin(uTime * .9 + g.g * 17.)); vec3 e = uEmi * (hot * 1.25 + .045 * (1. - ash)) + uEmi.x * vec3(.55, .30, .06) * pow(hot, 3.); e *= uInvEv;   // 發光值是「畫面上的亮度」，不跟著曝光變，暗房裡才不會燒成一片白

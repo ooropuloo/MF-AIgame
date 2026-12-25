@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """粒子圖集 fx.webp（4x4 格，每格 256）與彈孔圖集 decal.webp（4x2 格）。
-fx：0-5 煙塵、6-9 槍口火光、10-11 液體噴濺、12 圓點、13 碎片（一格再分 2x2，四種形狀）、14 光暈、15 火球。RGB＝顏色（煙塵存明暗），A＝不透明度。
+fx：0-5 煙塵、6-9 槍口火焰（flame.py 模擬）、10-11 液體噴濺、12 圓點、13 碎片（一格再分 2x2，四種形狀）、14 光暈、15 火球。RGB＝顏色（煙塵存明暗），A＝不透明度。
 decal：RGB＝乘在底色上的倍率 ÷2（128＝不變），A＝作用範圍。0-3 灰泥／磚彈孔、4 金屬、5 木頭、6 玻璃裂紋、7 焦痕。"""
-import numpy as np, cv2, os
+import numpy as np, cv2, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import flame
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); rng = np.random.default_rng(8); N = 256
 y, x = np.mgrid[0:N, 0:N].astype(np.float32); X = (x + .5) / N * 2 - 1; Y = (y + .5) / N * 2 - 1; r = np.hypot(X, Y); th = np.arctan2(Y, X)
 sm = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
@@ -40,6 +41,7 @@ for i, (sd, ax, n) in enumerate(((3, .82, 7), (11, .42, 6), (24, .62, 6), (37, .
 C.append((np.stack([cl] * 3, -1), ca))
 C.append((np.ones((N, N, 3), np.float32), np.clip(1 - r, 0, 1) ** 2.4))
 n = warp(noise(4, 6, .6), .2); f = sm(.95, .1, r + (n - .5) * .7) * (.4 + 1.1 * n); C.append((np.stack([np.clip(f * 1.7, 0, 1), np.clip(f ** 1.7 * 1.15, 0, 1), np.clip(f ** 3.4 * .9, 0, 1)], -1), np.clip(f * 1.5, 0, 1)))
+C[6:10] = flame.cells(N)   # 槍口火焰換成流體模擬的形狀；上面的星芒仍照算，後面各格用到的亂數才不會跟著變
 A = np.zeros((N * 4, N * 4, 4), np.float32)
 for i, (c, a) in enumerate(C): j, k = divmod(i, 4); A[j * N:(j + 1) * N, k * N:(k + 1) * N] = np.dstack([c, a])
 O = f'{R}/public/assets/tex/'; w = lambda n, a, q: (cv2.imwrite(O + n, (np.clip(a[..., [2, 1, 0, 3]], 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q]), print(n, os.path.getsize(O + n) // 1024, 'KB')); w('fx.webp', A, 90)

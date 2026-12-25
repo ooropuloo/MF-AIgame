@@ -63,6 +63,22 @@ vec3 envSample(vec3 P, vec3 R, float rough) {
 }
 float occl(vec3 P, vec3 N) { float o = 1.; for (int i = 0; i < uNO; i++) { vec3 d = uOcc[i].xyz - P; float l2 = dot(d, d), r = uOcc[i].w; if (l2 < r * r * 36.) o *= 1. - sat(dot(N, d) / sqrt(l2) * .5 + .5) * sat(r * r / l2) * .85; } return o; }
 
+#ifdef BODY_SHADE
+// 槍口火光、爆炸照到人，身後的牆上要有人影：身體用幾段膠囊近似；光源當成直徑約 20 公分的一團火，離牆越遠的部位影子越糊
+// 每人六段：第一段是包住全身的大膠囊，光線沒擦到就整個人跳過，牆上大部分像素只付這一次
+uniform int uNB, uBL; uniform vec4 uBA[12]; uniform vec3 uBB[12];
+vec2 capsule(int i, vec3 P, vec3 l) {
+  vec3 ba = uBB[i] - uBA[i].xyz, oa = P - uBA[i].xyz; float od = dot(oa, l), db = dot(ba, l), y = sat((dot(oa, ba) - od * db) / max(dot(ba, ba) - db * db, 1e-4)), t = y * db - od;
+  return vec2(length(oa + l * t - ba * y) - uBA[i].w, t);
+}
+float bodyVis(vec3 P, vec3 l, float d) {
+  float s = 1.; for (int b = 0; b < uNB; b++) {
+    int j = b * 6; if (capsule(j, P, l).x > 0.) continue;
+    for (int i = j + 1; i < j + 6; i++) { vec2 c = capsule(i, P, l); if (c.y > .02 && c.y < d) { float w = .10 * c.y / d + .004; s *= smoothstep(-w, w, c.x); } }
+  } return s;
+}
+#endif
+
 // 霧色跟著視線仰角走：戶外地平線最亮、往上往下都變暗，遠物才會剛好融進天空。室內 uFogUp 全是 1，等於單色
 vec3 fogAt(float y) { return uFogCol * (y > 0. ? mix(1., uFogUp.x, smoothstep(0., uFogUp.y, y)) : mix(1., uFogUp.z, smoothstep(0., uFogUp.w, -y))); }
 // 視線落在室內盒子（碉堡）裡的那一段不算霧
@@ -86,7 +102,7 @@ vec3 shade(Surf s, vec3 P, vec3 E, vec3 D) {
   }
   for (int i = 0; i < uNL; i++) {
     vec3 l = uLP[i].xyz - P; float d2 = dot(l, l), w = sat(1. - d2 * uLP[i].w); if (w <= 0.) continue;
-    l /= sqrt(d2); float n = dot(s.N, l); vec3 k = uLC[i] * (w * w / (d2 + .24 + (i == 0 && uSpot.x > .5 ? uSpot.w : 0.)));
+    float ld = sqrt(d2); l /= ld; float n = dot(s.N, l); vec3 k = uLC[i] * (w * w / (d2 + .24 + (i == 0 && uSpot.x > .5 ? uSpot.w : 0.)));
     k *= 1. - uSpotOc * (1. - oc);   // 手電筒、爐火底下也要看得到腳邊的接觸陰影（預設 0＝不加）
     if (i == 0 && uSpot.x > .5) {
       float q = dot(-l, uSpotDir), e = sat((q - uSpot.y) / (uSpot.z - uSpot.y)), g = sat((q - .62) / .38); k *= e * e * e + .30 * e * (1. - .5 * e) + .018 * g * g;
@@ -94,6 +110,14 @@ vec3 shade(Surf s, vec3 P, vec3 E, vec3 D) {
       k *= .012;
 #endif
     }
+#ifdef VIEWMODEL
+    else k = mix(vec3(lum(k)), k, .55) * .55;   // 槍口火光離自己的槍只有二、三十公分，照物理算整把槍會變成黃銅色
+#elif defined(CLOTH)
+    else k *= .45;   // 布料底色為了在暗處看得出暖褐而調亮過，閃光照過去要扣回來：牆亮、人還是深色剪影
+#endif
+#ifdef BODY_SHADE
+    if (uNB > 0 && n > -.12 && ((uBL >> i) & 1) == 1) k *= bodyVis(P, l, ld);
+#endif
     float wrap = sat((n + .12) / 1.12) * step(-.2, dot(s.Ng, l)); H = normalize(l + V);
     c += (df * wrap + ggx(f0, a, sat(dot(s.N, H)), nv, sat(n), sat(dot(V, H)))) * k;
   }

@@ -14,7 +14,7 @@ import { Input } from './game/input.js';
 import { World } from './game/world.js';
 import { Nav } from './game/nav.js';
 import { Player } from './game/player.js';
-import { ViewModel } from './game/viewmodel.js';
+import { ViewModel, PIP_FOV } from './game/viewmodel.js';
 import { Fx } from './game/fx.js';
 import { loadTrooperKit, CLOTH } from './game/trooper.js';
 import { Combat, CARBINE } from './game/combat.js';
@@ -54,7 +54,7 @@ class Game {
     const kit = loadTrooperKit({ base: 'assets/char/', phys: this.phys, makeMaterial: mk }).then(k => { this.kit = k; P.foe = 1; up(); }), gun = new ViewModel(e).load().then(v => { this.vm = v; P.gun = 1; up(); });
     await Promise.all([kit, gun, this.loadLevel(this.first(), k => { P.level = k; up(); })]);
     this.net = new Net(this); e.scene.add(this.vm.root); this.combat = new Combat(this); this.dir = new Director(this, this.kit); this.items = new Items(this); this.vm.onAct = (ev, n) => this.combat.onAct(ev, n); this.applySettings(); this.wireLevel();
-    e.pipPose = c => { c.position.copy(this.player.cam); c.quaternion.copy(e.cam.quaternion); }; e.pipFov = 11.5; e.onResize = () => { if (this.state !== 'play' && this.state !== 'load') this.redraw = true; };
+    e.pipPose = c => { c.position.copy(this.player.cam); c.quaternion.copy(e.cam.quaternion); }; e.pipFov = PIP_FOV; e.onResize = () => { if (this.state !== 'play' && this.state !== 'load') this.redraw = true; };
     up('編譯著色器'); mark('編譯著色器'); await this.warm(); mark('等音效'); await audio; this.menu(); mark('選單'); this.ready = true; this.net.wake(); this.look1 = [[2, '選單 2 秒']]; this.last = performance.now(); requestAnimationFrame(this.frame);
   }
   pickQuality() {

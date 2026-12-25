@@ -10,6 +10,8 @@ const halfToFloat = THREE.DataUtils.fromHalfFloat;
 const FLOOR_SCALE = { floor_tile: 2 };
 const half2 = (buf, o, n) => new THREE.BufferAttribute(typeof Float16Array === 'undefined' ? Float32Array.from(new Uint16Array(buf, o, n * 2), halfToFloat) : new Float16Array(buf, o, n * 2), 2);
 
+/** 原始掃描太乾淨的道具，乘上一層舊化的顏色。推床的白布原本接近全新，在暗走廊裡遠看像一堆雪。 */
+const AGED = { p_stretcher: [.50, .45, .355] };
 export class Level {
   constructor(engine, phys) { this.e = engine; this.phys = phys; this.root = new THREE.Group(); this.root.matrixAutoUpdate = false; this.meshes = []; this.env = new Map(); this.disposables = []; this.sets = {}; this.emis = []; this.gates = new Map(); }
   async load(name, onProgress = () => {}) {
@@ -74,7 +76,7 @@ export class Level {
       if (kind === 'ground') Object.assign(u, tex2('tSoil', 'l4_soil', 'tSoilN'), tex2('tLeaf', 'l4_leaf', 'tLeafN'), tex2('tMud', 'l4_mud', 'tMudN'));
       if (kind === 'scan') Object.assign(u, tex2('tS', g.mat.slice(2), 'tSn'), { uScan: { value: new THREE.Vector2(...(m.scan?.[g.mat] || [1, 1])) } });
       if (kind === 'water') Object.assign(u, this.mir);
-      if (prop) { u.tC = { value: T.get(`props/${g.mat.slice(2)}_c`, { srgb: true, flip: false }) }; u.tN = { value: T.get(`props/${g.mat.slice(2)}_n`, { srgb: false, flip: false }) }; u.uPropK = { value: m.propK?.[g.mat] ?? 1 }; }
+      if (prop) { u.tC = { value: T.get(`props/${g.mat.slice(2)}_c`, { srgb: true, flip: false }) }; u.tN = { value: T.get(`props/${g.mat.slice(2)}_n`, { srgb: false, flip: false }) }; u.uPropK = { value: new THREE.Vector3(...(AGED[g.mat] || [1, 1, 1])).multiplyScalar(m.propK?.[g.mat] ?? 1) }; }
       if (kind === 'floor') { u.tFloor = { value: T.get(g.mat) }; u.tFloorN = { value: T.get(g.mat + '_n') }; u.uScale = { value: m.floorScale?.[g.mat] ?? FLOOR_SCALE[g.mat] ?? 3.4 }; }
       if (kind === 'metal') u.uMetal = { value: g.mat === 'metal' ? .85 : 0 };
       if (kind === 'wall' || kind === 'walltile') u.uUp = { value: new THREE.Vector3(...m.rooms[cell].up) };
