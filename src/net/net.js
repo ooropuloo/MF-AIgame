@@ -71,7 +71,7 @@ export class Net {
   }
   async load(def) {
     if (this.match && this.g.def === def) return this.link.raw({ t: 'ok' }); if (this.loading) return; this.loading = true; clearTimeout(this.et);   // 斷線接回來，地圖還在就直接進場
-    await this.g.bring(def); this.loading = false; if (this.room && this.room.phase !== 'lobby') this.link.raw({ t: 'ok' }); else { this.g.menu(); if (this.room) this.lobby(); else this.g.hud.show('net'); }
+    await this.g.bring(def); this.loading = false; if (this.g.gone) return; if (this.room && this.room.phase !== 'lobby') this.link.raw({ t: 'ok' }); else { this.g.menu(); if (this.room) this.lobby(); else this.g.hud.show('net'); }
   }
   lobby() { this.draw(); this.g.hud.show(this.room ? 'room' : 'net'); }
   draw() {

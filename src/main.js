@@ -48,7 +48,7 @@ class Game {
     watchErrors(); mark('啟動 ' + this.version); const ui = document.getElementById('ui'), canvas = document.getElementById('c'); this.audio = new AudioEngine('assets/audio/'); this.hud = new Hud(ui, this); this.hud.show('load'); await frame();
     const e = this.e = new Engine(canvas, this.pickQuality()); e.look.fade = 0; await e.tex.init(); device(e); this.input = new Input(canvas); this.input.onUnlock = () => { if (this.state === 'play' && !this.bot) this.pause(); }; document.addEventListener('visibilitychange', () => { if (document.hidden && !this.bot && !this.manual) this.pause(); }); canvas.addEventListener('webglcontextlost', ev => { ev.preventDefault(); report('繪圖環境遺失', { state: this.state, where: where(), reason: ev.statusMessage || '' }); this.lost(); }); this.touch = new Touch(ui, this.input, this); this.hud.root.append(...Object.values(this.hud.scr)); this.applySettings(); this.hud.credits(CREDITS);
     const P = { phys: 0, audio: 0, foe: 0, gun: 0, level: 0 }, W = { phys: .06, audio: .2, foe: .12, gun: .1, level: .52 }, up = t => this.hud.loading(Object.keys(P).reduce((s, k) => s + P[k] * W[k], 0), t);
-    const foes = this.foeMats = [], keep = q => { q.userData.tint0 = q.uniforms.uTint.value.clone(); q.uniforms.uTint.value.multiplyScalar(this.def?.foe ?? 1); foes.push(q); return q; }, mk = (m, role) => role === 'eyes' ? eyesMaterial(e, m.map, m.color) : keep(dynMaterial(e, { map: m.map, nor: m.normalMap, orm: m.roughnessMap, tint: m.color.toArray().map(v => v * .50), roughAdd: .06, desat: role === 'body' ? .8 : .45, colorAO: true, ormAO: true, cloth: role === 'body' && CLOTH }));
+    const foes = this.foeMats = [], keep = q => { q.userData.tint0 = q.uniforms.uTint.value.clone(); q.uniforms.uTint.value.multiplyScalar(this.def?.foe ?? 1); foes.push(q); return q; }, mk = (m, role) => role === 'eyes' ? eyesMaterial(e, m.map, m.color) : keep(dynMaterial(e, { map: m.map, nor: m.normalMap, orm: m.roughnessMap, tint: m.color.toArray().map(v => v * (role === 'gun' ? 1.1 : .50)), roughAdd: role === 'gun' ? .02 : .06, desat: role === 'body' ? .8 : .45, colorAO: true, ormAO: true, cloth: role === 'body' && CLOTH }));
     mark('物理'); this.phys = await initPhysics(); P.phys = 1; up('載入中'); mark('載入素材');
     const audio = this.audio.load(k => { P.audio = k; up(); }).catch(err => { console.warn('音效載入失敗', err); }).then(() => { P.audio = 1; up(); });
     const kit = loadTrooperKit({ base: 'assets/char/', phys: this.phys, makeMaterial: mk }).then(k => { this.kit = k; P.foe = 1; up(); }), gun = new ViewModel(e).load().then(v => { this.vm = v; P.gun = 1; up(); });
@@ -74,6 +74,7 @@ class Game {
   }
   // ------------------------------------------------------------ 選單與流程
   menu() {
+    if (this.gone || this.e.gl.isContextLost()) return this.lost();   // 載入途中就被收走：不能讓選單蓋掉提示
     this.net.close(); this.state = 'menu'; this.setCine(null); this.mirror?.show(false); this.mission?.cancel(); if (this.mission) this.mission.gen++; this.mission = null; this.dir.clear(); this.boss?.reset(); this.dir.blind = true; this.items.clear(); this.combat.reset(); this.hud.clear(); this.hud.levels(LEVELS, this.save); this.hud.show('menu'); this.input.on = false; this.input.clear(); this.input.unlock(); this.touch.show(false); this.goal = null; this.timeScale = 1; this.vm.root.visible = false; this.e.pipOn = false; this.pulse = 0; this.fade = 0; this.fadeTo = 1; this.t0 = 0; this.wantMusic('menu', 2);
     const m = this.def.menu || LEVELS[0].menu; this.menuDef = m; for (const f of m.foes || []) { const q = this.dir.spawn({ ...f, idle: 'pose' }); q.deaf = true; } if (m.boss !== undefined && this.boss) this.boss.place(this.boss.S[m.boss]); this.menuCam(0);
   }
@@ -91,11 +92,11 @@ class Game {
   /** 關卡中途的存檔；關卡改版後階段對不上就當作沒有 */
   saved(i) { const o = this.save.cp, d = LEVELS[i]; return o?.id === d.id && o.cp?.c?.s && o.cp.stage > 0 && o.cp.stage < d.stages.length ? o : null; }
   /** 顯示卡把畫面收走了（手機切到背景最常見）：貼圖和光照都要重傳，重新載入最可靠，進度在存檔裡 */
-  lost() { if (this.state === 'lost') return; this.state = 'lost'; this.input.on = false; this.input.clear(); this.input.unlock(); this.touch.show(false); this.audio.suspend(); this.hud.show('lost'); }
+  lost() { if (this.state === 'lost') return; this.gone = true; this.state = 'lost'; this.input.on = false; this.input.clear(); this.input.unlock(); this.touch.show(false); this.audio.suspend(); this.hud.show('lost'); }
   /** 需要的話換一張地圖；載入畫面留著，由叫的人接著進場 */
   async bring(def) { this.hud.show('load'); this.hud.loading(0, def.place); this.wantMusic(null, 1); await frame(); await frame(); if (this.def !== def) { this.state = 'load'; await this.loadLevel(def, k => this.hud.loading(k)); this.wireLevel(); await this.warm(); } else this.dir.clear(); }
   async startLevel(i, cont = false) {
-    await this.bring(LEVELS[i]); const o = cont ? this.saved(i) : null; this.stats = { ...this.newStats(), ...o?.stats }; this.time = o?.time || 0; this.taken = new Set(); this.combat.reset(applyUpgrades(CARBINE, this.save.ups, this.player)); this.fx.clearDecals(); this.save.next = i; if (!o) this.save.cp = null; store.set('cold.save', this.save); const st = +Q.get('stage') || 0; this.cp = o?.cp || { stage: st, c: this.combat.snapshot(), taken: [], intel: 0 }; this.begin(this.cp.stage, this.cp); this.hud.chapter(`${this.def.chapter}　${this.def.title}`, this.def.place);
+    await this.bring(LEVELS[i]); if (this.gone) return; const o = cont ? this.saved(i) : null; this.stats = { ...this.newStats(), ...o?.stats }; this.time = o?.time || 0; this.taken = new Set(); this.combat.reset(applyUpgrades(CARBINE, this.save.ups, this.player)); this.fx.clearDecals(); this.save.next = i; if (!o) this.save.cp = null; store.set('cold.save', this.save); const st = +Q.get('stage') || 0; this.cp = o?.cp || { stage: st, c: this.combat.snapshot(), taken: [], intel: 0 }; this.begin(this.cp.stage, this.cp); this.hud.chapter(`${this.def.chapter}　${this.def.title}`, this.def.place);
   }
   /** 過場：fn(鏡頭, dt) 每格接手鏡頭，操作與介面先收起來；給 null 就還給玩家。 */
   setCine(fn) { this.cine = fn; this.hud.cine(!!fn); this.vm.root.visible = !fn; }
@@ -216,4 +217,4 @@ const DOWN = V(0, -1, 0), lum = a => .2126 * a.x + .7152 * a.y + .0722 * a.z;
 const g = window.G = new Game(); window.THREE = THREE;
 /** 開不起來時告訴玩家怎麼辦：沒有 3D 繪圖、下載斷線、其他。 */
 const why = e => !document.createElement('canvas').getContext('webgl2') ? ['開不了 3D 畫面', '電腦：到瀏覽器設定打開圖形（硬體）加速，再重新開啟。\n手機：更新系統，或改用 Safari、Chrome。'] : e instanceof Event || /讀不到|Load failed|Failed to fetch|NetworkError/i.test(e.message) ? ['下載中斷', '素材沒有下載完。確認網路後重新載入。'] : ['無法啟動', e.message];
-g.boot().catch(err => { console.error(err); g.lastError = String(err?.stack || err); const s = g.hud?.scr.lost; if (!s) return; const t = s.querySelector('h3'); t.style.whiteSpace = 'pre-line'; [s.querySelector('h2').textContent, t.textContent] = why(err); g.hud.show('lost'); });
+g.boot().catch(err => { if (g.gone) return g.hud.show('lost'); console.error(err); g.lastError = String(err?.stack || err); const s = g.hud?.scr.lost; if (!s) return; const t = s.querySelector('h3'); t.style.whiteSpace = 'pre-line'; [s.querySelector('h2').textContent, t.textContent] = why(err); g.hud.show('lost'); });

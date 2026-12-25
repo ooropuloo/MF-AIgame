@@ -60,7 +60,7 @@ export class Hud {
   }
   levels(L, save) { const o = this.g.saved(this.g.first()), n = this.g.first(), p = this.scr.menu.querySelector('[data-a=play]'); p.firstChild.textContent = o || n ? '繼續任務' : '開始任務'; p.lastChild.textContent = o || n ? `${L[n].chapter}　${L[n].title}${o ? '，' + L[n].stages[o.cp.stage].name : ''}` : ''; const b = this.scr.levels.querySelector('.lv'); b.innerHTML = L.map((l, i) => `<button data-a="level" data-v="${i}" ${i > save.unlocked ? 'disabled' : ''}><span>${l.chapter}</span><span>${l.title} <small>${l.place}</small></span><em>${save.grades[l.id] || ''}</em></button>`).join(''); }
   /** 過場：血條、彈藥、目標收起來，上下黑邊滑進來，只留字幕 */
-  cine(on) { this.hud.classList.toggle('cine', on); }
+  cine(on) { this.hud.classList.toggle('cine', on); this.g.touch?.el.classList.toggle('cine', on); }
   credits(html) { for (const s of [this.scr.credits, this.scr.ending]) s.querySelector('.crd').innerHTML = html; }
   /** 片尾名單：自動往上捲，捲到底停住。 */
   ending() {
@@ -73,10 +73,10 @@ export class Hud {
   say(who, text, s = 2.6) { this.q.push({ who, text, s, w: 0 }); }
   toast(t, s = 1.6) { this.el.ts.textContent = t; this.el.ts.classList.add('on'); this.tt = s; }
   /** 頭目血條：boss('坦克', .8)；boss(null) 收掉。 */
-  boss(t, k = 1) { const e = this.el; e.bs.hidden = !t; if (t) { e.bst.textContent = t; e.bsi.style.transform = `scaleX(${Math.max(0, k)})`; } }
+  boss(t, k = 1) { const e = this.el; e.bs.hidden = !t; this.hud.classList.toggle('hasbar', !!t); if (t) { e.bst.textContent = t; e.bsi.style.transform = `scaleX(${Math.max(0, k)})`; } }
   hit(dead, head) { const e = this.el.hm; e.className = 'hm'; void e.offsetWidth; e.className = `hm go${dead ? ' kill' : ''}${head ? ' head' : ''}`; }
   hurtFrom(p) { const a = this.arcs[this.ai++ % this.arcs.length]; a.t = 1.1; a.p.copy(p); }
-  score(n, t, head) { const p = h(`<p class="${head ? 'h' : ''}"><b>+${n}</b>${t}</p>`); this.el.kf.prepend(p); setTimeout(() => p.remove(), 1700); while (this.el.kf.children.length > 4) this.el.kf.lastChild.remove(); }
+  score(n, t, head) { const p = h(`<p class="${head ? 'h' : ''}"><b>+${n}</b>${t}</p>`); this.el.kf.prepend(p); setTimeout(() => p.remove(), 1700); while (this.el.kf.children.length > (this.g.touch?.vis ? 3 : 4)) this.el.kf.lastChild.remove(); }
   objective(t, where) { this.el.obt.textContent = t; this.el.obs.textContent = where || ''; this.el.ob.classList.remove('new'); void this.el.ob.offsetWidth; this.el.ob.classList.add('new'); }
   chapter(a, b, s = 4.2) { this.el.ch.querySelector('h2').textContent = a; this.el.ch.querySelector('p').textContent = b; this.el.ch.classList.add('on'); this.cht = s; }
   prompt(t, k, hold) { const T = this.g.touch, d = this.g.input?.device; if (T?.use && this.ut !== !!t) { this.ut = !!t; T.use.style.visibility = t ? '' : 'hidden'; T.tap.hidden = !t; } if (t && hold && d !== 'touch') t += '（按住）'; const e = this.el.pr; e.classList.toggle('on', !!t); if (t) { if (this.pt !== t) { this.pt = t; this.el.prt.textContent = t; } this.el.prl.textContent = { pad: 'Y', touch: hold ? '按住' : '按' }[d] || 'E'; this.el.prk.style.transform = `scaleX(${k || 0})`; } }
@@ -91,7 +91,7 @@ export class Hud {
     for (const a of this.arcs) if (a.t > 0) { a.t -= dt; const an = Math.atan2(a.p.x - p.pos.x, -(a.p.z - p.pos.z)) + p.yaw; a.b.style.opacity = Math.max(0, Math.min(1, a.t * 1.8)); a.b.style.transformOrigin = '70px 190px'; a.b.style.transform = `rotate(${an}rad)`; }
     const o = this.o ??= {}; if (g.goal && !p.dead) { this.project(g.goal, o); const d = Math.hypot(g.goal.x - p.pos.x, g.goal.z - p.pos.z); const off = o.edge && g.touch?.vis ? g.touch.dodge(o.x, o.y) - o.y : 0; this.mo = E.mk.hidden ? off : this.mo + (off - this.mo) * Math.min(1, dt * 12); E.mk.hidden = false; E.mk.style.transform = `translate(${o.x | 0}px, ${o.y + this.mo | 0}px) translate(-50%, -50%)`; set('mk', Math.round(d), v => { E.mkt.textContent = v + ' 公尺'; E.mk.classList.toggle('near', v < 3); }); set('mkd', p.ads > .4 && Math.hypot(o.x - innerWidth / 2, o.y - innerHeight / 2) < innerHeight * .42, v => { E.mk.classList.toggle('dim', v); }); } else E.mk.hidden = true;
     let nd = null, nb = 7.5; for (const n of c.nades) { const d = n.p.distanceTo(p.pos); if (d < nb) { nb = d; nd = n; } } if (nd) { this.project(nd.p, o); E.nd.hidden = false; E.nd.style.transform = `translate(${o.x | 0}px, ${o.y | 0}px) translate(-50%, -160%)`; } else E.nd.hidden = true;
-    if (this.tt > 0 && (this.tt -= dt) <= 0) E.ts.classList.remove('on'); if (this.cht > 0 && (this.cht -= dt) <= 0) E.ch.classList.remove('on');
+    if (this.tt > 0 && (this.tt -= dt) <= 0) E.ts.classList.remove('on'); if (this.cht > 0 && (this.cht -= dt) <= 0) E.ch.classList.remove('on'); set('cha', p.ads > .3, v => E.ch.classList.toggle('off', v));
     for (const q of this.q) q.w += dt;
     while (this.q.length > 1 && this.q[0].w > 8) this.q.shift();   // 等太久的台詞已經過時，後面還有就略過
     if (this.cur) { this.cur.s -= dt; if (this.cur.s <= 0) { this.cur = null; E.sb.classList.remove('on'); this.gap = .22; g.audio.hush(); } } else if ((this.gap = (this.gap ?? 0) - dt) <= 0 && this.q.length) { const q = this.cur = this.q.shift(); E.sb.innerHTML = ''; const em = document.createElement('em'); em.textContent = q.who; E.sb.append(em, q.text); E.sb.classList.toggle('on', g.settings.subs !== false); g.audio.play('radio_squelch', { gain: .35 }); q.s = Math.max(q.s, g.audio.speech(q.text) + .3); }

@@ -53,7 +53,7 @@ void main() {
     vec4 g = texture(tGrunge, vUv * .8), p = texture(tPlaster, vUv * 1.6); float w = smoothstep(.74, 1.12, vC.r * (.45 + .75 * g.g)); float k = floor(vC.g * 3. + .5);
     alb = mix(vec3(.0075, .0078, .0085), vec3(.105, .102, .098), w * .55) * (.8 + .4 * p.a); ro = mix(.50 + .16 * g.r, .34, w); me = mix(.10, .75, w); ao = vC.a;
     if (k > .5 && k < 1.5) { alb = mix(vec3(.0075), vec3(.040), w) * (.8 + .4 * p.a); ro = .80 - .24 * w; me = 0.; } if (k > 1.5) { alb = vec3(.62); ro = .6; me = 0.; } if (k > 2.5) { alb = vec3(.050, .034, .023); ro = .44; me = .3; }
-    if (vC.b > .25) { alb = vec3(.30, .297, .288) * (.7 + .5 * g.r); ro = .28; me = 1.; if (vC.b > .75) alb *= .45; }   // 拋光的外緣、車削的內環
+    if (vC.b > .25) { alb = vec3(.30, .297, .288) * (.7 + .5 * g.r); ro = .28; me = 1.; if (vC.b > .75) alb *= .20; }   // 拋光的外緣、車削的內環
   #else
     #ifdef HAS_MAP
     vec4 c = texture(tMap, vUv); alb = c.rgb * uTint;
@@ -101,7 +101,7 @@ void main() {
   #ifdef SCOPE
   if (vC.b > .75) {   // 車床車出來的環：刀紋繞著光軸走，反光沿半徑方向拉開，變成放射狀的亮暗
     vec3 rad = normalize(mat3(modelMatrix) * vec3(vL.xy, 0.)), acc = vec3(0.); float an = atan(vL.y, vL.x) * .15915494, rr = length(vL.xy) * 1000., st = textureLod(tGrunge, vec2(an * 5., rr * .03), 2.).g * .6 + textureLod(tGrunge, vec2(an * 2., rr * .35), 1.).r * .4;
-    for (int i = 0; i < 4; i++) acc += envSample(vW, reflect(-Vd, normalize(N + rad * (float(i) - 1.5) * .40)), .16); o.rgb += acc * vec3(.0215, .0205, .0192) * min(lum(E) * uEnvK, 2.5) * mix(.35, 1.75, smoothstep(.25, .75, st)) * vC.a;
+    for (int i = 0; i < 4; i++) acc += envSample(vW, reflect(-Vd, normalize(N + rad * (float(i) - 1.5) * .40)), .16); o.rgb += acc * vec3(.0092, .0086, .0079) * min(lum(E) * uEnvK, 2.5) * mix(.35, 1.75, smoothstep(.25, .75, st)) * vC.a;
   }
   #endif
   #ifdef VIEWMODEL
@@ -134,7 +134,7 @@ export const depthSkinned = () => new THREE.ShaderMaterial({ glslVersion: THREE.
 export function lensMaterial(e, pip) {
   const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...e.S, ...e.dynEnv, uGunProj: e.gunProj, tPip: { value: pip }, uAds: { value: 0 }, uCtr: { value: new THREE.Vector3() }, uRad: { value: .0144 }, uAxis: { value: new THREE.Vector3(0, 0, -1) }, uRet: { value: 1 } }, defines: { VIEWMODEL: 1 },
     vertexShader: VS, fragmentShader: /* glsl */`${HEAD}${LIGHT}
-    in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vC; in vec3 vL; out vec4 o; uniform sampler2D tPip; uniform float uAds, uRad, uRet; uniform vec3 uCtr, uAxis;
+    in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vC; in vec3 vL; out vec4 o; uniform sampler2D tPip; uniform float uInvEv, uAds, uRad, uRet; uniform vec3 uCtr, uAxis;
     float ln(float d, float w) { return 1. - smoothstep(w, w + .0022, abs(d)); }
     void main() {
       vec3 N = normalize(vN), V = normalize(uCam - vW); vec2 q = vec2(vUv.x * 2. - 1., 1. - vUv.y * 2.); float r = length(q);   // glTF 的 V 由上往下，鏡內畫面由下往上，這裡轉成朝上為正
@@ -147,7 +147,8 @@ export function lensMaterial(e, pip) {
       img *= 1. - ret * eye * .96; float dot0 = 1. - smoothstep(.011, .018, length(c)); img = mix(img, vec3(1.9, .16, .05) * uRet, dot0 * eye);
       vec3 R = reflect(-V, N); vec3 E, D; probe(vW, uAxis, E, D); float el = max(lum(E) + uGunFill.w * .18, .004); vec3 env = envSample(vW, R, .12) * el * uEnvK; float fr = .05 + .95 * pow(1. - sat(dot(N, V)), 4.);
       vec3 coat = mix(vec3(1.0, .52, .16), vec3(.35, .55, 1.0), smoothstep(.2, .9, r)); if (uGunFill.w > 0.) coat = mix(vec3(.62), coat, .5); vec3 glass = env * coat * (.55 + 1.6 * fr) + E * vec3(.10, .045, .014) * (1. - r * r);
-      float edge = smoothstep(.86, 1., r); vec3 hip = glass * (.30 - .22 * edge) + vec3(.0004); vec3 ads = img + env * coat * (.10 + .5 * edge) * fr * 2.; ads = mix(ads, vec3(.10, .068, .042) * el * .85, smoothstep(.88, .97, r) * .8);
+      float edge = smoothstep(.86, 1., r); vec3 hip = mix(vec3(lum(glass)), glass, .6) * (.055 - .04 * edge) + vec3(.0004); hip /= 1. + lum(hip) / (uInvEv * .05);   // 沒開鏡時鏡片幾乎是黑的，只有一點鍍膜反光；對著亮窗也不能變成一面鏡子
+      vec3 ads = img + env * coat * (.10 + .5 * edge) * fr * 2.; ads = mix(ads, vec3(.10, .068, .042) * el * .85, smoothstep(.88, .97, r) * .8);
       o = vec4(mix(hip, ads, uAds), 1.);
       if (uGunFill.w > 0.) { vec2 k = q / max(r, 1e-3); float arc = smoothstep(.62, .90, r) * smoothstep(1., .93, r) * smoothstep(.25, .95, dot(k, vec2(-.72, .69))) + .45 * smoothstep(.40, .56, r) * smoothstep(.70, .60, r) * smoothstep(.55, .98, dot(k, vec2(.60, -.80))); o.rgb += arc * uGunFill.w * mix(vec3(.050, .062, .078), vec3(.020, .024, .030), uAds); } }` }); return m;   // 鏡片邊緣的兩道弧形反光，跟槍身的輪廓光同一個來源
 }
