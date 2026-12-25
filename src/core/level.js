@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { STATIC_VS } from './glsl.js';
+import { STATIC_VS, STATIC_VS_PV } from './glsl.js';
 import { surfaceFrag, GLASS_FRAG, SKY_FRAG, DOME_VS, DOME_FS } from './surfaces.js';
 import { Trees } from './trees.js';
 import { fetchBin } from './textures.js';
@@ -20,7 +20,7 @@ export class Level {
     const ff = meta.sky.dome?.fog; if (ff) this.farFog = { uFogCol: { value: new THREE.Vector3(...ff.col) }, uFogUp: { value: new THREE.Vector4(...(ff.up || [1, 1, 1, 1])) }, uFogK: { value: ff.k }, uFogN: { value: ff.near || 0 }, ...(ff.box && { uFogB0: { value: new THREE.Vector3(...ff.box.slice(0, 3)) }, uFogB1: { value: new THREE.Vector3(...ff.box.slice(3)) } }) };   // 室內關卡從洞口看出去：外面用自己的亮霧，室內維持原本的暗霧
     if (meta.trees) { this.trees = new Trees(e, meta.trees, this.phys); await this.trees.load(); this.root.add(this.trees.root); if (ff) this.trees.root.traverse(o => o.material && Object.assign(o.material.uniforms, this.farFog)); }
     const o = { srgb: false, wrap: THREE.ClampToEdgeWrapping, mips: false }, set = (tag, b) => ({ lm: T.get(`${name}/lm${tag}`, { ...o, url: `${base}lm${tag}.webp` }), lmd: T.get(`${name}/lmd${tag}`, { ...o, url: `${base}lmd${tag}.webp` }), probes: this.makeProbes(b), env: new Map() });
-    this.sets.base = set('', pb); if (meta.on) this.sets.on = set('_on', await fetchBin(base + 'probes_on.bin')); this.lmU = { uLm: { value: null }, uLmd: { value: null } }; this.buildMeshes(geo); this.setState('base');
+    this.sets.base = set('', pb); if (meta.on) this.sets.on = set('_on', await fetchBin(base + 'probes_on.bin')); if (meta.pv) { this.pv = { base: await fetchBin(base + 'pv.bin.gz') }; if (meta.on) this.pv.on = await fetchBin(base + 'pv_on.bin.gz'); } this.lmU = { uLm: { value: null }, uLmd: { value: null } }; this.buildMeshes(geo); this.setState('base');
     for (const c of meta.colliders) { const k = this.phys?.addStaticBox({ c: c.c, h: c.h, q: c.q, surface: c.s }); if (c.t?.startsWith('gate:')) this.gate(c.t.slice(5)).cols.push(k); else if (c.t?.startsWith('tree:')) { const t = this.trees.t[+c.t.slice(5)]; t.col = k; t.def = { c: c.c, h: c.h, q: c.q, surface: c.s }; } }
     await T.done(k => onProgress(.3 + .6 * k)); return this;
   }
@@ -38,6 +38,7 @@ export class Level {
   /** 整套光照（光照貼圖、探針、反射、燈管）一起換：停電與復電都是真的全域光照，不是疊一盞假燈。 */
   setState(k) {
     const s = this.sets[k], S = this.e.S; if (!s || this.state === k) return; this.state = k; this.lmU.uLm.value = s.lm; this.lmU.uLmd.value = s.lmd; const { min, max, nx, ny, nz } = this.probeData = s.probes.data; [S.uPr.value, S.uPg.value, S.uPb.value] = s.probes.tex; S.uPn.value.set(nx, nz, ny); S.uPmin.value.fromArray(min); S.uPinv.value.set(1 / (max[0] - min[0]), 1 / (max[1] - min[1]), 1 / (max[2] - min[2]));
+    if (this.pv) for (const o of this.meshes) { const a = o.userData.pv?.[k]; if (a) { o.geometry.setAttribute('aLE', a[0]); o.geometry.setAttribute('aLD', a[1]); } }
     for (const [r, v] of this.env) { const c = s.env.get(r); if (c) { v.uEnv.value = c.tex; v.uEnvK.value = c.k; } } for (const m of this.emis) m.u.value.fromArray(m[k] || m.base);
   }
   // 可開啟的門：幾何跟著位移，開到一半就把碰撞盒拿掉
@@ -63,7 +64,7 @@ export class Level {
     for (const [k, r] of Object.entries(m.rooms)) this.env.set(k, { uEnv: { value: e.blackCube }, uEnvK: { value: 0 }, uEnvPos: { value: new THREE.Vector3(...(r.env || [(r.x0 + r.x1) / 2, (r.y || 0) + Math.min(1.6, r.H / 2), (r.z0 + r.z1) / 2])) }, uEnvMin: { value: new THREE.Vector3(r.x0, r.y || 0, r.z0) }, uEnvMax: { value: new THREE.Vector3(r.x1, (r.y || 0) + r.H, r.z1) }, uY0: { value: r.y || 0 } });
     const tex2 = (a, n, s) => ({ [a]: { value: T.get(n, { srgb: true }) }, [s]: { value: T.get(n + '_n', { srgb: false }) } }); this.mir = { tMir: { value: null }, uMir: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(1, 1) }, uDrop: { value: new THREE.Vector4() } };
     const texU = Object.fromEntries(Object.entries(TEX).map(([u, n]) => [u, { value: T.get(n) }]));
-    const lm = { ...this.lmU, uLmGain: S.uLmGain };
+    const lm = { ...this.lmU, uLmGain: S.uLmGain }; let pvo = 0;
     for (const g of m.geo) {
       const [cell, gate] = g.cell.split('|');
       const geo = new THREE.BufferGeometry(), at = (A, o, n, s, norm) => new THREE.BufferAttribute(new A(buf, o, n * s), s, norm);
@@ -78,10 +79,11 @@ export class Level {
       if (kind === 'metal') u.uMetal = { value: g.mat === 'metal' ? .85 : 0 };
       if (kind === 'wall' || kind === 'walltile') u.uUp = { value: new THREE.Vector3(...m.rooms[cell].up) };
       if (kind === 'emissive' || kind === 'ember') { const c = m.emi?.[g.mat] || { base: g.mat === 'tube_on' ? [9, 10.4, 11] : [0, 0, 0] }; u.uEmi = { value: new THREE.Vector3(...c.base) }; this.emis.push({ u: u.uEmi, ...c }); }
+      let pv = null; if (prop && this.pv) { pv = Object.fromEntries(Object.entries(this.pv).map(([k, b]) => [k, [0, 1].map(i => new THREE.BufferAttribute(new Uint8Array(b, pvo + i * g.nv * 4, g.nv * 4), 4, true))])); pvo += g.nv * 8; }
       if (g.mat === 'glass') mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: STATIC_VS, fragmentShader: GLASS_FRAG, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-      else mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: STATIC_VS, fragmentShader: surfaceFrag(kind), uniforms: u, side: kind === 'paper' || prop || kind === 'scan' ? THREE.DoubleSide : THREE.FrontSide });
+      else mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: pv ? STATIC_VS_PV : STATIC_VS, fragmentShader: surfaceFrag(kind, !!pv), uniforms: u, side: kind === 'paper' || prop || kind === 'scan' ? THREE.DoubleSide : THREE.FrontSide });
       const o = new THREE.Mesh(geo, mat), b = g.box; o.position.set(b[0], b[1], b[2]); o.scale.set(Math.max(b[3] - b[0], 1e-6), Math.max(b[4] - b[1], 1e-6), Math.max(b[5] - b[2], 1e-6)); if (o.isMesh && (kind === 'floor' || g.mat === 'ceil')) { o.position.x -= .012; o.position.z -= .012; o.scale.x += .024; o.scale.z += .024; } else if (kind === 'wall' || kind === 'walltile') { o.position.y -= .012; o.scale.y += .024; } /* 各面往外多伸 1.2 公分，接縫才不會漏出外面的天空 */ o.updateMatrix(); o.matrixAutoUpdate = false; o.frustumCulled = false;
-      o.userData = { cell, mat: g.mat, box: new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5])) }; o.userData.solid = g.mat !== 'glass'; o.userData.big = ['wall', 'walltile', 'ceil', 'ground'].includes(g.mat) || kind === 'floor'; if (kind === 'water') o.userData.solid = false; if (gate) o.userData.gate = gate; o.name = `${g.cell}/${g.mat}`; if (gate) this.gate(gate).meshes.push(o); o.renderOrder = g.mat === 'glass' ? 50 : o.userData.big ? 12 : 10;
+      o.userData = { cell, mat: g.mat, box: new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5])) }; if (pv) o.userData.pv = pv; o.userData.solid = g.mat !== 'glass'; o.userData.big = ['wall', 'walltile', 'ceil', 'ground'].includes(g.mat) || kind === 'floor'; if (kind === 'water') o.userData.solid = false; if (gate) o.userData.gate = gate; o.name = `${g.cell}/${g.mat}`; if (gate) this.gate(gate).meshes.push(o); o.renderOrder = g.mat === 'glass' ? 50 : o.userData.big ? 12 : 10;
       this.root.add(o); this.meshes.push(o);
     }
     // 窗外：陰天亮霧＋枯樹剪影，亮度跟烘焙用的天光一致。戶外關卡改用圓頂：顏色就是霧色，遠樹畫在上面

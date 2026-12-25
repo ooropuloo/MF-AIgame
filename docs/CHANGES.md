@@ -80,3 +80,29 @@
 - 12-26 01:04｜主線｜src/ui/hud.css｜直的視窗（電腦把視窗拉窄、直式錄影）另有一組排法：章節標題、頭目血條、提示排在小地圖下面，字幕移到彈藥上面；所有字幕改成平均斷行，不會只剩一個字掉到第二行
 - 12-26 01:04｜主線｜tools/record.mjs、tools/pick.py（新）｜錄影過程不再受畫質與有沒有繪製影響：同一個種子，`--dry` 跑出來的跟錄出來的是同一場。`--dry` 只跑過程，`pick.py` 從紀錄挑精彩片段
 - 12-26 01:10｜主線｜server/duel.mjs、tools/test/place.mjs（新）｜對戰開場與同時重生會抽到別人旁邊（座位還沒收到第一個狀態就不算有人）：抽到就先記下位置。改之前最近 0～2.4 公尺，改後最少 6.7 公尺
+- 12-26 01:25｜多人地圖一｜tools/level/compose_lm.py｜`level.json` 的 `probes.dim = {"房間": 倍率}`：只調暗那間房裡的角色和槍，牆面不變（站在暗處的敵兵才是剪影）；沒寫就不動
+- 12-26 01:12｜主線｜src/ui/icons.js（新）、touch.js、hud.js、hud.css｜手機上的按鈕改成圖示（開火、開鏡、換彈、蹲、跳、手榴彈、近戰、使用、換槍、手電筒、麥克風、暫停）；操作說明頁依裝置顯示鍵盤或手機版。新增按鈕要在 `icons.js` 補圖示和說明
+- 12-26 01:21｜主線｜src/game/trooper.js、tools/test/hull.mjs（新）｜敵兵的命中範圍補上夜視鏡、手、肩膀、彈匣袋、背包、腰包。八個方向的輪廓平均：看得到卻打不到從 13.0% 降到 5.2%，沒碰到卻算打到從 3.5% 變 7.9%。改模型後跑 `node tools/test/hull.mjs --png=圖檔` 看差異圖
+- 12-26 01:31｜主線｜tools/record.mjs｜更正 01:04 那筆：同一個種子其實會因為電腦快慢、畫質不同而走成不同場。原因是音效解碼時間和選單跑了幾格都會多抽亂數。現在遊戲邏輯與畫面、音效各用一組亂數；實錄也會寫 `<前綴>_rec.json`，可以跟 `--dry` 的比對
+- 12-26 01:32｜主線｜src/ui/touch.js（`dodge`）、hud.js｜手機上，畫面外目標的方向標記不再疊在按鈕或小地圖上：沿著邊緣找最近的空位再顯示。自訂過按鈕位置也會跟著避開
+- 12-26 01:38｜主線｜vite.config.js、server.mjs、tunnel.ps1｜公開範圍（使用者 12-26 指定：只公開編譯完成的 `dist`，不公開整個專案或開發伺服器）：開發伺服器只綁 127.0.0.1；`tunnel.ps1` 開隧道前先確認對方拿不到專案檔，拿得到就不開；記錄檔資料夾可用 `COLD_LOGS`、綁定位址可用 `COLD_HOST` 指定。Cloudflare 臨時隧道 01:37 已關，沒有使用者明說不要再開
+- 12-26 01:50｜主線｜src/game/fx.js（`muzzle`）、levels/l3.js｜敵兵槍口的火舌由橘紅改成偏黃，對齊標竿 s_09（中間層綠／紅比 0.73 → 0.80，標竿 0.85）；第三關的火光亮度 `hot` .34 → .7、`halo` .30 → .5
+- 12-26 01:52｜主線｜src/main.js（`menuCam`）｜選單也會更新聆聽位置，戰車引擎聲的遠近才會跟著選單鏡頭
+- 12-26 01:59｜多人地圖一｜tools/test/mpmap.mjs｜加 `--clip`：每個站得到的位置，看眼睛會不會插進沒有碰撞盒的東西裡（約一分鐘）。拿補碰撞之前的版本當考題抓到 8 處，定稿 0 處
+- 12-26 01:59｜多人地圖一｜public/assets/levels/m1/｜「手術教室」定稿，`ready` 仍是 `false`；報告 `docs/briefs/M1_REPORT.md`
+- 12-26 02:06｜主線｜src/core/retry.js（新）、src/main.js、src/game/trooper.js、tools/test/boot.mjs（新）｜素材下載斷線會自己重試三次（含傳到一半才斷）；敵兵貼圖改走同一條下載路。開不起來時顯示看得懂的說明：沒有 3D 繪圖、下載中斷、其他。測試讓每個檔第一次都傳到一半就斷（84 次），照樣開得起來
+- 12-26 02:07｜主線｜tools/test/bot.js（`watch`）、tools/record.mjs｜機器人發射火箭後會盯著戰車看 2.4 秒，錄影才拍得到爆炸；一般測試預設 0，行為不變
+- 12-26 02:11｜主線｜src/ui/hud.css｜手機多人：中央通知往下移，不再貼著隊友血條
+- 12-26 02:13｜主線｜tools/test/human.mjs｜滑桿檢查改成比對欄位裡的數字（原本讀錯欄位）
+- 12-26 02:36｜主線｜src/game/fx.js｜**會拉長的粒子從來沒畫出來過**：自己算的四邊形左右寫反，背面朝鏡頭，被顯示卡整批剔除而且沒有任何錯誤。火花、曳光彈、敵兵槍口側焰、漏電、滴水都受影響，修一行就全部出現。以後新增自算的四邊形，先把 `side` 設成雙面看有沒有差，再談亮度和位置
+- 12-26 02:36｜主線｜src/game/fx.js、tank.js｜戰車擊毀重做：火球、火柱、黑煙、火星、砲塔掀飛後持續燃燒；發射器新增 `n、a、far、dark、tall`、粒子新增 `cool、keep`；光暈改用算的，不再有硬邊圓盤
+- 12-26 02:47｜主線｜tools/weapon/scope.py、src/core/dynamic.js｜瞄準鏡照標竿量測重做：扁轉鈕加刻度、車削亮環（反光沿半徑拉開）、近黑環帶、外緣細亮線、鏡座與導軌橫齒、圓頭護翼；腳本用射線烤頂點遮蔽（頂點色 a），b 是金屬面旗標。第一人稱的物件多一條規則：往回反射的面照到的是射手自己，所以變暗，只有側緣會亮
+- 12-26 02:58｜主線｜tools/fx/make_fx.py、src/game/fx.js、tex/bc7、tex/astc｜碎片圖格重畫：一格分四塊、各種形狀的土石（原本是平塗的星形）；`f: 13` 的小數 .0／.25／.5／.75 選哪一塊，`add()` 會自己抽
+- 12-26 03:25｜Cloudflare 單人版｜tools/pages.mjs（新）、docs/DEPLOY.md（新）、vite.config.js、src/ui/hud.js、src/ui/icons.js、src/net/net.js、src/core/report.js、.gitignore｜單人四章上線 https://coldlight-mfai.pages.dev（版本 `2026.12.26-0211`）。`COLD_SOLO=1` 建置時沒有多人連線、麥克風、隊友語音音量和 `/report` 回報；一般版輸出逐位元組不變。更新用 `node tools/pages.mjs --deploy`，說明在 `docs/DEPLOY.md`
+- 12-26 03:12｜主線｜src/game/trooper.js（`sway`）｜敵兵站著的時候會輕微晃動和呼吸，不再像假人；射擊與瞄準的結果不變
+- 12-26 03:21｜主線｜src/game/fx.js（`draw(rt)`）、tools/test/particles.mjs（新）｜**畫面尺寸只要變過一次，火光、煙、火花就全部消失**（手機轉一次方向就會遇到）：特效記住的那張畫布已經被換掉，而換新的通知被別處整個覆蓋。改成每次要畫之前都核對是不是同一張。測試 7 項，包含轉向、改畫質、換關
+- 12-26 03:52｜主線｜src/core/dynamic.js（`CAMO`）、src/game/tank.js｜07 號戰車加迷彩：三色大斑塊加磨損，車身、砲塔、輪子各用一套比例
+- 12-26 04:02｜主線｜tools/level/pv.py、pv.sh（新）、bake.py、src/core/glsl.js、surfaces.js、level.js、tools/test/lmdark.py（新）、public/assets/levels/*/pv.bin.gz（新）｜**道具上一片片黑色三角形**（木柴堆、床單、推車最明顯）：道具零件太碎，在光照貼圖裡每塊只有幾個像素，旁邊的黑色會滲進來。改成把光照直接算在道具的每個頂點上，五張地圖重算。**重新匯出或重烤某一關之後，要再跑一次 `tools/level/pv.sh`**，沒跑會自動退回舊的光照貼圖
+- 12-26 04:15｜主線｜tools/pages.mjs｜單人版重新部署，版本 `2026.12.26-0415`
+- 12-26 04:32｜主線｜tools/test/levels.mjs（新）｜同一個分頁連續換關，每次記下記憶體；分頁當掉時保存當機檔到 `shots/crash/`
+- 12-26 05:02｜主線｜tools/gpu.sh、tools/pw.mjs、start.ps1、tools/audio/voice.py 等｜跟 GitHub 上的版本合併成同一份：工具裡不再寫死這台電腦的位址和路徑，改讀環境變數或 `.runtime/local.env`（一行一個「名稱=值」，不進版控）。`start.ps1` 會先執行 `.runtime/before-start.ps1`（有的話）

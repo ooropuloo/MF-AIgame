@@ -43,10 +43,16 @@ export class Touch {
     const b = this.b[id] = h(`<div class="b ${id}" data-id="${id}" aria-label="${o.name || o.t}">${icon(id)}</div>`), I = this.I; this.pads.append(b);
     this.grab(b, { still: o.still, down: () => { b.classList.add('dn'); if (o.toggle) I.down.has(o.a) ? I.down.delete(o.a) : I.down.add(o.a); else this.press(o.a); }, up: () => { if (o.toggle) return b.classList.toggle('dn', I.down.has(o.a)); b.classList.remove('dn'); this.free(o.a); } });
   }
-  show(on) { this.el.classList.toggle('on', on); this.n && Object.keys(this.n).forEach(k => { this.n[k] = 0; }); for (const P of this.live) P.clear(); this.drop(); for (const k in this.b) this.b[k].classList.remove('dn'); }
+  show(on) { this.vis = on; this.el.classList.toggle('on', on); this.n && Object.keys(this.n).forEach(k => { this.n[k] = 0; }); for (const P of this.live) P.clear(); this.drop(); for (const k in this.b) this.b[k].classList.remove('dn'); }
   // ------------------------------------------------------------ 自訂位置
   spot(id) { const o = PAD[id], [x, y, k] = this.g.settings.pad?.[id] || [o.x, o.y, 1]; return { x, y, k }; }
-  place() { for (const id in PAD) { const { x, y, k } = this.spot(id), s = this.b[id].style; s.setProperty('--x', x); s.setProperty('--y', y); s.setProperty('--d', PAD[id].d * k); } if (this.ed) this.clash(); }
+  place() { for (const id in PAD) { const { x, y, k } = this.spot(id), s = this.b[id].style; s.setProperty('--x', x); s.setProperty('--y', y); s.setProperty('--d', PAD[id].d * k); } this.rev = (this.rev || 0) + 1; if (this.ed) this.clash(); }
+  /** 畫面外的目標標記貼在邊緣，可能剛好在按鈕或小地圖上：回傳最近、沒被蓋住的高度（自訂過位置也適用）。 */
+  dodge(x, y) {
+    const W = innerWidth, H = innerHeight, k = `${W},${H},${this.rev},${this.g.settings.map}`; if (this.dk !== k) { this.dk = k; this.rects = [...Object.values(this.b), this.g.hud.map.cv].map(b => { const r = b.getBoundingClientRect(); return [b, r.left + r.width / 2, r.top + r.height / 2, r.width / 2 + 24, r.height / 2 + 16]; }); }
+    const hit = v => this.rects.some(([b, cx, cy, rx, ry]) => Math.abs(x - cx) < rx && Math.abs(v - cy) < ry && b.offsetWidth && b.style.visibility !== 'hidden');
+    for (let d = 0; d < H; d += 6) { if (y - d > H * .08 && !hit(y - d)) return y - d; if (y + d < H * .92 && !hit(y + d)) return y + d; } return y;
+  }
   /** 重疊的按鈕標紅：疊在下面那顆會按不到。 */
   clash() { const R = Object.values(this.b).map(b => [b, b.offsetLeft, b.offsetTop, b.offsetWidth / 2, b.offsetHeight / 2]), bad = new Set(); for (const a of R) for (const b of R) if (a !== b && Math.hypot((a[1] - b[1]) / (a[3] + b[3]), (a[2] - b[2]) / (a[4] + b[4])) < .88) bad.add(a[0]); for (const [b] of R) b.classList.toggle('bad', bad.has(b)); }
   put(id, o) {

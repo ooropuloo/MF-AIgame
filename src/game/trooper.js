@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadBitmap } from '../core/textures.js';
 import { EYE } from '../net/proto.js';
 import { Ragdoll } from './ragdoll.js';
 
@@ -89,7 +90,7 @@ class PoseSkeleton extends THREE.Skeleton {
 }
 
 export async function loadTrooperKit({ base = 'assets/char/', phys = null, makeMaterial = null, size = '2k', anisotropy = 4 } = {}) {
-  const tl = new THREE.TextureLoader(), tex = async (k, srgb) => { const t = await tl.loadAsync(`${base}atlas_${k}_${size}.webp`); t.flipY = false; t.anisotropy = anisotropy; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const tex = async (k, srgb) => { const t = new THREE.Texture(await loadBitmap(`${base}atlas_${k}_${size}.webp`, false)); t.needsUpdate = true; t.flipY = false; t.anisotropy = anisotropy; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const [mesh, moves, map, normalMap, orm] = await Promise.all([readPack(base + 'trooper.bin'), readPack(base + 'moves.bin'), tex('color', true), tex('normal'), tex('orm')]);
   return new TrooperKit(mesh, new Moves(moves), { map, normalMap, orm }, phys, makeMaterial);
 }
@@ -165,15 +166,22 @@ const CARRY = {
 };
 const POCKET = V(-0.145, 1.44, 0.13);
 
-/** 命中判定：骨頭膠囊。from／to 是骨頭編號，off 是綁定座標裡的位移（跟著 from 旋轉）。 */
+/** 命中判定：骨頭膠囊。a／b 是骨頭編號，off 是綁定座標裡的位移（跟著 a 旋轉）；pack 只有背著腰包的兵種才有。 */
 const HULL = [
   { part: 'head', bone: 'head', a: J.head, off: [0, 0.095, 0.01], off2: [0, 0.14, 0.02], r: 0.122 },
   { part: 'torso', bone: 'chest', a: J.chest, off: [-0.085, 0.0, 0], off2: [0.085, 0.0, 0], r: 0.165 },
   { part: 'torso', bone: 'spine1', a: J.spine1, off: [0, -0.02, 0], off2: [0, 0.27, -0.02], r: 0.155 },
   { part: 'torso', bone: 'hips', a: J.hips, off: [-0.06, 0, 0], off2: [0.06, 0, 0], r: 0.15 },
+  { part: 'head', bone: 'head', a: J.head, off: [-0.035, 0.125, 0.17], off2: [0.035, 0.125, 0.17], r: 0.06 },   // 夜視鏡
+  { part: 'torso', bone: 'spine', a: J.spine, off: [-0.07, 0.02, 0], off2: [0.07, 0.02, 0], r: 0.165 },   // 腰與彈匣袋
+  { part: 'torso', bone: 'chest', a: J.chest, off: [-0.06, 0.04, -0.07], off2: [0.06, 0.04, -0.07], r: 0.13 },   // 背板
+  { part: 'torso', bone: 'spine1', a: J.spine1, off: [-0.05, 0.02, 0.07], off2: [0.05, 0.17, 0.07], r: 0.125 },   // 胸前彈匣袋
+  { part: 'torso', bone: 'clavL', a: J.clavL, b: J.armL, r: 0.088 }, { part: 'torso', bone: 'clavR', a: J.clavR, b: J.armR, r: 0.088 },
+  { part: 'torso', bone: 'spine', a: J.spine, off: [-0.04, 0.02, -0.19], off2: [0.06, 0.02, -0.19], r: 0.11, pack: true },
+  { part: 'arm', bone: 'handL', a: J.handL, off: [0, -0.03, 0.01], off2: [0.01, -0.12, 0.02], r: 0.055 }, { part: 'arm', bone: 'handR', a: J.handR, off: [0, -0.03, 0.01], off2: [-0.01, -0.12, 0.03], r: 0.055 },
   { part: 'arm', bone: 'armL', a: J.armL, b: J.foreL, r: 0.068 }, { part: 'arm', bone: 'foreL', a: J.foreL, b: J.handL, r: 0.055 }, { part: 'arm', bone: 'armR', a: J.armR, b: J.foreR, r: 0.068 }, { part: 'arm', bone: 'foreR', a: J.foreR, b: J.handR, r: 0.055 },
-  { part: 'leg', bone: 'thighL', a: J.thighL, b: J.shinL, r: 0.092 }, { part: 'leg', bone: 'shinL', a: J.shinL, b: J.footL, r: 0.07 }, { part: 'leg', bone: 'footL', a: J.footL, b: J.toeL, r: 0.055 },
-  { part: 'leg', bone: 'thighR', a: J.thighR, b: J.shinR, r: 0.092 }, { part: 'leg', bone: 'shinR', a: J.shinR, b: J.footR, r: 0.07 }, { part: 'leg', bone: 'footR', a: J.footR, b: J.toeR, r: 0.055 },
+  { part: 'leg', bone: 'thighL', a: J.thighL, b: J.shinL, r: 0.106 }, { part: 'leg', bone: 'shinL', a: J.shinL, b: J.footL, r: 0.078 }, { part: 'leg', bone: 'footL', a: J.footL, b: J.toeL, r: 0.066 },
+  { part: 'leg', bone: 'thighR', a: J.thighR, b: J.shinR, r: 0.106 }, { part: 'leg', bone: 'shinR', a: J.shinR, b: J.footR, r: 0.078 }, { part: 'leg', bone: 'footR', a: J.footR, b: J.toeR, r: 0.066 },
 ].map(h => ({ ...h, off: h.off && V(...h.off), off2: h.off2 && V(...h.off2) }));
 
 /** 射線與膠囊（端點 a、b，半徑 r）的最近交點距離，沒打中回傳 -1。 */
@@ -214,7 +222,7 @@ export class Trooper {
     const cfg = VARIANTS[variant]; if (!cfg) throw new Error('沒有這種敵兵：' + variant);
     let s = (seed * 2654435761) >>> 0 || 1; this.rand = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
     this.kit = kit; this.variant = variant; this.cfg = cfg; this.gun = kit.guns[cfg.gun]; this.rest = kit.rest; this.s = cfg.scale * (0.985 + 0.03 * this.rand());
-    this.root = new THREE.Object3D(); this.root.name = 'trooper_' + variant; this.rig = kit.rig(variant); this.eyes = this.rig.eyes; this.eyeBase = new THREE.Color().setRGB(...cfg.eye); this.eyes.material.color?.copy(this.eyeBase); this.eyes.visible = true;
+    this.sway = (seed * 0.618034 % 1) * 40; this.root = new THREE.Object3D(); this.root.name = 'trooper_' + variant; this.rig = kit.rig(variant); this.eyes = this.rig.eyes; this.eyeBase = new THREE.Color().setRGB(...cfg.eye); this.eyes.material.color?.copy(this.eyeBase); this.eyes.visible = true;
     const { body, gun, eyes } = this.rig; body.matrix.makeScale(this.s, this.s, this.s); body.matrixWorldNeedsUpdate = true; body.castShadow = body.receiveShadow = gun.castShadow = gun.receiveShadow = true; this.root.add(body, gun, eyes);
     this.p = Array.from({ length: NJ }, (_, i) => this.rest[i].clone()); this.q = Array.from({ length: NJ }, Q); this.pp = this.p.map(v => v.clone()); this.pq = this.q.map(q => q.clone()); this.girth = this.#girth(cfg.girth);
     this.gp = V(); this.gq = Q(); this.t = this.rand() * 50; this.phase = 0; this.mv = 0; this.moving = false; this.back = 0; this.speed = 0; this.theta = 0; this.aimW = 0; this.crW = 0; this.alW = 1; this.aimYaw = 0; this.aimPitch = 0; this.acc = new Float64Array(kit.moves.w); this.first = true; this.dead = false; this.asleep = false; this.lastDt = 1 / 60;
@@ -315,7 +323,9 @@ export class Trooper {
     // 骨盆：靜止時用側身站姿，移動時換成動捕
     const idleY = lerp(0.915, 0.565, c), hipY = lerp(idleY, acc[1] - 0.24 * c, mv), mid = b1.addVectors(feet[0].ball, feet[1].ball).multiplyScalar(0.5);
     const H = p[J.hips].set(lerp(mid.x * 0.75, acc[0], mv), hipY, lerp(mid.z * 0.75 - 0.045, acc[2] - 0.02 * this.speed * 0.2, mv)).add(this.hipS.x);
-    q2.set(acc[3], acc[4], acc[5], acc[6]).normalize(); q1.setFromEuler(eul.set(3 * DEG, -26 * DEG * (0.35 + 0.65 * aw), 0, 'YXZ')); q[J.hips].slerpQuaternions(q1, q2, mv);
+    // 站定時人不會完全靜止：重心在兩腳間慢慢移，骨盆跟著微轉，肩膀反向補回來（槍口由瞄準另外解，不受影響）
+    const st = (1 - mv) * (1 - 0.45 * c), t0 = this.t + this.sway, wx = (Math.sin(t0 * 0.71) + 0.55 * Math.sin(t0 * 1.63 + 1.1)) * st, wz = (Math.sin(t0 * 0.53 + 2.2) + 0.5 * Math.sin(t0 * 1.37)) * st; H.x += wx * 0.016; H.z += wz * 0.011; H.y -= Math.abs(wx) * 0.005;
+    q2.set(acc[3], acc[4], acc[5], acc[6]).normalize(); q1.setFromEuler(eul.set(3 * DEG, -26 * DEG * (0.35 + 0.65 * aw) + wx * 2.4 * DEG, wx * 1.3 * DEG, 'YXZ')); q[J.hips].slerpQuaternions(q1, q2, mv);
     if (stg) { const e = stg.env; H.addScaledVector(stg.dir, 0.17 * e * stg.k); H.y -= 0.08 * e + 0.12 * stg.fold; }
     // 伸不直的腿會讓腳離地，寧可降低骨盆
     for (const [i, L] of [this.kit.limbs.legL, this.kit.limbs.legR].entries()) {
@@ -330,13 +340,13 @@ export class Trooper {
     // 中彈先被推得側傾，接著往同側扭身，側傾就成了彎腰護住傷處
     const fold = stg ? stg.fold : 0; let cy = lerp(lerp(hipYaw * 0.35, this.aimYaw * 0.75, look * (1 - sprint)) - 10 * DEG, this.aimYaw - lerp(28, 22, mv) * DEG, aw) + step * 7 * DEG * sprint + fold * Math.sign(stg?.dir.x ?? 0) * 34 * DEG; cy = hipYaw + clamp(wrap(cy - hipYaw), -1.35, 1.35);
     const cx = lerp(5, 8.5, aw) * DEG + 7 * DEG * c + 11 * DEG * run + br * 0.35 * DEG - this.aimPitch * 0.5 * aw - 4 * DEG * fold;
-    const ch = q[J.chest].setFromEuler(eul.set(cx, cy, step * 1.6 * DEG, 'YXZ')); this.#rotvec(this.chestS.x, q1, 0.62); ch.premultiply(q1);
+    const ch = q[J.chest].setFromEuler(eul.set(cx + wz * 1.1 * DEG, cy - wx * 1.2 * DEG, step * 1.6 * DEG - wx * 1.4 * DEG, 'YXZ')); this.#rotvec(this.chestS.x, q1, 0.62); ch.premultiply(q1);
     if (stg) { const l = b2.set(stg.dir.z * (1 - fold), 0, -stg.dir.x).length(); ch.premultiply(q1.setFromAxisAngle(b2.multiplyScalar(1 / l), stg.env * l * (9 + 15 * stg.k) * DEG)); }
     if (this.act) this.#actTorso(ch);
     const hq = q[J.hips]; q[J.spine].slerpQuaternions(hq, ch, 0.28); q[J.spine1].slerpQuaternions(hq, ch, 0.64);
     for (let j = J.spine; j <= J.neck; j++) p[j].subVectors(rest[j], rest[j - 1]).applyQuaternion(q[j - 1]).add(p[j - 1]);
     // 頭：看向目標；貼腮時往右下傾
-    const hy = clamp(wrap(lerp(cy + Math.sin(this.t * 0.6) * 22 * DEG * (1 - this.alW), this.aimYaw, look) - cy), -1.25, 1.25) + cy, hd = q[J.head].setFromEuler(eul.set(-this.aimPitch * 0.92 * look + lerp(4, 3, aw) * DEG, hy, 11 * DEG * aw, 'YXZ'));
+    const hy = clamp(wrap(lerp(cy + Math.sin(this.t * 0.6) * 22 * DEG * (1 - this.alW), this.aimYaw, look) - cy), -1.25, 1.25) + cy, hd = q[J.head].setFromEuler(eul.set(-this.aimPitch * 0.92 * look + lerp(4, 3, aw) * DEG + wz * 0.8 * DEG, hy + wx * 0.9 * DEG, 11 * DEG * aw + wx * 1.1 * DEG, 'YXZ'));
     this.#rotvec(this.headS.x, q1, 0.8); hd.premultiply(q1); if (stg) hd.slerp(ch, 0.8 * Math.max(stg.env, fold)).premultiply(q1.setFromAxisAngle(b2.set(Math.cos(cy), 0, -Math.sin(cy)), fold * 14 * DEG));
     q[J.neck].slerpQuaternions(ch, hd, 0.45).premultiply(q1.setFromAxisAngle(b2.set(Math.cos(hy), 0, -Math.sin(hy)), lerp(6, 15, aw) * (1 - 0.8 * fold) * DEG)); p[J.head].subVectors(rest[J.head], rest[J.neck]).applyQuaternion(q[J.neck]).add(p[J.neck]);
   }
@@ -469,7 +479,7 @@ export class Trooper {
     const yaw = this.root.rotation.y, o = rotY(a1.copy(origin).sub(this.root.position), -yaw).multiplyScalar(1 / this.s), d = rotY(a2.copy(dir), -yaw).normalize(), { p, q, rest } = this; let best = maxDist / this.s, hit = null;
     // 先用一顆大球剔除，大多數子彈不必逐根骨頭算
     const c = p[J.hips], bx = o.x - c.x, by = o.y - c.y, bz = o.z - c.z, bb = bx * d.x + by * d.y + bz * d.z; if (bx * bx + by * by + bz * bz - bb * bb > 1.7) return null;
-    for (const h of HULL) {
+    const pack = /rifle|heavy/.test(this.cfg.base || this.variant); for (const h of HULL) { if (h.pack && !pack) continue;
       const g = h.a === J.head ? 1 : this.cfg.girth; if (h.off) { a3.copy(h.off).applyQuaternion(q[h.a]).add(p[h.a]); a4.copy(h.off2).applyQuaternion(q[h.a]).add(p[h.a]); } else { a3.copy(p[h.a]); a4.copy(p[h.b]); }
       const t = rayCapsule(o, d, a3, a4, h.r * g); if (t >= 0 && t < best) { best = t; hit = h; b1.copy(a3); b2.copy(a4); }
     }

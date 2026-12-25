@@ -28,6 +28,8 @@ def compose(sets,tag):
     a=sum(L('probe'+q)*w for q,w in sets).reshape(-1,3)[:n*6].reshape(n,6,3); ok=ok0&(a.sum((1,2))>1e-5); C=np.zeros((n,4,3),np.float32); C[:,0]=a.mean(1)
     for k in range(3): C[:,k+1]=(a[:,k*2]-a[:,k*2+1])*.5
     C=C.reshape(ny,nz,nx,4,3); v=ok.reshape(ny,nz,nx); i=nd.distance_transform_edt(~v,sampling=(1.4,1,1),return_distances=False,return_indices=True); C=darkfill(C,v,C[tuple(i)]) if p.get('fill')=='dark' else C[tuple(i)]
+    for name,k in (p.get('dim') or {}).items():   # 指定房間的角色和槍調暗、牆面不變：站在暗處的人要比背後的牆暗，才是剪影
+        o=j['rooms'][name]; ax=[np.linspace(p['min'][i],p['max'][i],p['n'][i]) for i in(0,2)]; C[:,np.ix_((ax[1]>o['z0']-.1)&(ax[1]<o['z1']+.1),(ax[0]>o['x0']-.1)&(ax[0]<o['x1']+.1))[0],np.ix_((ax[1]>o['z0']-.1)&(ax[1]<o['z1']+.1),(ax[0]>o['x0']-.1)&(ax[0]<o['x1']+.1))[1]]*=k
     C.transpose(0,1,2,4,3).astype(np.float16).tofile(O+f'probes{tag}.bin'); print('probes'+tag,C.shape,'valid',int(v.sum()),'L0 med',np.round(np.median(C[...,0,:].reshape(-1,3),0),4))
     if not tag: v.astype(np.uint8).tofile(O+'probes_ok.bin')
 base=([('sun',gs)] if os.path.exists(src+'/sun0.npy') else [])+[('sky',gk)]   # 陰天關卡沒有太陽那幾趟

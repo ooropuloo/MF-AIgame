@@ -1,3 +1,4 @@
+import './core/retry.js';
 import * as THREE from 'three';
 import '@fontsource/barlow-condensed/latin-500.css';
 import '@fontsource/barlow-condensed/latin-600.css';
@@ -76,7 +77,7 @@ class Game {
     this.net.close(); this.state = 'menu'; this.setCine(null); this.mirror?.show(false); this.mission?.cancel(); if (this.mission) this.mission.gen++; this.mission = null; this.dir.clear(); this.boss?.reset(); this.dir.blind = true; this.items.clear(); this.combat.reset(); this.hud.clear(); this.hud.levels(LEVELS, this.save); this.hud.show('menu'); this.input.on = false; this.input.clear(); this.input.unlock(); this.touch.show(false); this.goal = null; this.timeScale = 1; this.vm.root.visible = false; this.e.pipOn = false; this.pulse = 0; this.fade = 0; this.fadeTo = 1; this.t0 = 0; this.wantMusic('menu', 2);
     const m = this.def.menu || LEVELS[0].menu; this.menuDef = m; for (const f of m.foes || []) { const q = this.dir.spawn({ ...f, idle: 'pose' }); q.deaf = true; } if (m.boss !== undefined && this.boss) this.boss.place(this.boss.S[m.boss]); this.menuCam(0);
   }
-  menuCam(dt) { const m = this.menuDef, c = this.e.cam, t = (this.t0 += dt), [x, y, z, yaw, pitch, fov = 50] = m.cam; c.position.set(x + Math.sin(t * .11) * .10, y + Math.sin(t * .17) * .03, z + Math.cos(t * .13) * .08); c.rotation.set((pitch + Math.sin(t * .21) * .35) * D, (yaw + Math.sin(t * .13) * .8) * D, 0, 'YXZ'); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(true); this.player.cam.copy(c.position); this.player.pos.set(c.position.x, 0, c.position.z); this.player.fwd.set(0, 0, -1).applyQuaternion(c.quaternion); }
+  menuCam(dt) { const m = this.menuDef, c = this.e.cam, t = (this.t0 += dt), [x, y, z, yaw, pitch, fov = 50] = m.cam; c.position.set(x + Math.sin(t * .11) * .10, y + Math.sin(t * .17) * .03, z + Math.cos(t * .13) * .08); c.rotation.set((pitch + Math.sin(t * .21) * .35) * D, (yaw + Math.sin(t * .13) * .8) * D, 0, 'YXZ'); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(true); this.player.cam.copy(c.position); this.player.pos.set(c.position.x, 0, c.position.z); this.player.fwd.set(0, 0, -1).applyQuaternion(c.quaternion); this.audio.setListener(c.position, this.player.fwd, (this.up ??= V()).set(0, 1, 0).applyQuaternion(c.quaternion)); }
   action(a, v) {
     this.audio.resume(); if (a.startsWith('n:')) return this.net.action(a.slice(2), v); const h = this.hud, back = { menu: 'menu', pause: 'pause', dead: 'dead', result: 'result' };
     if (a === 'play') this.startLevel(this.first(), !PINNED); else if (a === 'reload') location.reload(); else if (a === 'level') this.startLevel(+v); else if (a === 'levels' || a === 'settings' || a === 'help' || a === 'credits') { this.from = back[h.on] ? h.on : this.from; h.show(a); } else if (a === 'back') h.show(this.from || 'menu'); else if (a === 'pad') { h.show('pad'); this.touch.edit(true); } else if (a === 'padReset') this.touch.reset(); else if (a === 'padDone') { this.touch.edit(false); h.show('settings'); }
@@ -213,4 +214,6 @@ class Game {
 const DOWN = V(0, -1, 0), lum = a => .2126 * a.x + .7152 * a.y + .0722 * a.z;
 
 const g = window.G = new Game(); window.THREE = THREE;
-g.boot().catch(err => { console.error(err); g.lastError = String(err?.stack || err); g.hud?.loading(0, `無法啟動：${err.message}`); });
+/** 開不起來時告訴玩家怎麼辦：沒有 3D 繪圖、下載斷線、其他。 */
+const why = e => !document.createElement('canvas').getContext('webgl2') ? ['開不了 3D 畫面', '電腦：到瀏覽器設定打開圖形（硬體）加速，再重新開啟。\n手機：更新系統，或改用 Safari、Chrome。'] : e instanceof Event || /讀不到|Load failed|Failed to fetch|NetworkError/i.test(e.message) ? ['下載中斷', '素材沒有下載完。確認網路後重新載入。'] : ['無法啟動', e.message];
+g.boot().catch(err => { console.error(err); g.lastError = String(err?.stack || err); const s = g.hud?.scr.lost; if (!s) return; const t = s.querySelector('h3'); t.style.whiteSpace = 'pre-line'; [s.querySelector('h2').textContent, t.textContent] = why(err); g.hud.show('lost'); });

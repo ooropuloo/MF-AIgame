@@ -63,7 +63,7 @@ function fence(n) { if (n.neck) return; n.neck = true; for (const q of NECK) n.s
 function adapt(m) {
   const g = m.g, p = g.player, S = g.e.S, L = g.e.look, on = () => g.level.state === 'on', to = () => !on() ? 15 : p.pos.x > 18 ? 11 : 11.5, amb = [], sat = L.sat, foe = []; let fill = 0; g.evBase = to();
   const crisp = () => { while (foe.length < g.foeMats.length) { const a = g.foeMats[foe.length].uniforms.uAdj.value; foe.push([a, a.clone()]); a.x *= .6; a.w *= 2.2; } }; crisp();   // 材質是兵種第一次出場才建立，每格補
-  g.vm.root.traverse(o => { const u = o.material?.uniforms?.uAmb; if (u) amb.push([u, u.value]); }); S.uSpotOc.value = .9; g.dir.feet = true; g.fx.hot = .34; g.fx.halo = .30;
+  g.vm.root.traverse(o => { const u = o.material?.uniforms?.uAmb; if (u) amb.push([u, u.value]); }); S.uSpotOc.value = .9; g.dir.feet = true; g.fx.hot = .7; g.fx.halo = .5;
   g.mission.items.push({ off: () => { for (const [u, v] of amb) u.value = v; for (const [a, v] of foe) a.copy(v); S.uSpotOc.value = 0; S.uGunFill.value.set(0, 0, 0, 0); L.sat = sat; g.level.sky.visible = true; g.dir.feet = false; g.fx.hot = g.fx.halo = 1; g.fx.flash = g.settings.flash === 'soft' ? .3 : 1; } });
   fence(g.nav); always(m, dt => {
     crisp(); const vis = g.level.vis; g.level.sky.visible = !vis || vis.has('F') || vis.has('O') || vis.has('T');   // 看不到窗戶和坑道時不畫天空，門縫才是黑的

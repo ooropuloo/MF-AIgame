@@ -13,7 +13,8 @@ const seg = (k, O) => `<div class="seg" data-k="${k}">${O.map(([v, t]) => `<butt
 
 export class Net {
   constructor(g) {
-    this.g = g; this.me = 0; this.room = null; this.match = null; this.code = ''; this.todo = null; this.https = ''; this.voice = new Voice(this);
+    this.g = g; if (__SOLO__) { g.touch.b.mic.style.display = 'none'; return; }   // 單人版：不建大廳、不連線；「按鈕位置」頁也不要出現麥克風鈕
+    this.me = 0; this.room = null; this.match = null; this.code = ''; this.todo = null; this.https = ''; this.voice = new Voice(this);
     this.link = new Link({ down: () => this.note('連線斷了，正在重新連線。'), fail: why => this.fail(why), message: m => this.take(m), voice: b => this.voice.hear(b) }); const H = g.hud;
     this.p1 = H.page('net', `<div class="scr pane" data-back="n:back"><div class="box nt"><h2>多人連線</h2><div class="nc"><section><label class="nl">名字<input type="text" maxlength="10" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="冷光"></label><div class="nl">開新房間<em></em><div class="nb"><button data-a="n:make" data-v="coop">合作守點</button><button data-a="n:make" data-v="duel">對戰</button></div></div><p class="nm"></p></section><section><div class="seg tb"><button data-a="n:tab" data-v="list">公開的房間</button><button data-a="n:tab" data-v="code">輸入房號</button></div><div class="pn"><div class="rl"></div><div class="kp"><div class="cd"><b></b><b></b><b></b><b></b></div><div class="ky">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="n:key" data-v="${n}">${n}</button>`).join('')}<button data-a="n:del" class="s">刪除</button><button data-a="n:key" data-v="0">0</button><button data-a="n:join" class="s">加入</button></div></div></div></section></div><div class="btns foot"><button data-a="n:back">返回</button></div></div></div>`);
     this.p2 = H.page('room', `<div class="scr pane" data-back="n:leave"><div class="box nt"><div class="rh"><p><small>房號</small><b></b></p><div class="nb"><button data-a="n:share">複製邀請連結</button><button data-a="n:mic">開麥克風</button></div></div><div class="nc"><section class="ps"></section><section><div class="row"><span>玩法</span>${seg('mode', Object.entries(MODES))}</div><div class="row df"><span>難度</span>${seg('diff', Object.entries(DIFF))}</div><div class="row"><span>房間</span>${seg('pub', [['1', '公開'], ['0', '不公開']])}</div><p class="ru"></p><p class="nm"></p></section></div><div class="btns foot rf"><button data-a="n:go" data-first>開始</button><button data-a="n:leave">離開房間</button></div></div></div>`);
@@ -25,8 +26,8 @@ export class Net {
   get host() { return this.room?.host === this.me; }
   get modeName() { return MODES[this.room?.mode] || '多人連線'; }
   /** 開機後：上次的座位還留著就接回去；網址帶房號就直接加入 */
-  wake() { const c = new URLSearchParams(location.search).get('room'); if (this.link.seat) this.open('回到剛才的房間。'); else if (/^\d{4}$/.test(c || '')) { this.open(); this.code = c; this.dots(); this.join(); } }
-  open(t = '') { this.g.hud.show('net'); this.note(t); this.code = ''; this.dots(); this.link.connect(this.name()); }
+  wake() { if (__SOLO__) return; const c = new URLSearchParams(location.search).get('room'); if (this.link.seat) this.open('回到剛才的房間。'); else if (/^\d{4}$/.test(c || '')) { this.open(); this.code = c; this.dots(); this.join(); } }
+  open(t = '') { if (__SOLO__) return; this.g.hud.show('net'); this.note(t); this.code = ''; this.dots(); this.link.connect(this.name()); }
   name() { return this.input.value.trim() || '冷光'; }
   note(t, href) { for (const p of [this.p1, this.p2]) { const e = p.querySelector('.nm'); e.textContent = t; if (href) { const a = document.createElement('a'); a.href = href; a.textContent = '改用 https 網址開啟'; e.append(a); } } }
   /** 還能開幾間房（伺服器有上限） */
@@ -45,7 +46,7 @@ export class Net {
   ask(o) { this.input.onchange(); this.note(this.link.open ? '' : '正在連線。'); this.todo = o; if (this.link.open) { this.link.name = this.name(); this.link.hello(); } else this.link.connect(this.name()); }
   join() { if (this.code.length === 4) this.ask({ t: 'join', code: this.code }); else this.note('房號是四個數字。'); }
   action(a, v) {
-    const L = this.link; if (a === 'open') this.open(); else if (a === 'back') { L.quit(); this.g.hud.show('menu'); } else if (a === 'make') this.ask({ t: 'make', mode: v, pub: this.g.settings.pub !== false }); else if (a === 'tab') this.tab(v); else if (a === 'pick') this.ask({ t: 'join', code: v }); else if (a === 'key') { if (this.code.length < 4) { this.code += v; this.dots(); if (this.code.length === 4) this.join(); } } else if (a === 'del') { this.code = this.code.slice(0, -1); this.dots(); } else if (a === 'join') this.join();
+    if (__SOLO__) return; const L = this.link; if (a === 'open') this.open(); else if (a === 'back') { L.quit(); this.g.hud.show('menu'); } else if (a === 'make') this.ask({ t: 'make', mode: v, pub: this.g.settings.pub !== false }); else if (a === 'tab') this.tab(v); else if (a === 'pick') this.ask({ t: 'join', code: v }); else if (a === 'key') { if (this.code.length < 4) { this.code += v; this.dots(); if (this.code.length === 4) this.join(); } } else if (a === 'del') { this.code = this.code.slice(0, -1); this.dots(); } else if (a === 'join') this.join();
     else if (a === 'mode' || a === 'diff') { if (this.host) L.raw({ t: 'set', [a]: v }); } else if (a === 'pub') { if (this.host) { this.g.settings.pub = v === '1'; this.g.applySettings(); L.raw({ t: 'set', pub: v === '1' }); } } else if (a === 'go') L.raw({ t: 'go' }); else if (a === 'share') this.share(); else if (a === 'mic') this.voice.toggle(); else if (a === 'leave') this.leave(); else if (a === 'room') this.lobby();
   }
   async share() {

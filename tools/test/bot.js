@@ -1,17 +1,17 @@
 // 自動玩家：會找路、看到敵人才開槍、轉視角有速度上限與誤差、殘血會躲。用來驗證關卡走得完、難度合不合理。
 const D = Math.PI / 180, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-export function makeBot(G, { turn = 300, react = .24, err = 1.1, seed = 1 } = {}) {
+export function makeBot(G, { turn = 300, react = .24, err = 1.1, seed = 1, watch = 0 } = {}) {   // watch：火箭發射後盯著戰車看幾秒（錄影用，爆炸才拍得到）
   let path = null, pi = 0, rp = 0, gx = 0, gz = 0, seen = new Map(), burst = 0, rest = 0, ax = 0, ay = 0, at = 0, hide = 0, stuck = 0, lp = [0, 0], lt = 0, wig = 0, strafe = 1, st = 0; let r = seed * 9973 % 2147483647; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647;
   /** 打戰車：拿火箭筒、抓提前量打側面與車尾；綠眼變亮就橫著跑；殘血躲回坑道；沒彈就去補 */
-  const COVER = [[25.6, 0], [-3, 1.6], [22, 1.2]]; let sw = 0, dodge = 1, dt0 = 0;
+  const COVER = [[25.6, 0], [-3, 1.6], [22, 1.2]]; let sw = 0, dodge = 1, dt0 = 0, look = 0;
   const war = (dt, foe) => {
-    const I = G.input, p = G.player, B = G.boss, R = G.rpg, c = G.combat; if (!(B?.fight && !B.dead && !B.armor && R?.own)) return null; sw -= dt; const near = foe && Math.hypot(foe.pos.x - p.pos.x, foe.pos.z - p.pos.z) < 13, swap = on => { if (R.on !== on && sw <= 0 && !c.busy) { I.tap('swap'); sw = 1.1; } };
+    const I = G.input, p = G.player, B = G.boss, R = G.rpg, c = G.combat; if (B && look > 0) { look -= dt; const q = p.cam, y = Math.atan2(-(B.pos.x - q.x), -(B.pos.z - q.z)), t = Math.atan2(B.pos.y + 1.6 - q.y, Math.hypot(B.pos.x - q.x, B.pos.z - q.z)), m = 90 * dt; I.dx = -Math.max(-m, Math.min(m, wrap(y - p.yaw) / D * dt * 5)); I.dy = -Math.max(-m, Math.min(m, (t - p.pitch) / D * dt * 5)); return { mx: 0, mz: 0 }; } if (!(B?.fight && !B.dead && !B.armor && R?.own)) return null; sw -= dt; const near = foe && Math.hypot(foe.pos.x - p.pos.x, foe.pos.z - p.pos.z) < 13, swap = on => { if (R.on !== on && sw <= 0 && !c.busy) { I.tap('swap'); sw = 1.1; } };
     if (near || (foe && !R.total)) { swap(false); return null; } const d = Math.hypot(B.pos.x - p.pos.x, B.pos.z - p.pos.z), aim = p.cam.clone().set(B.pos.x, B.pos.y + 1.45, B.pos.z), see = d < 36 && G.world.sees(p.cam, aim, 1.8);
     if (p.hp < 48) bot.low = true; else if (p.hp > 88) bot.low = false; if (bot.low) { const q = COVER.map(a => [Math.hypot(a[0] - p.pos.x, a[1] - p.pos.z), a]).sort((a, b) => a[0] - b[0])[0]; return q[0] < .6 ? { stay: 1 } : { to: q[1], run: 1 }; }
     if (!R.total) { const it = G.items.list.filter(i => i.type === 'rocket').sort((a, b) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(b.x - p.pos.x, b.z - p.pos.z))[0]; return it ? { to: [it.x, it.z], run: 1 } : { to: COVER[0], run: 1 }; } swap(true);
     dt0 -= dt; if (dt0 <= 0) { dt0 = 1.2; dodge = rnd() < .5 ? -1 : 1; } if (!see) return { to: [B.pos.x + (p.pos.x > B.pos.x ? 9 : -9), Math.min(-5, B.pos.z + 7)], run: 1 };
     const T = d / 58, vx = Math.sin(B.yaw) * B.v, vz = Math.cos(B.yaw) * B.v; aim.x += vx * T; aim.z += vz * T; aim.y -= .25; const yaw = Math.atan2(-(aim.x - p.cam.x), -(aim.z - p.cam.z)), pit = Math.atan2(aim.y - p.cam.y, d), ey = wrap(yaw - p.yaw) / D, ep = (pit - p.pitch) / D, m = turn * dt, k = 1 - p.ads * (1 - G.settings.adsSens); I.dx = -Math.max(-m, Math.min(m, ey * Math.min(1, dt * 12))) / k; I.dy = -Math.max(-m, Math.min(m, ep * Math.min(1, dt * 12))) / k;
-    if (R.on && R.loaded && !c.busy && Math.hypot(ey, ep) < 1.4 && d > 7) I.hit.add('fire'); const side = B.charge > .3 ? 1 : .35; return { mx: Math.cos(p.yaw) * dodge * side, mz: -Math.sin(p.yaw) * dodge * side, run: B.charge > .3 };
+    if (R.on && R.loaded && !c.busy && Math.hypot(ey, ep) < 1.4 && d > 7) { I.hit.add('fire'); look = watch; } const side = B.charge > .3 ? 1 : .35; return { mx: Math.cos(p.yaw) * dodge * side, mz: -Math.sin(p.yaw) * dodge * side, run: B.charge > .3 };
   };
   const bot = dt => {
     const I = G.input, p = G.player, W = G.world, c = G.combat; I.stick.x = I.stick.y = 0; for (const k of ['fire', 'ads', 'sprint', 'use']) I.down.delete(k); let foe = null, bd = 1e9;

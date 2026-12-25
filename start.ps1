@@ -3,6 +3,11 @@ param([switch]$Restart, [switch]$Build, [string[]]$Keep = @(), [int]$Port = 6102
 # 冷光 COLDLIGHT 正式版：.\start.ps1 啟動；-Build 先重新建置；-Restart 重新啟動服務；-Keep m1 沿用線上那份關卡檔（那一關正在重烤、檔案還沒湊齊時用）；-Port 換連接埠
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+# 這台電腦自己的設定（不進版控）：.runtime\local.env 一行一個「名稱=值」，環境變數已經有值的不動；.runtime\before-start.ps1 有的話先執行，丟出錯誤就不啟動
+$mine = Join-Path $PSScriptRoot '.runtime\local.env'
+if (Test-Path -LiteralPath $mine) { foreach ($line in Get-Content -LiteralPath $mine -Encoding UTF8) { if ($line -match '^(COLD_\w+)=(.*)$' -and -not [Environment]::GetEnvironmentVariable($Matches[1])) { Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2].Trim() } } }
+$first = Join-Path $PSScriptRoot '.runtime\before-start.ps1'
+if (Test-Path -LiteralPath $first) { & $first $Port }
 $log = Join-Path $(if ($env:COLD_LOGS) { $env:COLD_LOGS } else { Join-Path $PSScriptRoot '.runtime\logs' }) 'aigame.log'
 if ($Build) {
     # 先建到別處再換過去，正在玩的人不會讀到半套檔案。放 node_modules 底下是因為開發伺服器會監看專案其他資料夾，被監看的資料夾不能改名
@@ -33,8 +38,8 @@ if ($on.Count -eq 1) {
     Stop-Process -Id $id -ErrorAction Stop
     Wait-Process -Id $id -Timeout 5 -ErrorAction SilentlyContinue
 }
-# 由 WMI 建立隱藏的 Node 程序，服務不會隨終端機關閉；WMI 不會帶目前視窗的環境變數（COLD_LOGS、COLD_ROOMS），要自己傳
-$si = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0; EnvironmentVariables = [string[]]@(Get-ChildItem Env: | ForEach-Object { "$($_.Name)=$($_.Value)" }) }
+# 由 WMI 建立隱藏的 Node 程序，服務不會隨終端機關閉；WMI 不會帶目前視窗的環境變數（COLD_LOGS、COLD_ROOMS），要自己傳；權杖、密碼這類的不帶進服務
+$si = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0; EnvironmentVariables = [string[]]@(Get-ChildItem Env: | Where-Object { $_.Name -notmatch 'TOKEN|SECRET|PASSW|API_?KEY|CREDENTIAL|^CLAUDE|^ANTHROPIC' } | ForEach-Object { "$($_.Name)=$($_.Value)" }) }
 $new = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd; CurrentDirectory = $PSScriptRoot; ProcessStartupInformation = $si }
 if ($new.ReturnValue -ne 0) { throw "啟動失敗，錯誤碼 $($new.ReturnValue)。" }
 for ($i = 0; $i -lt 40; $i++) {

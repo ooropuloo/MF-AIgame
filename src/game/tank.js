@@ -25,11 +25,14 @@ function eyeMaterial(e) {
     fragmentShader: HEAD + 'in vec3 vW, vN; out vec4 o; uniform vec3 uC, uCam; uniform float uK, uInvEv, uFogK; void main() { vec3 V = uCam - vW; float d = length(V), f = sat(dot(normalize(vN), V / d)), a = smoothstep(.55, 1., f), b = smoothstep(.10, .55, f); o = vec4((uC * (.10 + .9 * b) + vec3(.55, .7, .6) * a * a) * (uK * uInvEv * 3.2 * exp(-fogD(d) * uFogK * .55)), 1.); }' });
 }
 
+// 迷彩：a 鏽褐、b 深綠，都是乘在原漆色上的倍率；scale 是斑塊密度（每公尺重複幾次）、fine 是掉漆與黑點、streak 是直向水痕
+const CAMO = { base: [.92, .88, .79], a: [.82, .67, .56], b: [.44, .47, .42], scale: .23, fine: .55, streak: .75, rust: .8 }, CAMO_HULL = { ...CAMO, base: [.61, .575, .50], a: [.54, .435, .36], b: [.31, .33, .29] };   // 車身朝天的斜面吃到的天光多，另外壓暗
+
 export class TankModel {
   constructor(e, kit) {
-    const M = this.meta = kit.meta, P = M.piv, G = kit.geo, S = kit.src; this.e = e; this.mat = dynMaterial(e, S); this.matI = dynMaterial(e, S); this.matI.uniforms.uTint = this.mat.uniforms.uTint; this.mat.uniforms.uAmb.value = this.matI.uniforms.uAmb.value = 1.45; this.eyeMat = eyeMaterial(e);
+    const M = this.meta = kit.meta, P = M.piv, G = kit.geo, S = kit.src; this.e = e; this.mat = dynMaterial(e, { ...S, camo: CAMO }); this.matH = dynMaterial(e, { ...S, camo: CAMO_HULL }); this.matI = dynMaterial(e, S); this.matH.uniforms.uTint = this.matI.uniforms.uTint = this.mat.uniforms.uTint; this.matH.uniforms.uAdj = this.mat.uniforms.uAdj; this.mat.uniforms.uAmb.value = this.matH.uniforms.uAmb.value = this.matI.uniforms.uAmb.value = 1.45; this.eyeMat = eyeMaterial(e);
     this.root = new THREE.Group(); this.turret = new THREE.Group(); this.gun = new THREE.Group(); this.turret.position.set(...P.turret); this.gun.position.set(...P.gun.map((v, i) => v - P.turret[i])); this.turret.add(this.gun); this.root.add(this.turret);
-    const mesh = (n, to) => { const o = new THREE.Mesh(G[n], this.mat); o.name = 'tank_' + n; o.userData.bvh = G[n].boundsTree ??= new MeshBVH(G[n], { maxLeafTris: 8 }); to.add(o); return o; }; this.solid = [mesh('hull', this.root), mesh('turret', this.turret), mesh('pod', this.turret), mesh('gun', this.gun)];
+    const mesh = (n, to) => { const o = new THREE.Mesh(G[n], n === 'hull' ? this.matH : this.mat); o.name = 'tank_' + n; o.userData.bvh = G[n].boundsTree ??= new MeshBVH(G[n], { maxLeafTris: 8 }); to.add(o); return o; }; this.solid = [mesh('hull', this.root), mesh('turret', this.turret), mesh('pod', this.turret), mesh('gun', this.gun)];
     this.eye = new THREE.Mesh(new THREE.SphereGeometry(M.eye[3] * .86, 22, 14), this.eyeMat); this.eye.position.set(M.eye[0], M.eye[1], M.eye[2] - M.eye[3] * .42); this.turret.add(this.eye);
     const inst = (n, c) => { const o = new THREE.InstancedMesh(G[n], this.matI, c); o.name = 'tank_' + n; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(o); return o; }; this.wheel = inst('wheel', M.wheels.length * 2); this.idler = inst('idler', 2); this.sprocket = inst('sprocket', 2);
     // 履帶路徑：原模型 39 節的中心點，順序是前→上→後→下；車往前開時相位往回走
@@ -61,7 +64,7 @@ export class TankModel {
     const e = this.eyeAt(this.ev ??= V()).sub(o), te = e.dot(d), m2 = e.lengthSq() - te * te; if (te > 0 && m2 < .073 && te - .25 < best) hit = { dist: Math.min(best, te - .1), normal: d.clone().negate(), part: 'eye' };
     if (hit) { hit.point = o.clone().addScaledVector(d, hit.dist); if (hit.normal.dot(d) > 0) hit.normal.negate(); } return hit;
   }
-  dispose() { this.root.removeFromParent(); for (const o of [this.wheel, this.idler, this.sprocket, this.link]) o.dispose(); this.eye.geometry.dispose(); this.mat.dispose(); this.matI.dispose(); this.eyeMat.dispose(); }
+  dispose() { this.root.removeFromParent(); for (const o of [this.wheel, this.idler, this.sprocket, this.link]) o.dispose(); this.eye.geometry.dispose(); this.mat.dispose(); this.matH.dispose(); this.matI.dispose(); this.eyeMat.dispose(); }
 }
 
 /** 場景裡那輛燒毀的同型車：姿態由關卡產生器算好，砲塔歪著、砲管垂下，漆面燒成鏽褐色。 */
@@ -98,7 +101,7 @@ export class Tank {
   /** 開打：血條出現，開始繞行 */
   engage() { this.fight = true; this.state = 'drive'; this.t = 0; this.next = 2.6; this.g.hud.boss(NAME, this.hp); }
   /** 重來時直接擺成已經燒毀的樣子 */
-  kill() { const g = this.g; Object.assign(this, { dead: true, state: 'dead', t: 99, want: 0, v: 0, charge: 0, look: null, booms: [], hop: .12, tilt: .11, tyaw: .5, glow: 0 }); this.m.eye.visible = false; this.m.mat.uniforms.uTint.value.setScalar(.2); this.em.push(g.fx.emit('fire', this.pos, { r: .6, k: .9, at: [0, 1.75, .3] }), g.fx.emit('smoke', this.pos, { r: 1.1, k: 1, at: [0, 2.4, -.4] })); this.quiet(); }
+  kill() { const g = this.g; Object.assign(this, { dead: true, state: 'dead', t: 99, want: 0, v: 0, charge: 0, look: null, booms: [], hop: .12, tilt: .15, tyaw: .5, glow: 0 }); this.m.eye.visible = false; this.m.mat.uniforms.uTint.value.setScalar(.2); this.ablaze(); this.quiet(); }
   /** 腳本用：開到第 s 公尺停下 */
   driveTo(s, v = 3) { this.stop = s; this.want = v; this.rev = s < this.s ? -1 : 1; }
   get still() { return this.v < .05 && this.stop === undefined; }
@@ -144,15 +147,25 @@ export class Tank {
   }
   /** 砲彈落點 */
   burst(q) { const g = this.g; if (q.n && q.n.y > .5) q.p.y += .1; g.combat.explode(q.p, { r: 5.2, dmg: 240, mine: false, hurt: (q.hurt ?? 1) * .8 * g.dir.diff.dmg }); g.level.trees?.blast(q.p, 2.3, () => {}); q.cb?.(q.p); }
-  /** 最後一聲殉爆：衝天火球與黑煙柱 */
+  /** 最後一聲殉爆：砲塔環噴出火柱，火球往上翻，捲成黑煙，燒著的碎片灑一地。都標 keep，落塵再多也擠不掉。 */
   fireball() {
-    const fx = this.g.fx, P = V(0, 1.8, 0).applyMatrix4(this.m.root.matrixWorld), L = P.distanceTo(this.g.player.cam), f = this.g.e.S.uInvEv.value * Math.min(3.5, Math.exp(L * L / (L + 10) * this.g.e.S.uFogK.value * .8)); fx.light(P, [1, .55, .22], 150 * f, 34, .22); fx.light(P, [1, .42, .14], 46 * f, 24, 1.6, true); fx.add({ x: P.x, y: P.y, z: P.z, life: .16, s0: 5, s1: 9, c: [30 * f, 18 * f, 8 * f], add: 1, f: GLOW, soft: .8 });
-    for (let i = 0; i < 26; i++) { const a = rnd(6.3), v = rnd(.5, 5); fx.add({ x: P.x + rnd(-.8, .8), y: P.y + rnd(-.6, .4), z: P.z + rnd(-.8, .8), vx: Math.cos(a) * v, vy: rnd(1.5, 9), vz: Math.sin(a) * v, drag: 2.6, life: rnd(.35, .95), s0: .7, s1: rnd(1.6, 3.1), ease: true, c: [36 * f, 19 * f, 8 * f], add: .8, a: .9, f: FIRE, w: rnd(-2, 2), soft: .5, t: -rnd(0, .08) }); }
-    for (let i = 0; i < 26; i++) { const a = rnd(6.3), v = rnd(.2, 1.6); fx.add({ x: P.x + rnd(-1, 1), y: P.y + rnd(0, 1.6), z: P.z + rnd(-1, 1), vx: Math.cos(a) * v, vy: rnd(1.4, 5), vz: Math.sin(a) * v, drag: .9, g: -.12, life: rnd(3, 7), s0: .8, s1: rnd(2.2, 4), ease: true, c: [.07, .066, .062], a: rnd(.5, .85), f: PUFF + (Math.random() * 6 | 0), lit: 1, w: rnd(-.4, .4), soft: .6, t: -rnd(0, .5) }); }
+    const fx = this.g.fx, n = k => Math.round(k * (fx.max > 400 ? 1 : .62)), P = V(0, 1.7, 0).applyMatrix4(this.m.root.matrixWorld), L = P.distanceTo(this.g.player.cam), f = this.g.e.S.uInvEv.value * Math.min(3.5, Math.exp(L * L / (L + 10) * this.g.e.S.uFogK.value * .8)), C = (r, g, b) => [r * f, g * f, b * f], keep = true, ease = true;
+    fx.light(P, [1, .55, .22], 150 * f, 34, .22); fx.light(P, [1, .42, .14], 46 * f, 26, 2.2, true); for (const [life, s0, s1, r, g, b] of [[.12, 2.2, 3.6, 34, 25, 14], [.34, 7, 11, 5.5, 3, 1.2]]) fx.add({ x: P.x, y: P.y, z: P.z, life, s0, s1, c: C(r, g, b), add: 1, f: GLOW, soft: .8, keep });
+    for (let i = n(34); i--;) { const a = rnd(6.3), v = rnd(1, 7); fx.add({ x: P.x + Math.cos(a) * rnd(1), y: P.y + rnd(-.4, .8), z: P.z + Math.sin(a) * rnd(1), vx: Math.cos(a) * v, vy: rnd(1, 7.5), vz: Math.sin(a) * v, drag: 2.3, g: -1.4, life: i % 4 ? rnd(.8, 1.7) : rnd(.25, .5), s0: rnd(.7, 1.1), s1: rnd(1.9, 3.2), ease, cool: .95, c: i % 4 ? C(7.6, 5.7, 3.4) : C(17, 14, 9.5), add: .72, a: .85, f: FIRE, w: rnd(-1.6, 1.6), soft: .5, t: -rnd(0, .1), keep }); }
+    for (let N = n(24), i = 0; i < N; i++) { const d = i / N; fx.add({ x: P.x + rnd(-.35, .35), y: P.y + .4, z: P.z + rnd(-.35, .35), vx: rnd(-.8, .8), vy: rnd(9, 15) * (1 - d * .5), vz: rnd(-.8, .8), drag: 1.5, life: rnd(.42, .8), s0: .5, s1: rnd(1.2, 2.1) * (1 - d * .35), ease, cool: .8, c: C(12, 9, 5.4), add: .8, a: .85, f: FIRE, w: rnd(-3, 3), str: .05, soft: .4, t: -d * .75, keep }); }
+    for (let N = n(38), i = 0; i < N; i++) { const d = i / N, a = rnd(6.3), v = rnd(.3, 1.9); fx.add({ x: P.x + rnd(-1, 1), y: P.y + rnd(.2, 1.8), z: P.z + rnd(-1, 1), vx: Math.cos(a) * v + fx.wind.x * 6, vy: rnd(2.4, 7) * (1 - d * .4), vz: Math.sin(a) * v + fx.wind.z * 6, drag: .75, g: -.18, life: rnd(4.5, 8.5), s0: rnd(.8, 1.3), s1: rnd(2.6, 4.4), ease, c: [.034, .031, .029], a: rnd(.85, 1), f: PUFF + (Math.random() * 6 | 0), lit: 1, w: rnd(-.35, .35), soft: .7, fin: .05, hold: .3, t: -.08 - d * 1.5, keep }); }
+    for (let i = n(34); i--;) { const a = rnd(6.3), v = rnd(3, 13); fx.add({ x: P.x, y: P.y + .5, z: P.z, vx: Math.cos(a) * v, vy: rnd(5, 15), vz: Math.sin(a) * v, g: 9.8, drag: .25, life: rnd(1.2, 3), hold: .6, s0: rnd(.018, .045), s1: .01, c: C(44, 17, 4), add: 1, f: GLOW, str: .028, soft: .05, floor: true, keep }); }
   }
-  /** 燒起來以後：霧裡一團會晃的暖光 */
+  /** 燒起來以後：霧裡一團會晃的暖光；頭十秒車裡的砲彈還會零星殉爆，從砲塔環噴出一口火 */
   burning(dt) {
-    const g = this.g, f = g.e.S.uInvEv.value, P = V(0, 2.1, -.3).applyMatrix4(this.m.root.matrixWorld), L = P.distanceTo(g.player.cam), t = this.t, k = (.72 + .16 * Math.sin(t * 9.1) + .12 * Math.sin(t * 23.7)) * Math.min(3.2, Math.exp(L * L / (L + 10) * g.e.S.uFogK.value * .72)); for (const [s, c] of [[2.1, .85], [5.2, .30]]) g.fx.add({ x: P.x, y: P.y, z: P.z, life: .02, s0: s, s1: s, c: [5.2 * f * k * c, 2.3 * f * k * c, .75 * f * k * c], add: 1, f: GLOW, soft: 1.2, hold: .99 });
+    const g = this.g, fx = g.fx, f = g.e.S.uInvEv.value, P = V(0, 2.1, -.3).applyMatrix4(this.m.root.matrixWorld), L = P.distanceTo(g.player.cam), t = this.t, k = (.72 + .16 * Math.sin(t * 9.1) + .12 * Math.sin(t * 23.7)) * Math.min(3.2, Math.exp(L * L / (L + 10) * g.e.S.uFogK.value * .72)); for (const [s, c] of [[1.7, .5], [5.2, .24]]) fx.add({ x: P.x, y: P.y, z: P.z, life: .02, s0: s, s1: s, c: [5.2 * f * k * c, 2.3 * f * k * c, .75 * f * k * c], add: 1, f: GLOW, soft: 1.2, hold: .99 });
+    if (t > 11 || (this.pop -= dt) > 0) return; this.pop = rnd(.7, 1.9); const w = Math.min(3, k * 1.5) * f, a = rnd(6.3); fx.light(P, [1, .5, .18], 26 * f, 15, .16); g.audio.play('tank_hit_weak', { pos: P, gain: .35, rate: rnd(.6, .85) });
+    for (let i = 0; i < 7; i++) fx.add({ x: P.x + Math.cos(a) * .7, y: P.y - .35, z: P.z + Math.sin(a) * .7, vx: Math.cos(a) * rnd(1, 3), vy: rnd(3, 7), vz: Math.sin(a) * rnd(1, 3), drag: 2, life: rnd(.25, .55), s0: .2, s1: rnd(.5, 1), ease: true, c: [22 * w, 10 * w, 3 * w], add: .85, a: .85, f: FIRE, w: rnd(-3, 3), soft: .3 });
+    for (let i = 0; i < 9; i++) fx.add({ x: P.x, y: P.y, z: P.z, vx: Math.cos(a) * 3 + rnd(-3, 3), vy: rnd(4, 9), vz: Math.sin(a) * 3 + rnd(-3, 3), g: 9.8, drag: .3, life: rnd(.6, 1.5), hold: .6, s0: .02, s1: .006, c: [44 * w, 18 * w, 4.5 * w], add: 1, f: GLOW, str: .022, soft: .03, floor: true });
+  }
+  /** 殘骸上的火：砲塔艙口、引擎室、砲塔環兩側；一根黑煙柱往上 */
+  ablaze() {
+    const fx = this.g.fx, E = (kind, at, o) => fx.emit(kind, this.pos, { at, far: 90, ...o }); this.em.push(E('fire', [0, 1.6, -2.0], { r: .95, k: 1, tall: .2, n: 1.4 }), E('fire', [.1, 2.65, -.3], { r: .55, k: 1, tall: .24, n: 1.3 }), E('fire', [-1.05, 1.7, .4], { r: .42, k: 1, tall: .18, n: .9, dark: true }), E('fire', [1.05, 1.7, .1], { r: .36, k: .95, tall: .16, n: .8, dark: true }), E('smoke', [0, 3.1, -.6], { r: 1.25, k: 1, a: .85, n: 2 }));
   }
   /** 腳本用：朝世界座標點 p 開一砲（瞄準進度照走，看得到綠眼變亮） */
   shell(p, sec = 1.5, hurt = 1) { this.hurt = hurt; this.look = V(...p); this.mark = V(...p); this.script = sec; this.state = 'show'; this.t = 0; this.charge = 0; this.g.audio.play('eye_on', { pos: this.pos }); return this; }
@@ -222,7 +235,7 @@ const STATE = {
   show(T, dt) { T.want = 0; T.charge = Math.min(1, T.charge + (T.err < 4 * D ? dt / T.script : 0)); if (T.charge >= 1) { T.fire(); T.charge = 0; T.state = 'idle'; T.look = null; } },
   /** 殉爆：接連幾聲，最後一聲把砲塔掀起來 */
   dead(T, dt) {
-    const g = T.g, m = T.m; if (T.booms.length && T.t > T.booms[0]) { T.booms.shift(); const last = !T.booms.length, p = V(rnd(-.6, .6), last ? 1.9 : 1.5, rnd(-1.8, .8)).applyMatrix4(m.root.matrixWorld); g.fx.explosion(p); g.audio.play(last ? 'tank_explode' : 'tank_hit_weak', { pos: p }); g.player.shake(clamp(1.1 - (T.d ?? 20) / 40, 0, 1) * (last ? 1 : .5)); if (last) { T.fireball(); T.hopV = 4.2; T.tw = 1.4; g.audio.tinnitus?.(.35); g.dir.blast(T.pos, 7); T.em.push(g.fx.emit('fire', T.pos, { r: .75, k: 1, at: [0, 1.75, .3] }), g.fx.emit('fire', T.pos, { r: .45, k: .9, at: [.2, 1.45, -2] }), g.fx.emit('smoke', T.pos, { r: 1.1, k: 1, at: [0, 2.4, -.4] })); for (let i = 0; i < 9; i++) g.fx.crash(V(rnd(-2, 2), .2, rnd(-3, 3)).applyMatrix4(m.root.matrixWorld), .9, [.16, .14, .12]); } }
-    if (!T.booms.length) T.burning(dt); if (T.hopV || T.hop > .12) { T.hopV -= 9.8 * dt; T.hop += T.hopV * dt; T.tyaw += (T.tw || 0) * dt; if (T.hop < .12 && T.hopV < 0) { T.hop = .12; T.hopV = 0; T.tw = 0; } T.tilt = damp(T.tilt, .11, 3, dt); } const u = m.mat.uniforms.uTint.value, k = damp(u.x, T.booms.length ? .8 : .20, 1.6, dt); u.set(k, k, k);
+    const g = T.g, m = T.m; if (T.booms.length && T.t > T.booms[0]) { T.booms.shift(); const last = !T.booms.length, p = V(rnd(-.6, .6), last ? 1.9 : 1.5, rnd(-1.8, .8)).applyMatrix4(m.root.matrixWorld); g.fx.explosion(p); g.audio.play(last ? 'tank_explode' : 'tank_hit_weak', { pos: p }); g.player.shake(clamp(1.1 - (T.d ?? 20) / 40, 0, 1) * (last ? 1 : .5)); if (last) { for (let i = 0; i < 6; i++) g.fx.crash(V(rnd(-2, 2), .2, rnd(-3, 3)).applyMatrix4(m.root.matrixWorld), .9, [.16, .14, .12], .2); T.fireball(); T.hopV = 6.4; T.tw = 1.7; T.pop = 2.2; g.audio.tinnitus?.(.35); g.dir.blast(T.pos, 7); T.ablaze(); } }
+    if (!T.booms.length) T.burning(dt); if (T.hopV || T.hop > .12 || T.tilt > .16) { T.hopV -= 9.8 * dt; T.hop += T.hopV * dt; T.tyaw += (T.tw || 0) * dt; if (T.hop < .12 && T.hopV < 0) { T.hop = .12; T.hopV = 0; T.tw = 0; const q = V(0, 1.7, 0).applyMatrix4(m.root.matrixWorld); g.fx.crash(q, .8, [.16, .14, .12], .5); g.audio.play('tank_hit', { pos: q }); g.player.shake(clamp(.7 - (T.d ?? 20) / 50, 0, 1)); } T.tilt = damp(T.tilt, T.hop > .5 ? .34 : .15, T.hop > .5 ? 2.2 : 9, dt); } const u = m.mat.uniforms.uTint.value, k = damp(u.x, T.booms.length ? .8 : .20, 1.6, dt); u.set(k, k, k);
   },
 };

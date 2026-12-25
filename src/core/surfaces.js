@@ -1,5 +1,5 @@
 // 靜態場景的材質。每段只負責算出 Surf，光照在 glsl.js 的 shade()。
-import { HEAD, LIGHT, LM, TBN } from './glsl.js';
+import { HEAD, LIGHT, LM, LM_PV, TBN } from './glsl.js';
 
 const BASE = /* glsl */`${HEAD}${LIGHT}${LM}${TBN}
 in vec3 vW; in vec3 vN; in vec2 vUv; in vec2 vLm; in vec4 vC; out vec4 o;
@@ -135,7 +135,7 @@ Object.assign(FRAG, {
     c = mix(mud, c, smoothstep(.50, .97, edge));   // 岸邊先是濕泥，再過渡到水
     if (edge < .5 * (1. + .5 * (hash12(gl_FragCoord.xy) - .5))) discard; o = vec4(c, 1.); }`,
 });
-export const surfaceFrag = k => BASE + FRAG[k];
+export const surfaceFrag = (k, pv) => (pv ? BASE.replace(LM, LM_PV) : BASE) + FRAG[k];
 
 /** 戶外的天空：顏色就是霧色（同一個函式），加上畫在遠處的樹林；永遠在最遠處，跟著鏡頭走。 */
 export const DOME_VS = 'precision highp float; in vec3 position; uniform mat4 viewMatrix, projectionMatrix; out vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = vec4(p.xy, p.w * .999995, p.w); }';

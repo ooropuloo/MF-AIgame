@@ -1,5 +1,6 @@
-// 多人地圖的點位與平衡檢查：node tools/test/mpmap.mjs m1 [--as=m0] [--spots]
+// 多人地圖的點位與平衡檢查：node tools/test/mpmap.mjs m1 [--as=m0] [--spots] [--clip]
 // 視線用實際看得到的三角形算（玻璃、紙張不算），走路用遊戲的導航格，站不站得直用碰撞盒對膠囊。
+// --clip 多跑約一分鐘：每個站得到的位置，看眼睛會不會插進沒有碰撞盒的東西裡。手工拼的家具最容易漏，角落截圖不一定拍得到。
 import fs from 'node:fs'; import zlib from 'node:zlib'; import * as THREE from 'three'; import { MeshBVH } from 'three-mesh-bvh'; import { Nav } from '../../src/game/nav.js';
 const id = process.argv[2] || 'm1', as = process.argv.find(a => a.startsWith('--as='))?.slice(5) || id, dir = new URL(`../../public/assets/levels/${as}/`, import.meta.url);
 const M = JSON.parse(fs.readFileSync(new URL('level.json', dir), 'utf8')), L = (await import(`../../src/game/levels/${id}.js`)).default, N = new Nav(M); let bad = 0;
@@ -34,4 +35,13 @@ console.log('四、視線'); { let best = [0]; for (let i = 0; i < F.length; i++
 { const D = M.doors.filter(d => d.kind !== 'window' && !pit(d.a) && !pit(d.b)), main = D.filter(d => d.a === 'O' || d.b === 'O'), out = d => { const o = d.a === 'O' ? 1 : -1; return d.ax === 'x' ? [d.c[0], d.c[2] + o] : [d.c[0] + o, d.c[2]]; }; const cnt = {}; let worst = [0]; for (const p of F) { const a = eye(p), n = main.filter(d => { const [x, z] = out(d); return sees(a, [x, Y(x, z) + 1.3, z]); }).length; cnt[n] = (cnt[n] || 0) + 1; if (n > worst[0]) worst = [n, p]; } console.log(`    手術教室四面的門，同時看得到幾個：${Object.entries(cnt).map(([k, v]) => `${k} 個 ${pct(v / F.length)}`).join('、')}`); say(worst[0] <= 2, `最多同時看到 ${worst[0]} 條主要通道${worst[1] ? `，在 (${worst[1]})` : ''}`); }
 console.log('五、每個房間的出口'); { const n = {}; for (const d of M.doors) { if (d.kind === 'window') continue; for (const [a, b] of [[d.a, d.b], [d.b, d.a]]) if (!pit(b)) (n[a] ||= new Set()).add(b); } for (const k of Object.keys(M.rooms)) if (!pit(k)) say((n[k]?.size || 0) >= 2, k, '通往', [...(n[k] || [])].join('、')); }
 { let m = 0, w; for (const p of F) { const q = N.path(p[0], p[1], ...L.core); if (q && q.length_ > m) { m = q.length_; w = p; } } say(m / 5.5 <= 6, `離守點中心最遠的地方 (${w}) 走 ${f1(m)} m，跑步 ${f1(m / 5.5)} 秒（上限 6）`); }
+if (process.argv.includes('--clip')) {
+  // 近裁面 .05 公尺，畫面角落約 .08，留一點餘裕
+  const hits = [], p = new THREE.Vector3(), o = {}; let n = 0; const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]];
+  for (let x = -40; x <= 40; x += .1) for (let z = -40; z <= 40; z += .1) {
+    if (![[0, 0], [.25, 0], [-.25, 0], [0, .25], [0, -.25]].some(([a, b]) => { const k = N.id(x + a, z + b); return N.free[k] && N.area[k] === N.main; }) || pit(room(x, z)) || stands([x, z])) continue; n++;
+    for (const h of [1.62, .98]) { p.set(...eye([x, z], h)); const c = bvh.closestPointToPoint(p, o, 0, .4), back = dirs.filter(([a, b]) => { ray.origin.copy(p); ray.direction.set(a, 0, b); const r = bvh.raycastFirst(ray, THREE.DoubleSide); return r && r.distance < 1.2 && r.face.normal.dot(ray.direction) > 0; }).length; if (c?.distance < .09 || back >= 6) { const q = o.point, e = hits.find(e => Math.hypot(e[0] - q.x, e[1] - q.z) < .8); if (e) e[2]++; else hits.push([q.x, q.z, 1, h]); } }
+  }
+  console.log(`六、穿模（${n} 個站位，站姿與蹲姿）`); for (const [x, z, k, h] of hits) say(false, room(x, z), `(${f1(x)}, ${f1(z)}) 高 ${h} 有東西會插進眼睛，${k} 個位置`); if (!hits.length) say(true, '眼睛不會插進任何東西');
+}
 console.log(bad ? `有 ${bad} 項不過` : '全部通過'); process.exit(bad ? 1 : 0);

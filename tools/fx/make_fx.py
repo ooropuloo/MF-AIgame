@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """粒子圖集 fx.webp（4x4 格，每格 256）與彈孔圖集 decal.webp（4x2 格）。
-fx：0-5 煙塵、6-9 槍口火光、10-11 液體噴濺、12 圓點、13 碎片、14 光暈、15 火球。RGB＝顏色（煙塵存明暗），A＝不透明度。
+fx：0-5 煙塵、6-9 槍口火光、10-11 液體噴濺、12 圓點、13 碎片（一格再分 2x2，四種形狀）、14 光暈、15 火球。RGB＝顏色（煙塵存明暗），A＝不透明度。
 decal：RGB＝乘在底色上的倍率 ÷2（128＝不變），A＝作用範圍。0-3 灰泥／磚彈孔、4 金屬、5 木頭、6 玻璃裂紋、7 焦痕。"""
 import numpy as np, cv2, os
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); rng = np.random.default_rng(8); N = 256
@@ -26,7 +26,18 @@ for i in range(2):
         t = rng.random() * 6.3; d = abs(rng.normal(0, .38)); s = rng.uniform(.012, .05) * (1.25 - d); cx, cy = np.cos(t) * d, np.sin(t) * d; u = (X - cx) * np.cos(t) + (Y - cy) * np.sin(t); v = -(X - cx) * np.sin(t) + (Y - cy) * np.cos(t); a = np.maximum(a, sm(1.15, .75, np.hypot(u / (1 + 2.4 * d), v) / max(s, .006)))
     a = np.maximum(a, sm(.30, .22, r + (noise(5, 4) - .5) * .45)); C.append((np.stack([np.full((N, N), .5, np.float32)] * 3, -1), a * sm(1, .93, r)))
 C.append((np.ones((N, N, 3), np.float32), sm(.9, .55, r)))
-h = r * (1 + .32 * np.sign(np.sin(3 * th + 1)) * .5 + .2 * np.sin(5 * th)); C.append((np.stack([.55 + .4 * sm(-.3, .4, Y + X * .4)] * 3, -1).astype(np.float32), sm(.66, .60, h)))
+def chip(seed, ax, n):
+    """一塊碎片：不規則的凸多邊形，中間偏一點拉出稜線，每個切面各有明暗，邊緣咬碎。回傳 128x128 的（明暗, 遮罩）。"""
+    q = np.random.default_rng(seed); K = 4; M = N // 2 * K; t = np.sort((np.arange(n) + q.uniform(-.34, .34, n)) / n * 2 * np.pi); d = q.uniform(.74, 1, n) * .80
+    P = np.stack([np.cos(t) * d, np.sin(t) * d * ax], -1); c = P.mean(0) + q.uniform(-.24, .24, 2) * [1, ax]; c2 = c + q.uniform(-.26, .26, 2) * [1, ax]; px = lambda v: ((np.asarray(v) * .5 + .5) * M).astype(np.int32); L = np.full((M, M), .6, np.float32); a = np.zeros((M, M), np.float32)
+    for k in range(n):
+        u, v = P[k], P[(k + 1) % n]; e = v - u; m = np.array([e[1], -e[0]]); m /= np.linalg.norm(m) + 1e-6; cc = c if k < n // 2 else c2; cv2.fillPoly(L, [px([u, v, cc])], float(np.clip(.62 + .34 * (m @ np.array([-.45, -.89])) + q.uniform(-.09, .09), .24, 1)))
+    cv2.fillPoly(L, [px([P[0], c, c2])], .70); cv2.fillPoly(L, [px([P[n // 2], c, c2])], .52); cv2.fillPoly(a, [px(P)], 1.)
+    g = cv2.resize(noise(9, 5, .62, seed + 50), (M, M), interpolation=cv2.INTER_CUBIC) - .5; h2 = cv2.resize(noise(9, 5, .62, seed + 90), (M, M), interpolation=cv2.INTER_CUBIC) - .5; yy, xx = np.mgrid[0:M, 0:M].astype(np.float32); f = lambda m: cv2.remap(m, xx + g * 62, yy + h2 * 62, cv2.INTER_LINEAR)
+    L, a = f(L), f(a); L = np.clip(L * (1 + g * .9), .12, 1); z = (N // 2, N // 2); return cv2.resize(L, z, interpolation=cv2.INTER_AREA), cv2.resize(a, z, interpolation=cv2.INTER_AREA)
+cl = np.zeros((N, N), np.float32); ca = np.zeros((N, N), np.float32)
+for i, (sd, ax, n) in enumerate(((3, .82, 7), (11, .42, 6), (24, .62, 6), (37, .94, 8))): j, k = divmod(i, 2); H = N // 2; cl[j * H:(j + 1) * H, k * H:(k + 1) * H], ca[j * H:(j + 1) * H, k * H:(k + 1) * H] = chip(sd, ax, n)
+C.append((np.stack([cl] * 3, -1), ca))
 C.append((np.ones((N, N, 3), np.float32), np.clip(1 - r, 0, 1) ** 2.4))
 n = warp(noise(4, 6, .6), .2); f = sm(.95, .1, r + (n - .5) * .7) * (.4 + 1.1 * n); C.append((np.stack([np.clip(f * 1.7, 0, 1), np.clip(f ** 1.7 * 1.15, 0, 1), np.clip(f ** 3.4 * .9, 0, 1)], -1), np.clip(f * 1.5, 0, 1)))
 A = np.zeros((N * 4, N * 4, 4), np.float32)

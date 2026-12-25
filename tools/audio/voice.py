@@ -8,7 +8,9 @@ import numpy as np
 from scipy.io import wavfile
 from scipy import signal
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); SRC = R + '/assets_src/voice'; OUT = R + '/public/assets/audio'
-HOST = os.environ.get('COLD_GPU_HOST'); VOICE = {'燈塔': ('female', 1.16), '錄音': ('male', 1.0)}   # 說話的人: (聲音, 語速)
+def setting(k):   # 環境變數優先，沒有就看 .runtime/local.env
+    f = R + '/.runtime/local.env'; m = re.search(rf'^{k}=(.+?)\s*$', open(f, encoding='utf-8').read(), re.M) if os.path.exists(f) else None; return os.environ.get(k) or (m[1] if m else None)
+HOST = setting('COLD_GPU_HOST'); VOICE = {'燈塔': ('female', 1.16), '錄音': ('male', 1.0)}   # 說話的人: (聲音, 語速)
 # 唸法跟字面不同的句子：字幕原文 → 送去合成的文字
 READ = {'這裡是太平間。先補彈，喘口氣。': '這裡是太平間。先補蛋，喘口氣。', '沒彈了？標記的木箱裡還有。': '沒蛋了？標記的木箱裡還有。'}   # 服務把這兩句的「彈」唸成ㄊㄢˊ
 

@@ -351,7 +351,7 @@ M4A1、AK-47、兩支瞄具與 BAMEN 骨架取自 [IRONLINE](https://github.com/
 | [Electric motor](https://sketchfab.com/3d-models/19d028eb4e504314bf909a381b6796eb) | takeboncog | 第三章 |
 | [Electrical box - FREE](https://sketchfab.com/3d-models/383a234d6d80421fbe67080048cbbc70) | Mathieu.Godard | 第一、二章 |
 | [Hospital Bed](https://sketchfab.com/3d-models/f8c13a19e84343e7b644c19f7b9488d3) | loxfear | 第一、三章、多人地圖 |
-| [Hospital Stretcher](https://sketchfab.com/3d-models/a74239ec0dfe454a906c339071855d87) | gunnarcorrea | 第一、二章、多人地圖 |
+| [Hospital Stretcher](https://sketchfab.com/3d-models/a74239ec0dfe454a906c339071855d87) | gunnarcorrea | 第一、二章 |
 | [Industrial Work Light](https://sketchfab.com/3d-models/ff0abe17dc64498191bb41c905d00ab0) | denis_cliofas | 第三章 |
 | [Laboratory / Hospital Troly](https://sketchfab.com/3d-models/7a520914b8cd429fb5972b01ee219814) | ferofluid | 第一、二、三章、多人地圖 |
 | [Locker](https://sketchfab.com/3d-models/ed00cf5ea92741eab1d9ce1371681618) | loichuet1 | 第一、三章、多人地圖 |

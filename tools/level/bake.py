@@ -13,31 +13,32 @@ c = S.cycles; c.device = 'GPU'; c.use_adaptive_sampling = False; c.use_denoising
 g = lambda v: Vector((v[0], -v[2], v[1])); TILT = math.radians(52)
 def mk(n): m = bpy.data.materials[n]; m.use_nodes = True; t = m.node_tree; t.nodes.clear(); return m, t
 FLAT = dict(woodpaint=(.42, .41, .37), metalpaint=(.33, .33, .3), metal=(.1, .1, .1), concrete=(.33, .32, .3), brickjag=(.33, .16, .1), floor_conc=(.17, .16, .14), floor_tile=(.13, .13, .125), ceil=(.4, .41, .4), tube=(.6, .6, .6), tube_on=(.8, .8, .8), exit=(.3, .02, .02)); FLAT.update({k: tuple(v) for k, v in cfg.get('albedo', {}).items()})
-imgs = {}
+imgs = {}; PVM = ('pv0', 'pv1', 'pv2', 'pv3')
 def image(n, s):
     if n not in imgs: imgs[n] = bpy.data.images.new(n, s, s, alpha=False, float_buffer=True); imgs[n].colorspace_settings.name = 'Non-Color'
     return imgs[n]
+def tilt(N, L, b, k):
+    # 只在第一次命中（烘焙點）換成傾斜法線，後續反彈仍用真實法線
+    ge = N.new('ShaderNodeNewGeometry'); s = N.new('ShaderNodeVectorMath'); s.operation = 'ABSOLUTE'; L.new(ge.outputs['Normal'], s.inputs[0]); sx = N.new('ShaderNodeSeparateXYZ'); L.new(s.outputs[0], sx.inputs[0]); gz = N.new('ShaderNodeMath'); gz.operation = 'GREATER_THAN'; gz.inputs[1].default_value = .9; L.new(sx.outputs[2], gz.inputs[0])
+    up = N.new('ShaderNodeMix'); up.data_type = 'VECTOR'; L.new(gz.outputs[0], up.inputs['Factor']); up.inputs[4].default_value = (0, 0, 1); up.inputs[5].default_value = (1, 0, 0)
+    def vm(op, *i):
+        n = N.new('ShaderNodeVectorMath'); n.operation = op
+        for q, v in enumerate(i):
+            if isinstance(v, (int, float)): n.inputs['Scale'].default_value = v
+            else: L.new(v, n.inputs[q])
+        return n.outputs[0]
+    nr = ge.outputs['Normal']; T = vm('NORMALIZE', vm('CROSS_PRODUCT', up.outputs[1], nr)); Bt = vm('CROSS_PRODUCT', nr, T); ph = (k - 1) * 2 * math.pi / 3
+    v = vm('ADD', vm('SCALE', nr, math.cos(TILT)), vm('ADD', vm('SCALE', T, math.sin(TILT) * math.cos(ph)), vm('SCALE', Bt, math.sin(TILT) * math.sin(ph)))); lp = N.new('ShaderNodeLightPath'); sw = N.new('ShaderNodeMix'); sw.data_type = 'VECTOR'; L.new(lp.outputs['Is Camera Ray'], sw.inputs['Factor']); L.new(nr, sw.inputs[4]); L.new(v, sw.inputs[5]); L.new(sw.outputs[1], b.inputs['Normal'])
 def setup(img, k):
     for m in bpy.data.materials:
-        if m.name == 'probe' or m.users == 0: continue
+        if m.name == 'probe' or m.name in PVM or m.users == 0: continue
         m, t = mk(m.name); N = t.nodes; L = t.links; o = N.new('ShaderNodeOutputMaterial'); b = N.new('ShaderNodeBsdfDiffuse'); L.new(b.outputs[0], o.inputs[0])
         if m.name in ('wall', 'walltile'):
             a = N.new('ShaderNodeVertexColor'); a.layer_name = 'Col'; ge = N.new('ShaderNodeNewGeometry'); sp = N.new('ShaderNodeSeparateXYZ'); L.new(ge.outputs['Position'], sp.inputs[0]); gt = N.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = 1.5; L.new(sp.outputs[2], gt.inputs[0])
             mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; L.new(gt.outputs[0], mx.inputs['Factor']); L.new(a.outputs['Color'], mx.inputs['A']); mx.inputs['B'].default_value = (*FLAT.get('wallup', (.40, .42, .41)), 1) if m.name == 'wall' else (*FLAT.get('tileup', (.4, .43, .42)), 1); L.new(mx.outputs['Result'], b.inputs['Color'])
             mx.inputs['A'].default_value = (.1, .13, .15, 1)
         else: b.inputs['Color'].default_value = (*(cfg['avg'].get(m.name[2:], (.3, .3, .3)) if m.name.startswith('p_') else FLAT.get(m.name, (.3, .3, .3))), 1)
-        if k:
-            # 只在第一次命中（烘焙點）換成傾斜法線，後續反彈仍用真實法線
-            ge = N.new('ShaderNodeNewGeometry'); s = N.new('ShaderNodeVectorMath'); s.operation = 'ABSOLUTE'; L.new(ge.outputs['Normal'], s.inputs[0]); sx = N.new('ShaderNodeSeparateXYZ'); L.new(s.outputs[0], sx.inputs[0]); gz = N.new('ShaderNodeMath'); gz.operation = 'GREATER_THAN'; gz.inputs[1].default_value = .9; L.new(sx.outputs[2], gz.inputs[0])
-            up = N.new('ShaderNodeMix'); up.data_type = 'VECTOR'; L.new(gz.outputs[0], up.inputs['Factor']); up.inputs[4].default_value = (0, 0, 1); up.inputs[5].default_value = (1, 0, 0)
-            def vm(op, *i):
-                n = N.new('ShaderNodeVectorMath'); n.operation = op
-                for q, v in enumerate(i):
-                    if isinstance(v, (int, float)): n.inputs['Scale'].default_value = v
-                    else: L.new(v, n.inputs[q])
-                return n.outputs[0]
-            nr = ge.outputs['Normal']; T = vm('NORMALIZE', vm('CROSS_PRODUCT', up.outputs[1], nr)); Bt = vm('CROSS_PRODUCT', nr, T); ph = (k - 1) * 2 * math.pi / 3
-            v = vm('ADD', vm('SCALE', nr, math.cos(TILT)), vm('ADD', vm('SCALE', T, math.sin(TILT) * math.cos(ph)), vm('SCALE', Bt, math.sin(TILT) * math.sin(ph)))); lp = N.new('ShaderNodeLightPath'); sw = N.new('ShaderNodeMix'); sw.data_type = 'VECTOR'; L.new(lp.outputs['Is Camera Ray'], sw.inputs['Factor']); L.new(nr, sw.inputs[4]); L.new(v, sw.inputs[5]); L.new(sw.outputs[1], b.inputs['Normal'])
+        if k: tilt(N, L, b, k)
         ti = N.new('ShaderNodeTexImage'); ti.image = img; N.active = ti
     m, t = mk('probe'); o = t.nodes.new('ShaderNodeOutputMaterial'); b = t.nodes.new('ShaderNodeBsdfDiffuse'); b.inputs['Color'].default_value = (.5, .5, .5, 1); t.links.new(b.outputs[0], o.inputs[0]); ti = t.nodes.new('ShaderNodeTexImage'); ti.image = img; t.nodes.active = ti
 def lights(kind):
@@ -77,8 +78,24 @@ def save(img, sz, ps, den):
     if den: a = oidn(a)
     np.save(f'{out}/{ps}.npy', a.astype(np.float16) if ps[-1] == '0' or not den else (a @ np.array([.2126, .7152, .0722], np.float32)).astype(np.float16))
 B, Pb = S.objects['BAKE'], S.objects['PROBES']; bk = S.render.bake
+def pvquads():
+    """道具的取樣點（pv.py points）：每點四片 6 公釐小方塊、各佔一個像素，四種材質就是四個法線方向；不擋光也不反光。"""
+    z = np.load(os.path.join(os.path.dirname(bpy.data.filepath), 'pv.npz')); P, N = (np.stack([z[k][:, 0], -z[k][:, 2], z[k][:, 1]], 1).astype(np.float32) for k in 'PN'); n = len(P); W = math.ceil(math.sqrt(n * 4)); e = .003
+    U = np.cross(np.where(np.abs(N[:, 2:3]) > .9, [1., 0, 0], [0., 0, 1]), N); U /= np.linalg.norm(U, axis=1, keepdims=True); V = np.cross(N, U); q = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)], np.float32); co = P[:, None] + U[:, None] * q[None, :, :1] * e + V[:, None] * q[None, :, 1:] * e; co = np.repeat(co[:, None], 4, 1).reshape(-1, 3).astype(np.float32)
+    i = np.arange(n * 4); uv = np.stack([((i % W)[:, None] + .5 + q[None, :, 0] * .5) / W, ((i // W)[:, None] + .5 + q[None, :, 1] * .5) / W], -1).astype(np.float32); me = bpy.data.meshes.new('PV'); me.vertices.add(len(co)); me.vertices.foreach_set('co', co.ravel()); me.loops.add(len(co)); me.loops.foreach_set('vertex_index', np.arange(len(co), dtype=np.int32)); me.polygons.add(n * 4); me.polygons.foreach_set('loop_start', np.arange(0, n * 16, 4, np.int32)); me.polygons.foreach_set('material_index', np.tile(np.arange(4, dtype=np.int32), n))
+    me.uv_layers.new(name='UV1').data.foreach_set('uv', uv.ravel()); me.update(calc_edges=True)
+    for m in PVM: me.materials.append(bpy.data.materials.new(m))
+    o = bpy.data.objects.new('PV', me); S.collection.objects.link(o); o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False; print('PV', n, 'img', W, flush=True); return o, W
+Pv, pvW = pvquads() if 'pv' in passes else (None, 0)
+def pvmats(img):
+    for k, n in enumerate(PVM):
+        m, t = mk(n); o = t.nodes.new('ShaderNodeOutputMaterial'); b = t.nodes.new('ShaderNodeBsdfDiffuse'); b.inputs['Color'].default_value = (.5, .5, .5, 1); t.links.new(b.outputs[0], o.inputs[0]); k and tilt(t.nodes, t.links, b, k); ti = t.nodes.new('ShaderNodeTexImage'); ti.image = img; t.nodes.active = ti
 for ps in passes.split(','):
     t0 = time.time()
+    if Pv: Pv.hide_render = not ps.startswith('pv')
+    if ps.startswith('pv'):
+        img = image(f'i{pvW}', pvW); setup(img, 0); pvmats(img); lights(ps[2:]); c.samples = spp * 6; Pb.hide_render = True; bpy.ops.object.select_all(action='DESELECT'); Pv.select_set(True); bpy.context.view_layer.objects.active = Pv
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'} if ps == 'pvsun' else {'DIRECT', 'INDIRECT'}, margin=0, use_clear=True); save(img, pvW, ps, False); print('BAKED', ps, pvW, c.samples, 'spp', round(time.time() - t0, 1), 's', flush=True); continue
     if ps == 'nrm':
         img = image(f"i{cfg['size']}", cfg['size']); setup(img, 0); c.samples = 1; bpy.ops.object.select_all(action='DESELECT'); B.select_set(True); bpy.context.view_layer.objects.active = B; Pb.hide_render = True
         bpy.ops.object.bake(type='NORMAL', normal_space='OBJECT', margin=6, margin_type='EXTEND', use_clear=True); save(img, cfg['size'], ps, False); print('BAKED nrm', round(time.time() - t0, 1), flush=True); continue

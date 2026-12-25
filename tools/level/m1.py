@@ -26,7 +26,7 @@ A.room('E', 6.7, 15, -6, -.1, STEEL, 'ward', 'floor_conc', H=3.3, clm=.5, up=GRE
 A.room('R1', -13, -6.7, -11, -6.2, TEAL, 'ward', 'floor_tile', H=3.3, wall='walltile', ceil=False); A.room('R2', 6.7, 13, -11, -6.2, TEAL, 'ward', 'floor_tile', H=3.3, wall='walltile', ceil=False)
 # 敵兵前室：沒有燈也沒有窗，牆面壓得很暗，從場內看是一個黑洞
 PITS = {'A1': (-15.6, -13.2, -10.2, -7.2), 'A2': (-4.7, -2.3, -12, -9.2), 'A3': (13.2, 15.6, -10.2, -7.2), 'A4': (15.2, 17.6, 1.4, 4.4), 'A5': (-15, -12.6, 6.2, 8.8)}
-for n, q in PITS.items(): A.room(n, *q, PIT, 'ward', 'floor_conc', H=2.7, up=PIT, wall='concrete', ceil=False)
+for n, q in PITS.items(): A.room(n, *q, PIT, 'ward', 'floor_conc', H=2.7, up=(.200, .210, .205), wall='wall', ceil=False)
 
 # ---------------------------------------------------------------- 破損：牆腳、門邊露磚，高處掉漆
 bl = A.blob; NB = 0
@@ -38,12 +38,12 @@ for q in ((2.1, .4, -6, .9, 1.5), (3.95, 2.2, -6, .7, 1.2), (-6.5, 1.9, -2.6, 1.
     (6.7, .4, -4.6, .9, 1.5), (9.0, .4, -6, .9, 1.4), (13.4, .5, -6, 1.0, 1.6), (15, .5, -1.4, 1.0, 1.5), (9.9, .4, -.1, .8, 1.5), (14.2, 1.9, -.1, .7, 1.1), (11.5, 3.3, -2.0, 1.2, 1.1),
     (6.7, .4, 2.2, .8, 1.4), (7.4, .5, 6, .9, 1.5), (12.3, .5, 6, .8, 1.5), (15, .5, .8, .8, 1.5), (15, .4, 5.1, .8, 1.4), (9.6, .4, .1, .8, 1.4), (8.6, 3.3, 4.2, 1.1, 1.1),
     (-13, .4, -7.1, .7, 1.5), (-6.7, .5, -9.9, .9, 1.5), (-9.9, .5, -6.2, .9, 1.4), (-9.8, .4, -11, .8, 1.4), (6.7, .5, -9.6, .9, 1.5), (13, .4, -10.4, .7, 1.5), (9.2, .5, -6.2, .8, 1.5), (10.0, .4, -11, .8, 1.4)):
-    k = NB % 3; NB += 1   # 大小要有差別：每個都一樣大、平均分布，看起來像同一組貼紙
-    bl(*q) if q[1] > 3.2 else bl(*q[:3], q[3] * 1.45, q[4] * 1.15) if k == 0 else bl(*q[:3], q[3] * 1.25, .50) if k == 1 else bl(*q[:3], q[3] * .85, q[4] * .80)
+    k = NB % 3; NB += 1   # 大小要有差別：每個都一樣大、平均分布，看起來像同一組貼紙。強度不到 1 會整塊碎成小島，要露磚就給足
+    bl(*q[:3], q[3] * .85, q[4] * 1.6) if 4 < q[1] < 5 else bl(*q) if q[1] > 3.2 else bl(*q[:3], q[3] * 1.2, q[4] * 1.5) if k == 0 else bl(*q[:3], q[3] * 1.25, .42) if k == 1 else bl(*q[:3], q[3] * .58, q[4] * 1.25)
 for q in A.rooms.values():
     if q['wall'] == 'concrete': continue
     for _ in range(int((q['x1'] - q['x0'] + q['z1'] - q['z0']) / 3.2)):
-        e = r.random(); x, z = (r.uniform(q['x0'], q['x1']), r.choice((q['z0'], q['z1']))) if r.random() < .6 else (r.choice((q['x0'], q['x1'])), r.uniform(q['z0'], q['z1'])); y = q['y'] + (r.uniform(0, .5) if e < .5 else r.uniform(.6, 1) * q['H']); a, k = r.uniform(.4, .95), r.uniform(.6, .98); bl(x, y, z, *((a * 1.5, k * 1.4) if k > .90 else (a * 1.2, k * .55)))
+        e = r.random(); x, z = (r.uniform(q['x0'], q['x1']), r.choice((q['z0'], q['z1']))) if r.random() < .6 else (r.choice((q['x0'], q['x1'])), r.uniform(q['z0'], q['z1'])); y = q['y'] + (r.uniform(0, .5) if e < .5 else r.uniform(.6, 1) * q['H']); a, k = r.uniform(.4, .95), r.uniform(.6, .98); bl(x, y, z, *((a * 1.1, k * 2.1) if k > .90 else (a * 1.2, k * .43)))
 HOLES = (('z', -13.1, -8.7, 'R1'), ('z', 13.1, -8.7, 'R2'), ('z', 15.1, 2.9, 'V')); n0 = len(A.blobs)
 for ax, at, u, _ in HOLES:   # 破牆洞的洞口一圈灰泥先掉光，不然像切出來的。只給牆面用，撒碎料時不算
     P = W2D(ax, at)
@@ -204,6 +204,7 @@ def ivstand(cell, x, z, y=0, yaw=0, lean=0, bag=True):
     M = T(x, y, z) @ RY(yaw) @ RZ(lean); c = (.30, .32, .31, .6); v = lambda *p: M @ Vector(p); B.cyl(cell, 'metalpaint', v(0, .06, 0), v(0, 1.08, 0), .014, 6, c, .25); B.cyl(cell, 'metalpaint', v(0, 1.06, 0), v(0, 1.88, 0), .009, 6, c, .25); B.cyl(cell, 'metalpaint', v(0, 1.03, 0), v(0, 1.10, 0), .021, 6, c, .2)
     for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)): B.cyl(cell, 'metalpaint', v(0, 1.86, 0), v(a * .13, 1.875, b * .13), .006, 5, c, .2); B.cyl(cell, 'metalpaint', v(a * .13, 1.875, b * .13), v(a * .15, 1.925, b * .15), .006, 5, c, .2)
     for i in range(5): a = i * 1.2566; B.cyl(cell, 'metalpaint', v(0, .08, 0), v(math.cos(a) * .27, .025, math.sin(a) * .27), .010, 5, c, .2)
+    B.collide((x, y + .95, z), (.03, .95, .03), 'metal', 'prop')
     if bag: p = v(.12, 1.60, 0); bottle(cell, p.x, p.y, p.z, .046, .22, 1); sweep(cell, 'metalpaint', [p + Vector(q) for q in ((0, 0, 0), (.02, -.35, .03), (.10, -.70, .10), (.05, -1.0, .22))], .004, 4, (.5, .48, .4, .3), .2)
 def gas(cell, x, z, y=0, col=(.07, .17, .12), M=None):
     M = M or T(x, y, z); lathe(cell, 'metalpaint', M, [(.10, 0), (.108, .03), (.108, 1.08), (.095, 1.17), (.045, 1.25), (.035, 1.27)], 14, (*col, .6), .5, True); lathe(cell, 'metalpaint', M, [(.034, 1.26), (.034, 1.33), (.055, 1.335), (.055, 1.39), (.001, 1.40)], 10, (.34, .30, .18, .5), .3); q = M.to_quaternion(); B.collide(M @ Vector((0, .7, 0)), (.10, .68, .10), 'metal', 'prop', (q.x, q.y, q.z, q.w))
@@ -296,7 +297,8 @@ for i, (z, a, b) in enumerate(((-.95, -1.4, 1.4), (-.66, -1.4, -.3), (-.70, .6, 
 for x in (-9.1, -8.4): WB((.075, .17, 1.5), T(x, 3.53, -.7))
 WB((.30, .025, 1.5), T(-8.75, 3.64, -.7) @ RY(3), .3); [WB((r.uniform(.15, .45), .010, .032), T(r.choice((-9.45, -7.95)), 3.385, r.uniform(-1.3, -.1)) @ RZ(r.uniform(-24, 24)), .2) for _ in range(8)]
 for i in range(16): a = r.random() * 6.28; x, z = HX + math.cos(a) * 1.18, HZ + math.sin(a) * .88; WB((r.uniform(.25, .7), .010, .032), T(x, 3.385, z) @ RY(r.uniform(-8, 8)) @ RZ(r.uniform(-26, 26)), .2)   # 掛在破口邊的灰板條
-D.pile('W', HX - .35, HZ - .1, 1.05, .50, 62); WB((.075, .17, 2.9), T(HX + .55, 1.72, HZ + .35) @ RY(24) @ RX(64), .6); WB((.075, .17, 1.9), T(HX - .75, .62, HZ - .75) @ RY(-58) @ RX(17), .6)
+D.pile('W', HX - .35, HZ - .1, 1.05, .50, 62); BM = ((2.9, T(HX + .55, 1.72, HZ + .35) @ RY(24) @ RX(64)), (1.9, T(HX - .75, .62, HZ - .75) @ RY(-58) @ RX(17)))
+for l_, m_ in BM: WB((.075, .17, l_), m_, .6); q = m_.to_quaternion(); B.collide(m_ @ Vector((0, 0, 0)), (.04, .085, l_ / 2), 'wood', 'prop', (q.x, q.y, q.z, q.w))
 for x, z, a in ((-13.7, -4.35, 0), (-13.7, -1.95, 180), (-13.7, 1.1, 0), (-13.7, 5.1, 180), (-8.0, -3.6, 184)): bed('W', x, z, a)
 bed('W', -7.42, 3.95, 86); p('W', 'cabinet', -8.6, -5.6, 0); p('W', 'wardrobe', -10.6, -1.2, 90, col=(.75, .75, .72, 1)); p('W', 'wardrobe', -10.6, -.3, 90, col=(.68, .68, .66, 1)); p('W', 'radiator', -14.92, -2.2, 90); p('W', 'radiator', -14.92, 1.5, 90)
 clothscreen('W', 'z', -8.5, 1.5, 2.1, 1.95); clothscreen('W', 'x', 2.95, -8.72, 1.5); clothscreen('W', 'x', -3.12, -13.7, 1.9); clothscreen('W', 'x', 3.6, -14.05, 1.5, rip=.5); curtain('W', 'z', -15, 3.4, 2.1, .7, 3.12, 1, .35, .10, 'cloth')
@@ -316,7 +318,7 @@ xray(10.9, -4.45); p('E', 'steeltable', 10.9, -3.15, 90); p('E', 'ecabinet', 14.
 leadscreen('E', 'z', 8.3, -2.7, 1.7); leadscreen('E', 'x', -1.75, 11.0, 1.5); stool('E', 9.7, -3.9); ivstand('E', 9.6, -5.5, yaw=30, bag=False)
 for q in ([(14.0, .02, -3.5), (13.0, .02, -4.2), (11.9, .02, -4.75), (11.2, .02, -4.6)], [(14.0, .02, -2.5), (13.1, .02, -2.7), (12.2, .02, -3.4), (11.5, .02, -4.3)], [(14.0, .02, -2.3), (12.6, .02, -1.6), (10.0, .02, -1.2), (8.9, .02, -.4)]): cable('E', q, .018)
 plaque('E', 'warn', wm('x', -6, 12.05, 1.85, 1), .84, .42, .015, 'metalpaint', (.2, .18, .08, .8), lm=.8); decal('E', 'film0', wm('x', -.1, 9.9, 1.75, -1, 1), .42, .525, .012, .8); decal('E', 'film1', wm('x', -.1, 9.4, 1.72, -1, -2), .42, .525, .012, .8); pipe('E', [(6.75, 3.08, -.35), (14.9, 3.08, -.35)], .045, PIPE, hang=3.3)
-M = T(7.05, 0, -5.35); [MP(s, M @ T(*q), (*XR, .7), .5, .01, 'E') for s, q in (((.09, 1.9, .09), (-.18, .95, 0)), ((.10, .56, .46), (-.08, 1.35, 0)), ((.03, .48, .38), (-.015, 1.35, 0)), ((.40, .05, .40), (0, .025, 0)))]
+M = T(7.05, 0, -5.35); [MP(s, M @ T(*q), (*XR, .7), .5, .01, 'E') for s, q in (((.09, 1.9, .09), (-.18, .95, 0)), ((.10, .56, .46), (-.08, 1.35, 0)), ((.03, .48, .38), (-.015, 1.35, 0)), ((.40, .05, .40), (0, .025, 0)))]; B.collide((6.90, .95, -5.35), (.15, .95, .24), 'metal', 'prop')
 # ---------------------------------------------------------------- V 觀片室：燈箱還亮著，是這一側唯一的光
 def lightbox(cell, axis, at, u, y, sg, keys, w=.40, h=.50, k=1.4, glow=11):
     """觀片燈箱：烘焙時在片子正前方貼一盞面光往牆照，片子的光照貼圖就是亮的；再放一盞往室內照。"""
@@ -362,11 +364,23 @@ def tube(c, x, y, z, yaw=0, on=False, power=26, col=(.82, .95, 1.0), M=None):
     M = M or T(x, y, z) @ RY(yaw); MP((1.24, .055, .15), M, (.5, .5, .47, .5), .5, .006, c)
     for d in (-.04, .04): B.cyl(c, 'tube_on' if on else 'tube', M @ Vector((-.58, -.05, d)), M @ Vector((.58, -.05, d)), .013, 8, (1, 1, 1, 1), .2)
     if on: lamps.append(dict(type='area', p=[x, y - .09, z], yaw=yaw, size=[1.16, .1], power=power, color=col))
-tube('E', 9.4, 3.22, -3.1, 0, True, 16); tube('E', 13.2, 3.22, -2.9, 90, True, 5); tube('N', 4.4, 3.22, -7.5, 0, True, 9); tube('N', -3.4, 2.62, -7.4, 0, True, 6, M=T(-3.4, 2.92, -7.4) @ RZ(27)); hang('N', (-2.95, 3.28, -7.4), (-2.9, 3.13, -7.4), .0, .008)
+tube('E', 9.4, 3.22, -3.1, 0, True, 16); tube('E', 13.2, 3.22, -2.9, 90, True, 8); tube('N', 4.4, 3.22, -7.5, 0, True, 9); tube('N', -3.4, 2.62, -7.4, 0, True, 6, M=T(-3.4, 2.92, -7.4) @ RZ(27)); hang('N', (-2.95, 3.28, -7.4), (-2.9, 3.13, -7.4), .0, .008)
 
 for p_, n_, w_, k_, c_ in (((-13.24, 1.15, -8.7), (-1, 0, 0), 1.5, 1.1, (.80, .92, 1.0)), ((-3.5, 1.18, -9.14), (0, 0, -1), 1.4, 1.5, (.80, .92, 1.0)), ((13.24, 1.15, -8.7), (1, 0, 0), 1.5, 1.1, (.80, .92, 1.0)), ((15.24, 1.15, 2.9), (1, 0, 0), 1.5, 1.1, (.85, .95, 1.0)), ((-12.64, 1.18, 7.5), (-1, 0, 0), 1.3, 1.9, (1.0, .92, .80))):
     lamps.append(dict(type='area', p=list(p_), yaw=0, dir=list(n_), size=[w_, 2.1], power=k_, color=list(c_)))   # 前室門口往裡透的光
 lamps.append(dict(type='area', p=[4.4, 5.9, -3.7], yaw=0, size=[3.0, 2.4], power=5, color=[.85, .93, 1.0]))   # 手術教室東北角離天窗最遠，補一點天光的反彈
+
+# 前室牆上的管線和配電箱：都貼牆，不佔地。暗處要有幾條線，看過去才像還有一間房
+def pitwall(c, ax, at, sg, us, box=None, sheet=None):
+    F = lambda u, y, d: wm(ax, at, u, y, sg) @ Vector((0, 0, d)); k = (.30, .31, .29, .6)
+    for u, e in us: B.cyl(c, 'metalpaint', F(u, 0, e + .03), F(u, 2.7, e + .03), e, 8, k, .4); [MP((e * 2 + .05, .035, .03), wm(ax, at, u, y, sg) @ T(0, 0, .015), (.16, .15, .14, .8), .3, .003, c) for y in (.45, 1.75)]
+    if box: u, y = box; MP((.36, .50, .15), wm(ax, at, u, y, sg) @ T(0, 0, .075), (.34, .36, .33, .7), .5, .008, c); MP((.31, .45, .012), wm(ax, at, u, y, sg) @ T(.012, 0, .158) @ RY(5), (.29, .31, .29, .8), .5, .003, c); B.cyl(c, 'metalpaint', F(u - .08, y + .25, .06), F(u - .08, 2.7, .06), .014, 6, k, .3); B.cyl(c, 'metalpaint', F(u + .08, y - .25, .06), F(u + .08, .0, .06), .014, 6, k, .3)
+    if sheet: key, u, y, w, h, t = sheet; decal(c, key, wm(ax, at, u, y, sg, t), w, h, .008, .7)
+pitwall('A1', 'z', -15.6, 1, ((-9.95, .055), (-9.78, .03)), (-8.2, 1.55)); pitwall('A1', 'x', -10.2, 1, ((-14.2, .04),)); pitwall('A1', 'x', -7.2, -1, ((-14.5, .04),))
+pitwall('A2', 'z', -4.7, 1, ((-9.62, .055), (-9.80, .03)), (-10.45, 1.50)); pitwall('A2', 'z', -2.3, -1, ((-11.6, .04),), None, ('quiet', -10.2, 1.62, .46, .575, 3)); pitwall('A2', 'x', -12, 1, ((-2.62, .055), (-2.80, .03)))
+pitwall('A3', 'z', 15.6, -1, ((-9.95, .055), (-9.78, .03)), (-8.2, 1.55)); pitwall('A3', 'x', -10.2, 1, ((14.2, .04),)); pitwall('A3', 'x', -7.2, -1, ((14.5, .04),))
+pitwall('A4', 'z', 17.6, -1, ((4.12, .055), (3.95, .03)), (2.35, 1.55)); pitwall('A4', 'x', 1.4, 1, ((16.2, .04),)); pitwall('A4', 'x', 4.4, -1, ((16.4, .04),))
+pitwall('A5', 'z', -15, 1, ((8.55, .055), (8.38, .03)), None, ('quiet', 7.05, 1.62, .46, .575, -3)); pitwall('A5', 'x', 6.2, 1, ((-13.9, .04),), (-14.5, 1.5)); pitwall('A5', 'x', 8.8, -1, ((-13.6, .04),))
 
 # 鐵櫃背面是一片平板，又剛好擋在走廊中間：貼上掛圖和紙條
 bk = float(D.load('locker')['V'].min(0)[2]) - .006
@@ -386,11 +400,11 @@ skin('S2', 'x', 6.22, 12.6, 15.2, 0, 3.4, 1, (13.2, 1.1, 1.9, .95)); skin('S2', 
 
 # 零星的小材質併掉：每一格每一種材質都是一次繪製
 for c in A.rooms: fold(c, 'metal', 'metalpaint')
-for c in PITS: fold(c, 'wall', 'concrete'); fold(c, 'woodpaint', 'concrete'); fold(c, 'metalpaint', 'concrete')
+for c in PITS: fold(c, 'woodpaint', 'concrete'); fold(c, 'metalpaint', 'concrete')
 for c in ('E', 'N', 'V', 'W', 'R1', 'R2'): fold(c, 'concrete', 'metalpaint')
 sun = dict(dir=[round(v, 4) for v in SUN], color=[1.0, .80, .55], strength=27.0, angle=.6); sky = dict(color=[.80, .90, 1.0], strength=1.08)
 D.export('m1', dict(name='手術教室', sun=sun, sky=sky, lamps=lamps), 2048 if FINAL else 1024, 64 if FINAL else 30)
-f = ROOT + '/public/assets/levels/' + (os.environ.get('LEVEL_AS') or 'm1') + '/level.json'; m = json.load(open(f, encoding='utf-8')); m['sun']['strength'] = 6.4; m['probes']['fill'] = 'dark'; json.dump(m, open(f, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))   # 遊戲裡的日光比烘焙弱，光斑裡才看得到漆面
+f = ROOT + '/public/assets/levels/' + (os.environ.get('LEVEL_AS') or 'm1') + '/level.json'; m = json.load(open(f, encoding='utf-8')); m['sun']['strength'] = 6.4; m['surf']['deco3'] = 'cloth'; m['probes']['fill'] = 'dark'; m['probes']['dim'] = {'A1': .6, 'A2': .6, 'A3': .6, 'A4': .35, 'A5': .7}; json.dump(m, open(f, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))   # 遊戲裡的日光比烘焙弱，光斑裡才看得到漆面；圖集沒登記表面會當成金屬，打布簾會噴火花
 print('done', round(time.time() - t0, 1), 's', len(D.placed), 'props', len(B.col), 'colliders')
 if '--dens' in sys.argv: B.pack(2048, 64)
 if '--stat' in sys.argv:

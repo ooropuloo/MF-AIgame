@@ -21,6 +21,9 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
+// 道具的光烤在頂點上（tools/level/pv.py）：面太零碎，擠進光照貼圖會變成一片片黑三角
+export const STATIC_VS_PV = STATIC_VS.replace('in vec4 color;', 'in vec4 color; in vec4 aLE, aLD;').replace('out vec4 vC;', 'out vec4 vC; out vec3 vLE, vLD;').replace('vC = color;', 'vC = color; vLE = aLE.rgb; vLD = aLD.rgb;');
+
 export const LIGHT = /* glsl */`
 uniform vec3 uCam; uniform vec3 uSunL, uSunCol; uniform mat4 uSunMat; uniform float uSunRes; uniform sampler2DShadow uSunMap;
 uniform mat4 uDynMat; uniform float uDynOn; uniform sampler2DShadow uDynMap;
@@ -111,6 +114,11 @@ export const LM = /* glsl */`
 uniform sampler2D uLm, uLmd; uniform float uLmGain;
 vec3 lmE(vec2 t) { return (exp2(texture(uLm, t).rgb * 9.002815) - 1.) / 64. * uLmGain; }
 vec3 lmD(vec2 t) { return (texture(uLmd, t).xyz - .5) * 3.; }
+`;
+export const LM_PV = /* glsl */`
+in vec3 vLE, vLD; uniform float uLmGain;
+vec3 lmE(vec2 t) { return (exp2(vLE * 9.002815) - 1.) / 64. * uLmGain; }
+vec3 lmD(vec2 t) { return (vLD - .5) * 3.; }
 `;
 
 export const QUAD_VS = /* glsl */`
