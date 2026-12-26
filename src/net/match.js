@@ -53,7 +53,7 @@ export class Match {
   }
   report() {
     const g = this.g, p = g.player, c = g.combat; let f = 0; if (p.ground) f |= F.GROUND; if (p.running) f |= F.RUN; if (p.ads > .5) f |= F.ADS; if (c.reloading) f |= F.RELOAD; if (this.net.voice?.talking) f |= F.TALK;
-    if (c.reloading && !this.wasRl) this.send({ k: 'act', a: 'reload' }); this.wasRl = c.reloading; const a = g.vm.act?.name; if (a !== this.wasAct) { if (a === 'melee' || a === 'throw') this.send({ k: 'act', a }); this.wasAct = a; }
+    if (c.reloading && !this.wasRl) this.send({ k: 'act', a: 'reload' }); this.wasRl = c.reloading; const a = g.vm.act?.name; if (a !== this.wasAct) { if (a === 'melee' || a === 'throw' || a === 'cast') this.send({ k: 'act', a: a === 'cast' ? 'throw' : a }); this.wasAct = a; }
     this.net.link.raw(['s', r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), r3(wrap(p.yaw)), r3(p.pitch), r3(p.crouch), f, c.shots, Math.ceil(p.hp), ...this.tail()]);
   }
   /** 倒地的隊友身上放一個「救起」的互動點 */
@@ -79,6 +79,8 @@ export class Match {
   // ------------------------------------------------------------ 手榴彈與油桶
   thrown(n, o, v) { n.by = this.me; n.key = `${this.me}:${++this.nades}`; n.no = this.nades; this.send({ k: 'nade', n: n.no, o: o.toArray().map(r3), v: v.toArray().map(r3) }); }
   boomed(n) { if (n.no) this.send({ k: 'boom', n: n.no, p: n.p.toArray().map(r3) }); }
+  /** 自己放了隕石法陣：別人那邊在同一點播一顆 */
+  struck(p) { this.send({ k: 'met', p: p.toArray().map(r3) }); }
   gate(n, d, p, v) { this.send({ k: 'gate', n, d: r3(d), p: p.toArray().map(r3), v: v ? v.toArray().map(r3) : null }); }
   burst(n) { this.send({ k: 'bar', n }); }
   /** 手榴彈或油桶炸到我：隊友丟的不算 */
@@ -102,6 +104,7 @@ const ON = {
   fnade(m, e, late) { if (!late) m.g.combat.spawnNade(V(...e.o), V(...e.v), e.t, false); },
   nade(m, e) { const n = m.g.combat.spawnNade(V(...e.o), V(...e.v), 3.4, false); n.by = e.by; n.key = `${e.by}:${e.n}`; },
   boom(m, e) { const c = m.g.combat, i = c.nades.findIndex(n => n.key === `${e.by}:${e.n}`); if (i >= 0) { c.nades[i].p.set(...e.p); c.burst(i); } },
+  met(m, e, late) { if (!late) m.g.combat.meteor.drop(V(...e.p), { by: e.by }); },
   gate(m, e) { if (m.g.level.gates.has(e.n)) m.g.hitGate(e.n, e.d, e.p && V(...e.p), e.v && V(...e.v), e.by); },
   wave(m, e) {
     const g = m.g, was = m.wave; m.wave = { ...e, end: performance.now() + e.sec * 1000 }; if (e.st === 'wave' && (was?.n !== e.n || was?.st !== 'wave')) { m.hud.banner(`第 ${e.n} 波`, e.n === e.of ? '最後一波' : ''); g.audio.play('st_objective'); if (LINES['w' + e.n]) m.tell('w' + e.n); } else if (e.st === 'rest' && was?.st === 'wave') { m.hud.banner('守住了', `${e.sec} 秒後下一波，先補彈藥`); g.audio.play('st_checkpoint'); }

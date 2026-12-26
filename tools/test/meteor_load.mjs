@@ -1,0 +1,14 @@
+// 隕石法陣的負擔：連放 8 次，看顯示資源有沒有一直長；量落地那一格各段花多久。
+// node tools/test/meteor_load.mjs [--ch=1] [--q=low] [--base=]
+import { chromium } from '../pw.mjs';
+const A = process.argv.slice(2), opt = (k, d) => A.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-features=OptimizationGuideModelDownloading'] });
+try {
+  const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', e => console.log('頁面錯誤 ' + e.message)); p.on('console', m => { if (/CONTEXT_LOST/.test(m.text())) console.log('顯示資源被收走'); });
+  await p.goto(opt('base', 'http://127.0.0.1:6100/') + '?q=' + opt('q', 'low')); await p.waitForFunction(() => window.G && G.state === 'menu' && !document.querySelector('.scr.load.on'), null, { timeout: 60000 }); await p.evaluate(i => { G.save.unlocked = 3; G.startLevel(i); }, +opt('ch', 0)); await p.waitForFunction(() => G.state === 'play', null, { timeout: 60000 }); await p.waitForTimeout(1500);
+  const r = await p.evaluate(async () => {
+    G.god = true; G.manual = true; const c = G.combat, M = c.meteor, gl = G.e.renderer || G.e.r, info = () => [gl?.info.memory.geometries, gl?.info.memory.textures, gl?.info.programs?.length, G.e.scene.children.length, G.fx.lights.length, M.spare.length], step = n => { for (let i = 0; i < n; i++) { G.tick(1 / 60, 1 / 60); G.input.end(); } }, T = {}; let on = false;
+    const wrap = (o, k, n) => { const f = o[k]; o[k] = function (...a) { if (!on) return f.apply(this, a); const t = performance.now(), v = f.apply(this, a); T[n] = +((T[n] || 0) + performance.now() - t).toFixed(1); return v; }; }; wrap(M, 'strike', 'strike 全部'); wrap(c, 'explode', '　explode'); wrap(G.fx, 'decal', '　decal'); wrap(G.fx, 'emit', '　emit'); wrap(M, 'fence', '　fence'); wrap(M, 'toss', '　toss'); wrap(G.audio, 'play', '　play'); wrap(G.audio, 'loop', '　loop'); if (G.level.trees) wrap(G.level.trees, 'blast', '　trees');
+    step(30); const a0 = info(), peak = [], parts = []; for (let i = 0; i < 8; i++) { M.cd = 0; M.cast(); let worst = 0; for (let j = 0; j < 75; j++) { const near = M.live.some(s => s.hit < 0 && s.t > .92 - .016); for (const k in T) delete T[k]; on = near; const t = performance.now(); step(1); const d = performance.now() - t; on = false; if (near && T['strike 全部']) parts.push([+d.toFixed(1), { ...T }]); worst = Math.max(worst, d); } peak.push(Math.round(worst)); await new Promise(r => setTimeout(r, 20)); } step(420); return { a0, a1: info(), peak, parts: [parts[0], parts[1], parts.at(-1)] };
+  }); console.log('資源（幾何、貼圖、著色器、場景物件、燈、備用）前 ' + r.a0 + '　後 ' + r.a1); console.log('每次放的最慢一格 ms：' + r.peak.join(' ')); for (const q of r.parts) console.log('落地那格 ' + JSON.stringify(q));
+} finally { await b.close(); }

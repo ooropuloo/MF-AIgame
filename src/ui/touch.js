@@ -10,6 +10,7 @@ const PAD = {
   crouch: { t: '蹲', a: 'crouch', x: 89.1, y: 90, d: 54 },
   jump: { t: '跳', a: 'jump', x: 92.4, y: 44.5, d: 54 },
   nade: { t: '手榴彈', a: 'nade', x: 83.6, y: 42.3, d: 54 },
+  meteor: { t: '隕石', name: '隕石法陣', a: 'meteor', x: 79, y: 27.5, d: 54 },
   melee: { t: '近戰', a: 'melee', x: 74.9, y: 41.8, d: 50 },
   use: { t: '互動', a: 'use', x: 71.2, y: 65, d: 62 },
   swap: { t: '換武器', a: 'swap', x: 86.8, y: 24.4, d: 50 },

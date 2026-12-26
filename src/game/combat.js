@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { dynMaterial } from '../core/dynamic.js';
+import { Meteor, BURN } from './meteor.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), D = Math.PI / 180;
 /** 卡賓槍基準值；升級只改這份的副本。 */
 export const CARBINE = { mag: 30, reserve: 150, max: 210, rpm: 760, dmg: 34, head: 3.1, arm: .72, leg: .72, hip: 1.45, sight: .045, recoil: 1, reload: 1, adsTime: .19, pierce: 0, nades: 3, nadeMax: 4 };
 
 export class Combat {
-  constructor(g) { this.g = g; this.nades = []; this.reset(); this.nadeGeo = null; }
-  reset(s = CARBINE) { this.s = { ...s }; this.ammo = s.mag; this.reserve = s.reserve; this.grenades = s.nades; this.cool = 0; this.heat = 0; this.shots = 0; this.hits = 0; this.heads = 0; this.kills = 0; this.dryT = 0; for (const n of this.nades) this.dropNade(n); this.nades.length = 0; this.g.rpg?.reset(); }
+  constructor(g) { this.g = g; this.nades = []; this.meteor = new Meteor(g); this.reset(); this.nadeGeo = null; }
+  reset(s = CARBINE) { this.s = { ...s }; this.ammo = s.mag; this.reserve = s.reserve; this.grenades = s.nades; this.cool = 0; this.heat = 0; this.shots = 0; this.hits = 0; this.heads = 0; this.kills = 0; this.dryT = 0; for (const n of this.nades) this.dropNade(n); this.nades.length = 0; this.meteor.reset(); this.g.rpg?.reset(); }
   snapshot() { return { rpg: this.g.rpg?.snapshot(), ammo: Math.max(this.ammo, this.s.mag), reserve: Math.max(this.reserve, 90), grenades: Math.max(this.grenades, 1), s: { ...this.s } }; }
-  restore(o) { this.s = { ...o.s }; this.ammo = o.ammo; this.reserve = o.reserve; this.grenades = o.grenades; this.cool = 0; for (const n of this.nades) this.dropNade(n); this.nades.length = 0; this.g.vm.stop(); this.g.rpg?.reset(o.rpg); }
+  restore(o) { this.s = { ...o.s }; this.ammo = o.ammo; this.reserve = o.reserve; this.grenades = o.grenades; this.cool = 0; for (const n of this.nades) this.dropNade(n); this.nades.length = 0; this.meteor.reset(); this.g.vm.stop(); this.g.rpg?.reset(o.rpg); }
   get reloading() { return !!this.g.vm.act?.name.startsWith('reload'); }
   get busy() { const n = this.g.vm.act?.name; return !!n && n !== 'draw'; }
   /** 每格：扳機、換彈、投擲、近戰。io 是動作狀態。 */
@@ -18,18 +19,19 @@ export class Combat {
       const R = g.rpg?.on ? g.rpg : null; if (io.swap || (io.w1 && R) || (io.w2 && !R)) g.rpg?.swap(); if (R) R.trigger(dt, io);
       if (!R && io.reload && !this.busy && this.ammo < s.mag + 1 && this.reserve > 0) this.reload();
       if (io.nade && !this.busy) { if (this.grenades > 0) { vm.play('throw', 1.1); } else g.hud.toast('手榴彈用完了'); }
+      if (io.meteor && !this.busy) { if (this.meteor.cd > 0) { audio.play('ui_deny', { gain: .6 }); g.hud.toast(`隕石法陣還要 ${Math.ceil(this.meteor.cd)} 秒`, 1); } else vm.play('cast', 1.1); }
       if (io.melee && (!this.busy || this.reloading)) { vm.play('melee', 1.12); }
       if (!R && io.fire && !this.busy && !p.running) { if (this.ammo > 0) { let n = 0; while (this.cool <= 0 && this.ammo > 0 && n++ < 3) { this.fire(); this.cool += 60 / s.rpm; } } else if (io.fireHit || this.dryT <= 0) { this.dryT = .45; audio.play('carbine_dry'); if (this.reserve > 0) this.reload(); } }
       if (this.cool < 0) this.cool = 0; if (!R && this.ammo === 0 && !this.busy && this.reserve > 0 && !io.fire && this.heat < 2) this.reload();
     }
-    for (let i = this.nades.length - 1; i >= 0; i--) this.stepNade(this.nades[i], dt, i);
+    for (let i = this.nades.length - 1; i >= 0; i--) this.stepNade(this.nades[i], dt, i); this.meteor.update(dt);
   }
   reload() { const e = this.ammo === 0; this.g.vm.play(e ? 'reload_empty' : 'reload', this.s.reload); }
   /** 視圖模型的動作事件 */
   onAct(ev, name) {
     const { g } = this, a = g.audio; if (ev === 'swap' || ev === 'rocket_in' || ev === 'rocket_full') { g.rpg?.onAct(ev); return; } if (ev === 'cloth') a.play('cloth', { gain: .7 }); else if (ev === 'mag_out') a.play('carbine_mag_out'); else if (ev === 'mag_in') a.play('carbine_mag_in'); else if (ev === 'bolt') { a.play('carbine_bolt'); g.vm.kick(.25); }
     else if (ev === 'full') { const keep = this.ammo > 0 ? 1 : 0, need = this.s.mag + keep - this.ammo, n = Math.min(need, this.reserve); this.ammo += n; this.reserve -= n; }
-    else if (ev === 'swing') a.play('melee'); else if (ev === 'strike') this.melee(); else if (ev === 'pin') a.play('grenade_pin'); else if (ev === 'release') this.throwNade();
+    else if (ev === 'swing') a.play('melee'); else if (ev === 'strike') this.melee(); else if (ev === 'pin') a.play('grenade_pin'); else if (ev === 'release') this.throwNade(); else if (ev === 'chant') a.play('eye_on', { gain: .8 }); else if (ev === 'cast') this.meteor.cast();
   }
   fire() {
     const { g, s } = this, { vm, player: p, e, fx, audio } = g, c = e.cam; this.ammo--; this.shots++; this.heat = Math.min(6, this.heat + 1); g.stats.shots++;
@@ -48,8 +50,8 @@ export class Combat {
     for (const f of g.dir.list) if (!f.dead) f.nearMiss(o, d, best); return null;
   }
   wound(f, part, dmg, dir, at, mine, blast = 0) {
-    const { g } = this, head = part === 'head'; g.fx.hitBody(at, dir, part); g.audio.play(head ? 'impact_helmet' : 'impact_flesh', { pos: at }); const dead = f.damage(dmg, part, dir, blast || (head ? 95 : 78), mine, blast);
-    if (mine) { if (dead) { this.kills++; g.stats.kills++; if (head) { this.heads++; g.stats.heads++; } g.onKill(f, part, blast); } g.hud.hit(dead, head); g.audio.play(dead ? 'hit_kill' : head ? 'hit_head' : 'hit_marker', { gain: dead ? .9 : .75 }); } return dead;
+    const { g } = this, head = part === 'head', burn = blast === BURN; if (!burn) { g.fx.hitBody(at, dir, part); g.audio.play(head ? 'impact_helmet' : 'impact_flesh', { pos: at }); } const dead = f.damage(dmg, part, dir, blast || (head ? 95 : 78), mine, blast);
+    if (mine) { if (dead) { this.kills++; g.stats.kills++; if (head) { this.heads++; g.stats.heads++; } g.onKill(f, part, blast); } g.hud.hit(dead, head); g.audio.play(dead ? 'hit_kill' : head ? 'hit_head' : 'hit_marker', { gain: dead ? .9 : burn ? .35 : .75 }); } return dead;
   }
   melee() {
     const { g } = this, p = g.player, o = p.cam; let best = null, bd = 2.25; for (const f of g.dir.list) { if (f.dead) continue; const c = V(f.pos.x, f.pos.y + 1.25, f.pos.z).sub(o), l = c.length(); if (l < bd && c.normalize().dot(p.fwd) > .55) { best = f; bd = l; } }
@@ -64,9 +66,9 @@ export class Combat {
   dropNade(n) { this.g.phys.world.removeRigidBody(n.b); n.m.removeFromParent(); }
   stepNade(n, dt, i) { const c = n.b.translation(), q = n.b.rotation(), v = n.b.linvel(); n.p.set(c.x, c.y, c.z); n.m.position.copy(n.p); n.m.quaternion.set(q.x, q.y, q.z, q.w); n.m.updateMatrixWorld(true); const dv = Math.hypot(v.x - n.v.x, v.y - n.v.y, v.z - n.v.z); if (dv > 1.4 && (n.snd ?? 0) <= 0) { this.g.audio.play('grenade_bounce', { pos: n.p, gain: Math.min(1, dv / 7) }); n.snd = .09; } n.snd = (n.snd ?? 0) - dt; n.v.set(v.x, v.y, v.z); n.t -= dt; if (n.t <= 0) this.burst(i); }
   burst(i) { const [n] = this.nades.splice(i, 1); this.dropNade(n); this.g.match?.boomed(n); this.explode(n.p, { mine: n.mine, by: n.by }); }
-  /** by：多人連線時是誰炸的（自己丟的不填） */
-  explode(p, { r = 6.2, dmg = 190, mine = true, hurt = 1, direct = false, by } = {}) {
-    const { g } = this, fl = g.nav.height(p.x, p.z), o = V(p.x, Math.max(p.y, fl + .1) + .18, p.z), at = V(p.x, Math.max(fl, p.y - .04), p.z); g.fx.explosion(at); g.audio.explosion({ pos: at }); const pl = g.player, pc = V(pl.pos.x, pl.pos.y + pl.h * .6, pl.pos.z), pd = pc.distanceTo(o); pl.shake(Math.max(0, 1 - pd / 16) * .95); g.dir.noise(at, 40);
+  /** by：多人連線時是誰炸的（自己丟的不填）；lift：爆炸中心離地多高，高一點才不會被矮家具擋掉；size：聲音大小 */
+  explode(p, { r = 6.2, dmg = 190, mine = true, hurt = 1, direct = false, by, lift = .18, size = 1 } = {}) {
+    const { g } = this, fl = g.nav.height(p.x, p.z), o = V(p.x, Math.max(p.y, fl + .1) + lift, p.z), at = V(p.x, Math.max(fl, p.y - .04), p.z); g.fx.explosion(at); g.audio.explosion({ pos: at, size }); const pl = g.player, pc = V(pl.pos.x, pl.pos.y + pl.h * .6, pl.pos.z), pd = pc.distanceTo(o); pl.shake(Math.max(0, 1 - pd / 16) * .95); g.dir.noise(at, 40);
     for (const f of [...g.dir.list]) { if (f.dead || (by && g.match?.lead && by !== g.match.me)) continue; const c = V(f.pos.x, f.pos.y + (f.crouch > .5 ? .75 : 1.15), f.pos.z), d = c.distanceTo(o); if (d > r) continue; const see = g.world.sees(o, c, .1) || g.world.sees(o, V(c.x, c.y + .45, c.z), .1); if (!see && d > 1.1) continue; const k = 1 - Math.max(0, d - 1) / (r - 1), dir = c.sub(o).normalize(); dir.y = Math.max(dir.y, .35); this.wound(f, 'torso', dmg * k * (mine ? 1 : .6), dir.normalize(), V(f.pos.x, f.pos.y + 1.1, f.pos.z), mine, 150 + 190 * k); }
     if (pd < r * .9 && (g.world.sees(o, pc, .1) || g.world.sees(o, pl.cam, .1))) g.hurt((mine ? 70 : 85) * hurt * (g.match?.harm(by) ?? 1) * (1 - pd / (r * .9)) ** .8, o, 'blast', by); g.dir.blast(o, r); g.boss?.blast(o, r, mine && !direct); g.chain?.(o, r, by);
   }
