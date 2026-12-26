@@ -18,7 +18,7 @@ export const Company = Base => class extends Base {
 
 /** 敵兵開了一槍的樣子：m 是槍口，e 是 fire 事件。打誰、打中沒有已經決定好，彈著在自己這邊算 */
 export function volley(D, m, e) {
-  const g = D.g, to = V(...e.p), d = to.clone().sub(m), L = d.length(); if (L < .2) return; d.multiplyScalar(1 / L); g.fx.muzzle(m, d, {}); g.audio.gun(e.s, { pos: m });
+  const g = D.g, to = V(...e.p), d = to.clone().sub(m), L = d.length(); if (L < .2) return; d.multiplyScalar(1 / L); g.fx.muzzle(m, d, e.f ? {} : { big: 1.5 }); g.audio.gun(e.s, { pos: m });
   const h = g.world.bullet(m, d, 80), end = h.hit ? h.hit.dist : 80; for (const q of h.glass) if (!e.to || q.dist < L) g.fx.impact(q.point, q.normal, 'glass'); if (!e.to) return D.graze(m, d, end, h.hit);
   if (e.to === D.m.me) { g.fx.tracer(m, to.addScaledVector(d, -.7), 190, false); g.hurt(e.d, m, 'bullet'); } else { g.fx.tracer(m, to, 190, false); const q = D.byId.get(e.to); if (q && !q.dead) { g.fx.hitBody(to, d, 'torso'); q.t.hit(d, 'torso', .5); g.audio.play('impact_flesh', { pos: to, gain: .6 }); } }
 }

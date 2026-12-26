@@ -18,7 +18,7 @@ class LeadFoe extends Foe {
 
 export class LeadDir extends Company(SquadDirector) {
   constructor(g, m) { super(g, g.solo.kit); this.m = m; this.sight = g.solo.sight; this.me = new Seat(m.me); this.seats = new Map(); this.up = [this.me]; this.debt = 0; this.runT = 0; if (g.input.device === 'touch') this.maxBodies = 4; }
-  get bodies() { return [...this.list, ...this.mates]; }
+  get bodies() { return this.solo ? this.list : [...this.list, ...this.mates]; }
   /** 任務腳本問「有沒有人走到」時看的人 */
   get party() { return this.up; }
   snap(n, ps) { this.company(n, ps); const now = performance.now(); for (const [id, ...s] of ps) { if (id === this.m.me) continue; const q = this.seats.get(id) || this.seats.set(id, new Seat(id)).get(id); q.put(s, now); q.dead = !!(s[P.flags] & F.DOWN); q.away = !!(s[P.flags] & F.AWAY); } }
@@ -33,9 +33,9 @@ export class LeadDir extends Company(SquadDirector) {
   near(x, z, r = 1.25) { const N = this.g.nav; for (let i = 0; i < 8; i++) { const a = i * 2.356, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (N.walkable(X, Z) && N.clear(x, z, X, Z)) return [X, Z]; } return null; }
   alert(group, by) { const on = this.list.some(f => !f.dead && !f.awake && f.group === group); super.alert(group, by); if (on) for (const p of this.up) p.last.copy(p.pos); }
   harm(p, n, from, kind) { if (p === this.me) this.g.hurt(n, from, kind); else this.m.emit({ k: 'ow', to: p.id, d: r2(n), p: [r2(from.x), r2(from.y + 1.2), r2(from.z)], w: kind }); }
-  round(m, { foe, snd, dmg, acc, losT = 1, hi = false }) {
-    const p = foe.tp, { hit, to, dist } = this.roll(m, p, acc, losT, hi), d = to.clone().sub(m).normalize(), w = this.g.world.bullet(m, d, 80).hit, ok = hit && (!w || w.dist > dist - .5), k = dmg * this.diff.dmg; if (ok) p.took += k;
-    const e = { k: 'fire', f: foe.nid, s: snd, p: a2(to), ...(ok && { to: p.id, d: r2(k * (.85 + Math.random() * .3)) }) }; this.m.emit(e); volley(this, m, e); this.lastShot = this.time;
+  round(m, { foe, at, snd, dmg, acc, losT = 1, hi = false }) {
+    const p = foe ? foe.tp : at, { hit, to, dist } = this.roll(m, p, acc, losT, hi), d = to.clone().sub(m).normalize(), w = this.g.world.bullet(m, d, 80).hit, ok = hit && (!w || w.dist > dist - .5), k = dmg * this.diff.dmg; if (ok) p.took += k;
+    const e = { k: 'fire', f: foe?.nid ?? 0, s: snd, p: a2(to), ...(ok && { to: p.id, d: r2(k * (.85 + Math.random() * .3)) }) }; this.m.emit(e); volley(this, m, e); this.lastShot = this.time;
   }
   laser(f, k) { f.aimK = k; super.laser(f, k); }
   /** 隊友開了一槍：槍聲會驚動敵兵，擦過身邊會壓制牠 */
@@ -48,6 +48,6 @@ export class LeadDir extends Company(SquadDirector) {
   clear() { super.clear(); this.debt = 0; this.seats.clear(); this.up = [this.me]; }
   /** 進場或回檢查點之後：自己的位置馬上更新；隊友回報的還是舊位置，等一下再算，才不會一開始就觸發後面的事 */
   settle() { const p = this.g.player; this.me.pos.copy(p.pos); this.me.cam.set(p.pos.x, p.pos.y + 1.62, p.pos.z); this.me.last.copy(p.pos); this.me.dead = false; this.hush = this.time + 1.2; }
-  /** sweep：狙擊手看不到人時紅外線掃到的點 */
-  rows() { const L = super.rows(); for (const f of this.list) if (f.sweep && !f.dead) { const r = L.find(r => r[0] === f.nid), q = f.sweep; r[6] = r2(q.x); r[7] = r2(q.y + .16); r[8] = r2(q.z); } return L; }
+  /** sweep：狙擊手看不到人時紅外線掃到的點。第四章的戰車多佔一列 */
+  rows() { const L = super.rows(); for (const f of this.list) if (f.sweep && !f.dead) { const r = L.find(r => r[0] === f.nid), q = f.sweep; r[6] = r2(q.x); r[7] = r2(q.y + .16); r[8] = r2(q.z); } const B = this.g.boss; if (B?.on) L.unshift(B.row()); return L; }
 }

@@ -5,8 +5,9 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { HEAD } from '../core/glsl.js';
 import { dynMaterial } from '../core/dynamic.js';
 import { readPack } from './trooper.js';
+import { TANK } from '../net/proto.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), clamp = THREE.MathUtils.clamp, damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), wrap = a => a - 6.283185 * Math.round(a / 6.283185), toward = (a, b, s) => a + clamp(b - a, -s, s);
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), clamp = THREE.MathUtils.clamp, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), wrap = a => a - 6.283185 * Math.round(a / 6.283185), toward = (a, b, s) => a + clamp(b - a, -s, s);
 const PUFF = 0, FLASH = 6, CHIP = 13, GLOW = 14, FIRE = 15, UP = V(0, 1, 0);
 
 /** 讀模型與貼圖。只有會出現戰車的關卡才載入。 */
@@ -73,7 +74,7 @@ function wreck(e, kit, w) {
 }
 
 /** 火箭彈直擊的傷害比例，看打在哪一面 */
-const ROCKET = { front: .10, side: .24, rear: .38 }, FACE = { front: '正面裝甲', side: '側面', rear: '尾部' }, NAME = '07 號戰車';
+const ROCKET = { front: .10, side: .24, rear: .38 }, FACE = { front: '正面裝甲', side: '側面', rear: '尾部' }, NAME = '07 號戰車', STATES = ['idle', 'drive', 'aim', 'stun', 'show', 'dead'];
 
 export class Tank {
   constructor(g, kit) {
@@ -87,19 +88,21 @@ export class Tank {
     this.T = this.mow = null; if (!P) return this.track(this.g.level.meta.track); const c = new THREE.CatmullRomCurve3(P.map(([x, z]) => V(x, 0, z)), false, 'centripetal'), Q = c.getSpacedPoints(Math.ceil(c.getLength() / .5)).map(q => [q.x, q.z]); this.track(Q); this.T = (x, z) => this.g.world.ground(x, z); this.mow = [];
     for (const t of this.g.level.trees?.t || []) { if (t.far < 50 || t.lie || t.down) continue; let b = 1.95, k = -1; Q.forEach((q, i) => { const d = Math.hypot(t.x - q[0], t.z - q[1]); if (d < b) { b = d; k = i; } }); if (k >= 0) this.mow.push({ t, s: this.S[k] - 3.4 }); } this.mow.sort((a, b) => a.s - b.s); return this;
   }
+  /** 換上關卡 roads 裡的第 i 條單程路線，0 是平常的繞行路線。隊友那邊照房主給的編號換 */
+  route(i) { const r = this.g.def.roads?.[i - 1]; this.march(r?.P ?? null, r?.side); this.path = i; }
   /** 樹往車頭前方、偏外側倒 */
   plow() { const g = this.g; while (this.mow.length && this.s > this.mow[0].s) { const { t } = this.mow.shift(), c = Math.cos(this.yaw), s = Math.sin(this.yaw), k = this.fall?.(t) ?? (((t.x - this.pos.x) * c - (t.z - this.pos.z) * s) > 0 ? .55 : -.55); if (!g.level.trees.fell(t, s + c * k, c - s * k)) continue; t.w = .5; const p = V(t.x, t.y + 1.4, t.z); g.audio.play('branch', { pos: p, gain: 1.6, rate: rnd(.62, .8) }); g.fx.impact(p, V(s, .3, c).normalize(), 'wood', { decal: false, size: 3 }); this.noseV -= .12; this.v *= .86; g.player.shake(clamp(.5 - p.distanceTo(g.player.cam) / 50, .05, .4)); } }
   /** 路線上第 s 公尺的位置與朝向 */
   at(s, o = {}) { const { P, S, L } = this, n = P.length; s = ((s % L) + L) % L; let i = 0, j = n; while (j - i > 1) { const m = (i + j) >> 1; if (S[m] <= s) i = m; else j = m; } const a = P[i], b = P[(i + 1) % n], c = P[(i + 2) % n], u = (s - S[i]) / (S[i + 1] - S[i] || 1), y0 = Math.atan2(b[0] - a[0], b[1] - a[1]), y1 = Math.atan2(c[0] - b[0], c[1] - b[1]); o.x = a[0] + (b[0] - a[0]) * u; o.z = a[1] + (b[1] - a[1]) * u; o.yaw = y0 + wrap(y1 - y0) * u; return o; }
   /** 收起來，回到還沒出場的樣子 */
   reset() {
-    this.quiet(); if (this.T) this.march(null); for (const q of this.em || []) q.on = false; Object.assign(this, { on: false, armor: false, hurt: 1, fight: false, dead: false, state: 'idle', t: 0, hp: 1, phase: 0, s: 0, v: 0, want: 0, cruise: 2.7, yaw: 0, tyaw: 0, pitch: 0, slew: 0, charge: 0, glow: .35, stunCd: 0, next: 3, los: false, losT: 0, lostT: 9, losTick: 0, rev: 1, fall: null, nose: 0, noseV: 0, lean: 0, leanV: 0, pit: 0, rol: 0, rec: 0, hop: 0, hopV: 0, tilt: 0, mgN: 0, mgT: 1, crush: 0, em: [], shells: [], mark: V(), look: null, onPhase: null, onDead: null, stop: undefined, last: null, tw: 0, booms: [] });
+    this.quiet(); if (this.T) this.march(null); for (const q of this.em || []) q.on = false; Object.assign(this, { on: false, boss: false, armor: false, hurt: 1, fight: false, dead: false, state: 'idle', t: 0, hp: 1, phase: 0, s: 0, v: 0, want: 0, cruise: 2.7, yaw: 0, tyaw: 0, pitch: 0, slew: 0, charge: 0, glow: .35, stunCd: 0, next: 3, los: false, losT: 0, lostT: 9, losTick: 0, rev: 1, fall: null, nose: 0, noseV: 0, lean: 0, leanV: 0, pit: 0, rol: 0, rec: 0, hop: 0, hopV: 0, tilt: 0, mgN: 0, mgT: 1, crush: 0, em: [], shells: [], mark: V(), look: null, onPhase: null, onDead: null, stop: undefined, last: null, tw: 0, booms: [], prey: null, path: 0, buf: [], shown: undefined });
     this.m.root.visible = false; this.m.mat.uniforms.uTint.value.set(1, 1, 1); this.m.eye.visible = true; this.m.turret.position.set(...this.m.meta.piv.turret); this.m.turret.rotation.set(0, 0, 0); this.body.setTranslation({ x: 0, y: -60, z: 0 }, true); this.body.setNextKinematicTranslation({ x: 0, y: -60, z: 0 });
   }
   /** 放到路線上第 s 公尺處。go 是起始車速。 */
   place(s, go = 0) { this.on = true; this.s = s; this.v = this.want = go; const q = this.at(s); this.yaw = q.yaw; this.pos.set(q.x, (this.T || this.g.level.terrain)(q.x, q.z), q.z); this.m.root.visible = true; this.pose(1, true); this.sound(); }
   /** 開打：血條出現，開始繞行 */
-  engage() { this.fight = true; this.state = 'drive'; this.t = 0; this.next = 2.6; this.g.hud.boss(NAME, this.hp); }
+  engage() { this.fight = this.boss = true; this.state = 'drive'; this.t = 0; this.next = 2.6; this.g.hud.boss(NAME, this.hp); }
   /** 重來時直接擺成已經燒毀的樣子 */
   kill() { const g = this.g; Object.assign(this, { dead: true, state: 'dead', t: 99, want: 0, v: 0, charge: 0, look: null, booms: [], hop: .12, tilt: .15, tyaw: .5, glow: 0 }); this.m.eye.visible = false; this.m.mat.uniforms.uTint.value.setScalar(.2); this.ablaze(); this.quiet(); }
   /** 腳本用：開到第 s 公尺停下 */
@@ -107,14 +110,43 @@ export class Tank {
   get still() { return this.v < .05 && this.stop === undefined; }
   // ------------------------------------------------------------ 每格
   update(dt) {
-    for (let i = this.shells.length; i--;) { const q = this.shells[i]; if ((q.t -= dt) <= 0) { this.shells.splice(i, 1); this.burst(q); } } if (!this.on || dt <= 0) return; const g = this.g; this.t += dt; this.stunCd -= dt;
+    for (let i = this.shells.length; i--;) { const q = this.shells[i]; if ((q.t -= dt) <= 0) { this.shells.splice(i, 1); this.burst(q); } } if (this.copy) return this.mime(dt); if (!this.on || dt <= 0) return; this.t += dt; this.stunCd -= dt;
     if (this.stop !== undefined && this.state === 'idle') { const left = (this.stop - this.s) * this.rev; if (left < this.v * this.v / 5) this.want = 0; if (left < .05 || (this.want === 0 && this.v < .02)) this.stop = undefined; }
     if (this.fight || this.state === 'show') { this.sense(dt); STATE[this.state]?.(this, dt); }
     // 行駛：加速慢、煞車快，車頭跟著點頭
-    const a = this.want > this.v ? 1.7 : 3.6, v0 = this.v; this.v = toward(this.v, this.want, a * dt); this.noseV += ((this.v - v0) / dt * -.011 - this.nose) * 60 * dt - this.noseV * 5.5 * dt; this.nose += this.noseV * dt; this.leanV += -this.lean * 60 * dt - this.leanV * 5.5 * dt; this.lean += this.leanV * dt;
-    if (this.v > 0) { const R = this.stop === undefined ? 1 : this.rev; this.s += this.v * dt * R; const q = this.at(this.s, this.q ??= {}), w = wrap(q.yaw - this.yaw); this.yaw = q.yaw; this.pos.x = q.x; this.pos.z = q.z; const X = this.m.meta.trackX; this.m.roll[0] += this.v * dt * R + w * X; this.m.roll[1] += this.v * dt * R - w * X; if (this.mow) { this.plow(); if (Math.abs(w) > .62 * dt) this.v = Math.max(.7, this.v * (1 - 3.2 * dt)); } }
-    this.pose(dt); this.turn(dt); if (this.v > .2) this.dirt(dt); if (this.v > 0 || this.moved) this.m.running(); this.moved = this.v > 0; this.push(dt); this.follow(); this.shine(dt);
+    const a = this.want > this.v ? 1.7 : 3.6, v0 = this.v; this.v = toward(this.v, this.want, a * dt); this.sway(v0, dt);
+    if (this.v > 0) { const w = this.roll(this.v * dt * (this.stop === undefined ? 1 : this.rev)); if (this.mow) { this.plow(); if (Math.abs(w) > .62 * dt) this.v = Math.max(.7, this.v * (1 - 3.2 * dt)); } }
+    this.pose(dt); this.turn(dt); this.trail(dt);
   }
+  /** 車頭跟著加減速點頭 */
+  sway(v0, dt) { this.noseV += ((this.v - v0) / dt * -.011 - this.nose) * 60 * dt - this.noseV * 5.5 * dt; this.nose += this.noseV * dt; this.leanV += -this.lean * 60 * dt - this.leanV * 5.5 * dt; this.lean += this.leanV * dt; }
+  /** 沿路線走 d 公尺，履帶跟著轉；回傳轉了多少 */
+  roll(d) { this.s += d; const q = this.at(this.s, this.q ??= {}), w = wrap(q.yaw - this.yaw), X = this.m.meta.trackX; this.yaw = q.yaw; this.pos.x = q.x; this.pos.z = q.z; this.m.roll[0] += d + w * X; this.m.roll[1] += d - w * X; return w; }
+  /** 動完之後的收尾：塵土、履帶、把人推開、煙和聲音跟著車走 */
+  trail(dt) {
+    if (this.v > .2) this.dirt(dt); if (this.v > 0 || this.moved) this.m.running(); this.moved = this.v > 0; this.push(dt); this.follow(); this.shine(dt);
+  }
+  // ------------------------------------------------------------ 任務合作：房主算、隊友照演
+  get copy() { const M = this.g.match; return !!M && !M.lead; }
+  /** 自己離它多遠（震動用） */
+  get gap() { const p = this.g.player.pos; return this.g.match ? Math.hypot(p.x - this.pos.x, p.z - this.pos.z) : this.d ?? 20; }
+  /** 房主附在敵兵清單裡的一列，欄數要跟 proto.js 的 E 一樣多 */
+  row() { const q = this.charge > 0 ? this.mark : this.look; return [0, TANK, r3(this.s), r2(this.v * (this.stop === undefined ? 1 : this.rev)), ...(q ? [r2(q.x), r2(q.y), r2(q.z)] : [0, 0, 0]), r3(this.tyaw), r3(this.pitch), r3(this.charge), Math.round(this.hp * 1e4) / 1e4, this.path, STATES.indexOf(this.state), (this.fight ? 1 : 0) | (this.armor ? 2 : 0) | (q ? 4 : 0) | (this.boss ? 8 : 0)]; }
+  /** 隊友收到的一列；r 是 null 表示還沒出場或收起來了 */
+  read(n, r) { const B = this.buf, l = B[B.length - 1]; if (l && n <= l.n) return; B.push({ n, r }); if (B.length > 16) B.shift(); }
+  /** 照房主的樣子演：位置和砲塔在前後兩筆之間內插，狀態用已經到的最後一筆 */
+  mime(dt) {
+    const g = this.g, B = this.buf, T = g.dir.T; while (B.length > 2 && B[1].n <= T) B.shift(); const a = B[0], b = B[1] || a; if (!a || dt <= 0) return; const c = (T >= b.n ? b : a).r; if (!c) { if (this.on) { this.reset(); this.buf = B; } return; }
+    const [, , s1, v, x, y, z, , , , hp, path, st, fl] = c, [p, q] = a.r && b.r && a.r[11] === b.r[11] && Math.abs(a.r[2] - b.r[2]) < 3 ? [a.r, b.r] : [c, c], k = a === b ? 0 : clamp((T - a.n) / (b.n - a.n), 0, 1.5), mix = i => p[i] + (q[i] - p[i]) * k, s = p === q ? s1 : mix(2), ty = wrap(p[7] + wrap(q[7] - p[7]) * Math.min(1, k)), state = STATES[st] ?? 'idle', fresh = !this.on;
+    if (path !== this.path) this.route(path); if (fresh || path !== this.was || Math.abs(s - this.s) > 3) { this.place(s, Math.abs(v)); this.tyaw = ty; this.was = path; if (s > 3) while (this.mow?.length && this.mow[0].s < s) { const { t } = this.mow.shift(), c = Math.cos(this.yaw), n = Math.sin(this.yaw), k = ((t.x - this.pos.x) * c - (t.z - this.pos.z) * n) > 0 ? .55 : -.55; if (this.g.level.trees.fell(t, n + c * k, c - n * k)) { t.k = t.end; t.w = 0; } } }   // 中途接回來：路線都從頭開，經過的樹一定倒了，直接放倒、不出聲
+   
+    this.fight = !!(fl & 1); this.armor = !!(fl & 2); if (fresh && state === 'dead') this.kill(); else if (state !== this.state) this.turnTo(state); this.t += dt; this.stunCd -= dt; this.hp = hp; if (this.fight && !this.dead) this.smoulder();
+    const bar = fl & 8 && !this.dead ? hp : null; if (bar !== this.shown) { this.shown = bar; g.hud.boss(bar === null ? null : NAME, bar ?? 0); }
+    this.look = fl & 4 ? (this.lk ??= V()).set(x, y, z) : null; this.charge = this.dead ? 0 : Math.min(1, mix(9)); if (this.look) this.mark.copy(this.look); if (this.dead) STATE.dead(this, dt); else if (this.state === 'stun') this.sparks(dt);
+    const v0 = this.v; this.v = toward(v0, Math.abs(v), 5 * dt); this.sway(v0, dt); this.roll(s - this.s); if (this.mow) this.plow(); this.pose(dt); this.slew = damp(this.slew, wrap(ty - this.tyaw) / dt, 12, dt); this.tyaw = ty; this.pitch = mix(8); this.settle(dt); this.trail(dt);
+  }
+  /** 隊友這邊看到它換了狀態：該響的響、該亮的亮 */
+  turnTo(st) { const a = this.g.audio, at = { pos: this.pos }; this.state = st; this.t = 0; if (st === 'aim' || st === 'show') a.play('eye_on', at); else if (st === 'stun') { this.stunCd = 5.4; a.play('eye_off', at); a.play('spark', at); } else if (st === 'dead') this.doom(); }
   /** 車身貼著地形：四角取高度定姿態，路輪各自再補一點起伏。 */
   pose(dt, snap) {
     const T = this.T || this.g.level.terrain, c = Math.cos(this.yaw), s = Math.sin(this.yaw), P = this.pos, h = (x, z) => T(P.x + x * c + z * s, P.z - x * s + z * c), a = h(-1.2, 2.2), b = h(1.2, 2.2), d = h(-1.2, -2.2), e = h(1.2, -2.2), mid = h(0, 0), y = Math.max((a + b + d + e) / 4, mid - .12), pit = -Math.atan2((a + b - d - e) / 2, 4.4), rol = Math.atan2((b + e - a - d) / 2, 2.4), k = snap ? 1e3 : 7; P.y = damp(P.y, y, k, dt); this.pit = damp(this.pit, pit, k, dt); this.rol = damp(this.rol, rol, k, dt);
@@ -124,19 +156,30 @@ export class Tank {
   /** 砲塔追著 look 轉，每秒二十幾度；砲管俯仰另外算。 */
   turn(dt) {
     const m = this.m, q = this.tv ??= V(); let wy = 0, wp = 0, sp = 22; if (this.state === 'stun') { wy = this.tyaw; wp = -5 * D; } else if (this.dead) { wy = this.tyaw; wp = -4 * D; } else if (this.look) { m.root.worldToLocal(q.copy(this.look)); wy = Math.atan2(q.x, q.z); wp = clamp(Math.atan2(q.y - 2.03, Math.hypot(q.x, q.z) - 1.2), -10 * D, 20 * D); sp = this.state === 'aim' ? 34 : 24; } this.err = Math.abs(wrap(wy - this.tyaw));
-    const s = clamp(wrap(wy - this.tyaw) * 4, -sp * D, sp * D); this.slew = damp(this.slew, this.dead ? 0 : s, 6, dt); this.tyaw = wrap(this.tyaw + this.slew * dt); this.pitch = toward(this.pitch, wp, 11 * D * dt); this.rec = Math.max(0, this.rec - dt * (this.rec > .9 ? 8 : .95)); m.turret.rotation.set(this.tilt, this.tyaw, this.tilt * .6, 'YXZ'); m.turret.position.y = m.meta.piv.turret[1] + this.hop; m.gun.rotation.x = -this.pitch; m.gun.position.z = m.meta.piv.gun[2] - m.meta.piv.turret[2] - .36 * Math.sin(Math.min(1, this.rec) * Math.PI / 2); m.root.updateMatrixWorld(true);
+    const s = clamp(wrap(wy - this.tyaw) * 4, -sp * D, sp * D); this.slew = damp(this.slew, this.dead ? 0 : s, 6, dt); this.tyaw = wrap(this.tyaw + this.slew * dt); this.pitch = toward(this.pitch, wp, 11 * D * dt); this.settle(dt);
   }
+  /** 砲塔和砲管擺到算好的角度，加上後座 */
+  settle(dt) {
+    const m = this.m; this.rec = Math.max(0, this.rec - dt * (this.rec > .9 ? 8 : .95)); m.turret.rotation.set(this.tilt, this.tyaw, this.tilt * .6, 'YXZ'); m.turret.position.y = m.meta.piv.turret[1] + this.hop; m.gun.rotation.x = -this.pitch; m.gun.position.z = m.meta.piv.gun[2] - m.meta.piv.turret[2] - .36 * Math.sin(Math.min(1, this.rec) * Math.PI / 2); m.root.updateMatrixWorld(true);
+  }
+  /** 盯著誰：看得到的先，其次近的；兩個人玩時不輕易換人 */
   sense(dt) {
-    const g = this.g, p = g.player; if ((this.losTick -= dt) <= 0) { this.losTick = .12; const e = this.m.eyeAt(this.ev ??= V()); this.d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z); this.los = !p.dead && this.d < 60 && !g.dir.blind && (g.world.sees(e, p.cam, .1) || g.world.sees(e, (this.pc ??= V()).set(p.pos.x, p.pos.y + p.h * .62, p.pos.z), .1)); }
-    if (this.los) { this.losT += dt; this.lostT = 0; (this.last ??= V()).copy(p.cam); g.dir.seen(p.pos); } else { this.lostT += dt; if (this.lostT > .35) this.losT = 0; }
+    const g = this.g; if ((this.losTick -= dt) <= 0) { this.losTick = .12; const e = this.m.eyeAt(this.ev ??= V()), was = this.prey; let bs = 1e9; this.los = false; for (const p of g.dir.party ?? [g.player]) { const d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z), los = !p.dead && d < 60 && !g.dir.blind && (g.world.sees(e, p.cam, .1) || g.world.sees(e, (this.pc ??= V()).set(p.pos.x, p.pos.y + p.h * .62, p.pos.z), .1)), s = d + (los ? 0 : 100) - (p === was ? 5 : 0); if (s < bs) { bs = s; this.prey = p; this.d = d; this.los = los; } } if (this.prey !== was) this.losT = 0; }
+    if (this.los) { const p = this.prey; this.losT += dt; this.lostT = 0; (this.last ??= V()).copy(p.cam); g.dir.seen(p.pos, p); } else { this.lostT += dt; if (this.lostT > .35) this.losT = 0; }
   }
+  /** 同軸機槍的槍口 */
+  coax(v) { return v.set(.34, .02, .95).applyMatrix4(this.m.gun.matrixWorld); }
   /** 同軸機槍：看得到人才開火，逼玩家縮回掩體 */
   mg(dt) {
     if ((this.mgT -= dt) > 0 || this.err > 9 * D || (this.losT < .5 && this.mgN <= 0)) return; if (this.mgN <= 0) { this.mgN = 5 + (Math.random() * 6 | 0); this.mgF = 0; } this.mgF -= dt; if (this.mgF > 0) return; this.mgF += .105; if (--this.mgN <= 0) this.mgT = rnd(1.3, 2.4) * this.g.dir.diff.rest;
-    const p = V(.34, .02, .95).applyMatrix4(this.m.gun.matrixWorld); const q = this.g.player, hi = !this.g.world.sees(p, V(q.pos.x, q.pos.y + q.h * .66, q.pos.z), .1); this.g.dir.round(p, { snd: 'lmg', dmg: 7.5, acc: hi ? .20 : .30, losT: this.losT, scale: 1.5, hi });
+    const p = this.coax(V()), q = this.prey, hi = !this.g.world.sees(p, V(q.pos.x, q.pos.y + q.h * .66, q.pos.z), .1); this.g.dir.round(p, { snd: 'lmg', dmg: 7.5, acc: hi ? .20 : .30, losT: this.losT, scale: 1.5, hi, at: q });
   }
   fire() {
-    const g = this.g, m = this.m.muzzle(V()), d = V().subVectors(this.mark, m).normalize(), h = g.world.bullet(m, d, 90).hit, L = h ? h.dist : 60, to = m.clone().addScaledVector(d, L - .12); this.shells.push({ t: Math.min(.4, L / 150), p: to, n: h?.normal, hurt: this.state === 'show' ? this.hurt : 1 }); this.cannon(m, d); g.audio.play('tank_fire', { pos: m }); g.audio.play('tank_reload', { pos: this.pos, delay: 1.5 }); this.rec = 1.1; const s = this.tyaw; this.noseV -= Math.cos(s) * .55; this.leanV += Math.sin(s) * .5; g.player.shake(clamp(1.15 - (this.d ?? 20) / 45, .1, .8)); g.dir.noise(m, 60);
+    const g = this.g, m = this.m.muzzle(V()), d = V().subVectors(this.mark, m).normalize(), h = g.world.bullet(m, d, 90).hit, L = h ? h.dist : 60, to = m.clone().addScaledVector(d, L - .12), k = (this.state === 'show' ? this.hurt : 1) * .8 * g.dir.diff.dmg, t = Math.min(.4, L / 150), up = !!h && h.normal.y > .5; g.match?.share('shell', [to.toArray().map(r2), r2(t), r3(k), up]); this.shot(to, t, k, up); g.dir.noise(m, 60);
+  }
+  /** 開砲的樣子，砲彈 t 秒後落在 to；k 是傷害倍數，炸到誰由誰的裝置自己算 */
+  shot(to, t, k, up) {
+    const g = this.g, m = this.m.muzzle(V()), d = V().subVectors(to, m).normalize(); this.shells.push({ t, p: to, up, k }); this.cannon(m, d); g.audio.play('tank_fire', { pos: m }); g.audio.play('tank_reload', { pos: this.pos, delay: 1.5 }); this.rec = 1.1; const s = this.tyaw; this.noseV -= Math.cos(s) * .55; this.leanV += Math.sin(s) * .5; g.player.shake(clamp(1.15 - this.gap / 45, .1, .8));
   }
   /** 砲口火光：一大團火、往兩側噴的火舌、向前滾的灰煙，地面揚起一圈塵土。 */
   cannon(m, d) {
@@ -146,7 +189,7 @@ export class Tank {
     const y = fx.floorAt(m.x, m.z); for (let i = 0; i < 16; i++) { const a = rnd(6.3), v = rnd(1.5, 6); fx.add({ x: m.x + Math.cos(a) * .6, y: y + .1, z: m.z + Math.sin(a) * .6, vx: Math.cos(a) * v, vy: rnd(.1, .7), vz: Math.sin(a) * v, drag: 2.8, life: rnd(1, 2.6), s0: .25, s1: rnd(.8, 1.5), ease: true, c: [.27, .23, .17], a: rnd(.2, .42), f: PUFF + (Math.random() * 6 | 0), lit: 1, w: rnd(-.6, .6), soft: .4 }); }
   }
   /** 砲彈落點 */
-  burst(q) { const g = this.g; if (q.n && q.n.y > .5) q.p.y += .1; g.combat.explode(q.p, { r: 5.2, dmg: 240, mine: false, hurt: (q.hurt ?? 1) * .8 * g.dir.diff.dmg }); g.level.trees?.blast(q.p, 2.3, () => {}); q.cb?.(q.p); }
+  burst(q) { const g = this.g; if (q.up) q.p.y += .1; g.combat.explode(q.p, { r: 5.2, dmg: 240, mine: false, hurt: q.k }); g.level.trees?.blast(q.p, 2.3, () => {}); }
   /** 最後一聲殉爆：砲塔環噴出火柱，火球往上翻，捲成黑煙，燒著的碎片灑一地。都標 keep，落塵再多也擠不掉。 */
   fireball() {
     const fx = this.g.fx, n = k => Math.round(k * (fx.max > 400 ? 1 : .62)), P = V(0, 1.7, 0).applyMatrix4(this.m.root.matrixWorld), L = P.distanceTo(this.g.player.cam), f = this.g.e.S.uInvEv.value * Math.min(3.5, Math.exp(L * L / (L + 10) * this.g.e.S.uFogK.value * .8)), C = (r, g, b) => [r * f, g * f, b * f], keep = true, ease = true;
@@ -172,26 +215,38 @@ export class Tank {
   // ------------------------------------------------------------ 受傷
   bullet(h, dmg, d) {
     const g = this.g; g.fx.impact(h.point, h.normal, 'metal', { decal: false, size: 1.5 }); if (!this.fight || this.dead || this.armor) { g.audio.play('tank_hit', { pos: h.point, gain: .7 }); return; }
-    if (h.part === 'eye' && this.stunCd <= 0) { this.stun(2.7); this.harm(.012); g.hud.hit(false, true); g.audio.play('hit_head', { gain: .8 }); g.fx.hitBody(h.point, d, 'head'); return; } g.audio.play('tank_hit', { pos: h.point, gain: .7 }); this.harm(.0008 * dmg / 34); g.hud.hit(false, false);
+    if (h.part === 'eye' && this.stunCd <= 0) { this.wound(.012, d, 1); g.hud.hit(false, true); g.audio.play('hit_head', { gain: .8 }); g.fx.hitBody(h.point, d, 'head'); return; } g.audio.play('tank_hit', { pos: h.point, gain: .7 }); this.wound(.0008 * dmg / 34, d); g.hud.hit(false, false);
   }
   /** 火箭彈直擊：打側面與尾部才痛 */
   rocket(h, d) {
-    if (this.dead || !this.fight) return; const f = V(0, 0, 1).transformDirection((/turret|gun|pod|eye/.test(h.part) ? this.m.turret : this.m.root).matrixWorld), c = -(d.x * f.x + d.z * f.z) / (Math.hypot(d.x, d.z) || 1), k = c > .62 ? 'front' : c < -.62 ? 'rear' : 'side', g = this.g; this.harm(ROCKET[k]); g.hud.score(k === 'rear' ? 400 : k === 'side' ? 250 : 100, `命中${FACE[k]}`, k === 'rear'); g.hud.hit(this.dead, k !== 'front'); g.stats.hits++; g.audio.play(k === 'front' ? 'tank_hit' : 'tank_hit_weak', { pos: h.point }); this.leanV += (d.x * Math.cos(this.yaw) - d.z * Math.sin(this.yaw)) * -.6; if (!this.dead && this.stunCd <= 0 && k !== 'front') this.stun(1.5);
+    if (this.dead || !this.fight) return; const f = V(0, 0, 1).transformDirection((/turret|gun|pod|eye/.test(h.part) ? this.m.turret : this.m.root).matrixWorld), c = -(d.x * f.x + d.z * f.z) / (Math.hypot(d.x, d.z) || 1), k = c > .62 ? 'front' : c < -.62 ? 'rear' : 'side', g = this.g; this.wound(ROCKET[k], d, k === 'front' ? 0 : 2); g.hud.score(k === 'rear' ? 400 : k === 'side' ? 250 : 100, `命中${FACE[k]}`, k === 'rear'); g.hud.hit(this.dead, k !== 'front'); g.stats.hits++; g.audio.play(k === 'front' ? 'tank_hit' : 'tank_hit_weak', { pos: h.point }); this.shove(d);
   }
+  shove(d) { this.leanV += (d.x * Math.cos(this.yaw) - d.z * Math.sin(this.yaw)) * -.6; }
   /** 手榴彈與別的爆炸：只有貼著車身才有一點用 */
-  blast(p, r, mine) { if (!this.fight || this.dead || !mine) return; const q = this.m.root.worldToLocal(V().copy(p)), d = Math.hypot(Math.max(0, Math.abs(q.x) - 1.5), Math.max(0, Math.abs(q.z) - 3.1), Math.max(0, q.y - 2)); if (d < 1.6) { this.harm(.045 * (1 - d / 2)); this.g.hud.hit(false, false); } }
+  blast(p, r, mine) { if (!this.fight || this.dead || !mine) return; const q = this.m.root.worldToLocal(V().copy(p)), d = Math.hypot(Math.max(0, Math.abs(q.x) - 1.5), Math.max(0, Math.abs(q.z) - 3.1), Math.max(0, q.y - 2)); if (d < 1.6) { this.wound(.045 * (1 - d / 2), UP); this.g.hud.hit(false, false); } }
+  /** 自己打中的。stun：1 打中綠眼、2 火箭彈打在側面或尾部。隊友只回報，扣血和癱瘓由房主算 */
+  wound(n, d, stun = 0) { const M = this.g.match; if (this.copy) M.send({ k: 'hit', f: 0, d: r3(n * 1e3), v: d.toArray().map(r3), b: stun }); else this.harm(n, stun, M?.me); }
+  /** 房主收到隊友打中戰車 */
+  struck(e) { if (!this.fight || this.dead) return; if (e.b === 2) this.shove(V(...e.v)); this.harm(e.d / 1e3, e.b, e.by); }
   stun(sec) { this.state = 'stun'; this.t = 0; this.stunT = sec; this.stunCd = sec + 3.2; this.want = 0; this.charge = 0; this.g.audio.play('eye_off', { pos: this.pos }); this.g.audio.play('spark', { pos: this.pos }); }
-  harm(n) {
-    this.hp = Math.max(0, this.hp - n); this.g.hud.boss(NAME, this.hp); if (this.hp <= 0) { this.die(); return; } const k = this.hp < .34 ? 2 : this.hp < .67 ? 1 : 0; if (k > this.phase) { this.phase = k; this.cruise = 2.7 + k * .45; this.em.push(this.g.fx.emit('smoke', this.pos, { r: .4 + k * .15, k: .6 + k * .25, at: [k > 1 ? .35 : -.3, 1.55, -1.9] })); if (k > 1) this.em.push(this.g.fx.emit('fire', this.pos, { r: .26, k: .7, at: [.4, 1.5, -2.0] })); this.onPhase?.(k); }
+  /** 兩個人玩時血加五成 */
+  harm(n, stun, by) {
+    const was = this.phase; this.hp = Math.max(0, this.hp - (this.g.dir.pair ? n / 1.5 : n)); this.g.hud.boss(NAME, this.hp); if (this.hp <= 0) { this.die(by); return; } this.smoulder(); if (this.phase > was) this.onPhase?.(this.phase); if (stun && this.stunCd <= 0) this.stun(stun === 1 ? 2.7 : 1.5);
   }
-  die() {
-    const g = this.g; this.dead = true; this.state = 'dead'; this.t = 0; this.want = 0; this.charge = 0; this.look = null; this.booms = [0, .42, .8, 1.55]; g.hud.boss(null); g.stats.kills++; g.stats.score += 2500; g.hud.score(2500, '擊毀戰車', true); g.audio.play('hit_kill', { gain: 1 }); this.onDead?.();
+  /** 血掉到三分之二、三分之一：冒煙、起火，開得更快 */
+  smoulder() { const k = this.hp < .34 ? 2 : this.hp < .67 ? 1 : 0; if (k <= this.phase) return; this.phase = k; this.cruise = 2.7 + k * .45; this.em.push(this.g.fx.emit('smoke', this.pos, { r: .4 + k * .15, k: .6 + k * .25, at: [k > 1 ? .35 : -.3, 1.55, -1.9] })); if (k > 1) this.em.push(this.g.fx.emit('fire', this.pos, { r: .26, k: .7, at: [.4, 1.5, -2.0] })); }
+  die(by) { this.g.match?.emit({ k: 'die', f: 0, by, part: 'torso', v: [0, 1, 0], i: 0, b: 0 }); this.doom(); this.slain(by); this.onDead?.(); }
+  /** 擊毀數算在打出最後一下的人；單人的 by 和 me 都是 undefined */
+  slain(by) { if (by === this.g.match?.me) this.g.stats.kills++; }
+  doom() {
+    const g = this.g; this.dead = true; this.state = 'dead'; this.t = 0; this.want = 0; this.charge = 0; this.look = null; this.booms = [0, .42, .8, 1.55]; g.hud.boss(null); g.stats.score += 2500; g.hud.score(2500, '擊毀戰車', true); g.audio.play('hit_kill', { gain: 1 });
   }
   // ------------------------------------------------------------ 其他
+  sparks(dt) { if (Math.random() < dt * 9) { const e = this.m.eyeAt(V()); this.g.fx.hitBody(e, V(rnd(-1, 1), -.2, rnd(-1, 1)).normalize(), 'head'); } }
   /** 車身不能穿過人：把玩家與敵兵推到車外，行進中被輾到會受傷。 */
   push(dt) {
     const g = this.g, P = this.pos, c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.crush -= dt; const out = (q, r) => { if (Math.abs(q.y - P.y) > 2.2) return null; const dx = q.x - P.x, dz = q.z - P.z, x = dx * c - dz * s, z = dx * s + dz * c - .08, ox = 1.52 + r - Math.abs(x), oz = 3.12 + r - Math.abs(z); if (ox <= 0 || oz <= 0) return null; const side = ox < oz; let nx = 0, nz = 0; if (side) nx = Math.sign(x) * ox; else nz = Math.sign(z) * oz; q.x += nx * c + nz * s; q.z += -nx * s + nz * c; return { front: !side && z > 0 }; };
-    const p = g.player, k = p.dead ? null : out(p.pos, .31); if (k) { p.sync(); if (this.v > .8 && k.front && this.crush <= 0) { this.crush = .5; g.hurt(34, P, 'tank'); } } for (const f of g.dir.list) if (!f.dead) out(f.pos, .36);
+    const p = g.player, k = p.dead ? null : out(p.pos, .31); if (k) { p.sync(); if (this.v > .8 && k.front && this.crush <= 0) { this.crush = .5; g.hurt(34, P, 'tank'); } } if (!this.copy) for (const f of g.dir.list) if (!f.dead) out(f.pos, .36);
   }
   dirt(dt) {
     this.puff = (this.puff ?? 0) + dt * this.v * 3.2; const fx = this.g.fx; while (this.puff > 1) { this.puff--; const k = Math.random() < .5 ? -1 : 1, p = V(1.2 * k + rnd(-.2, .2), .12, -2.7 + rnd(-.3, .3)).applyMatrix4(this.m.root.matrixWorld); fx.add({ x: p.x, y: p.y, z: p.z, vx: rnd(-.5, .5), vy: rnd(.2, .9), vz: rnd(-.5, .5), drag: 1.4, life: rnd(1, 2.4), s0: .22, s1: rnd(.7, 1.3), ease: true, c: [.24, .20, .15], a: rnd(.14, .28), f: PUFF + (Math.random() * 6 | 0), lit: 1, w: rnd(-.6, .6), soft: .3 }); if (Math.random() < .5) fx.add({ x: p.x, y: p.y + .1, z: p.z, vx: rnd(-1, 1) - Math.sin(this.yaw) * this.v * .5, vy: rnd(1, 2.8), vz: rnd(-1, 1) - Math.cos(this.yaw) * this.v * .5, g: 9.8, life: rnd(.5, .9), hold: .9, s0: rnd(.015, .05), s1: .02, c: [.10, .08, .06], a: 1, f: CHIP, lit: 1, w: rnd(-9, 9), soft: .01, floor: true }); }
@@ -224,18 +279,18 @@ export class Tank {
 /** 戰鬥中的狀態，每格呼叫目前那一個。 */
 const STATE = {
   /** 繞行：砲塔跟著玩家，機槍壓制；冷卻好了又看得到人就停車瞄準 */
-  drive(T, dt) { T.want = T.cruise; T.look = T.last ?? T.g.player.cam; T.mg(dt); if (T.t > T.next && T.lostT < 2.2) { T.state = 'aim'; T.t = 0; T.charge = 0; T.g.audio.play('eye_on', { pos: T.pos }); } },
+  drive(T, dt) { T.want = T.cruise; T.look = T.last ?? (T.prey ?? T.g.player).cam; T.mg(dt); if (T.t > T.next && T.lostT < 2.2) { T.state = 'aim'; T.t = 0; T.charge = 0; T.g.audio.play('eye_on', { pos: T.pos }); } },
   /** 停車瞄準：綠眼越來越亮，最後三分之一秒鎖定不再追，玩家可以縮頭或橫移躲開 */
   aim(T, dt) {
-    T.want = 0; const p = T.g.player, lock = T.charge > .8; if (!lock) { const q = T.last ?? p.cam; T.look = q; T.mark.set(q.x, q.y - .22, q.z); } if (T.err < 3 * D && T.v < .4 || lock) T.charge += dt / (1.75 * T.g.dir.diff.aim); if (T.charge >= 1) { T.fire(); T.charge = 0; T.state = 'drive'; T.t = 0; T.next = rnd(4.2, 6.4) * T.g.dir.diff.rest - T.phase * .6; } else if (T.t > 9) { T.charge = 0; T.state = 'drive'; T.t = 0; T.next = 2; }
+    T.want = 0; const p = T.prey ?? T.g.player, lock = T.charge > .8; if (!lock) { const q = T.last ?? p.cam; T.look = q; T.mark.set(q.x, q.y - .22, q.z); } if (T.err < 3 * D && T.v < .4 || lock) T.charge += dt / (1.75 * T.g.dir.diff.aim); if (T.charge >= 1) { T.fire(); T.charge = 0; T.state = 'drive'; T.t = 0; T.next = rnd(4.2, 6.4) * T.g.dir.diff.rest - T.phase * .6; } else if (T.t > 9) { T.charge = 0; T.state = 'drive'; T.t = 0; T.next = 2; }
   },
   /** 綠眼被打中：砲塔垂下，火花亂噴 */
-  stun(T, dt) { T.want = 0; if (Math.random() < dt * 9) { const e = T.m.eyeAt(V()); T.g.fx.hitBody(e, V(rnd(-1, 1), -.2, rnd(-1, 1)).normalize(), 'head'); } if (T.t > T.stunT) { T.state = 'drive'; T.t = 0; T.next = 2.4; } },
+  stun(T, dt) { T.want = 0; T.sparks(dt); if (T.t > T.stunT) { T.state = 'drive'; T.t = 0; T.next = 2.4; } },
   /** 劇情開砲 */
   show(T, dt) { T.want = 0; T.charge = Math.min(1, T.charge + (T.err < 4 * D ? dt / T.script : 0)); if (T.charge >= 1) { T.fire(); T.charge = 0; T.state = 'idle'; T.look = null; } },
   /** 殉爆：接連幾聲，最後一聲把砲塔掀起來 */
   dead(T, dt) {
-    const g = T.g, m = T.m; if (T.booms.length && T.t > T.booms[0]) { T.booms.shift(); const last = !T.booms.length, p = V(rnd(-.6, .6), last ? 1.9 : 1.5, rnd(-1.8, .8)).applyMatrix4(m.root.matrixWorld); g.fx.explosion(p); g.audio.play(last ? 'tank_explode' : 'tank_hit_weak', { pos: p }); g.player.shake(clamp(1.1 - (T.d ?? 20) / 40, 0, 1) * (last ? 1 : .5)); if (last) { for (let i = 0; i < 6; i++) g.fx.crash(V(rnd(-2, 2), .2, rnd(-3, 3)).applyMatrix4(m.root.matrixWorld), .9, [.16, .14, .12], .2); T.fireball(); T.hopV = 6.4; T.tw = 1.7; T.pop = 2.2; g.audio.tinnitus?.(.35); g.dir.blast(T.pos, 7); T.ablaze(); } }
-    if (!T.booms.length) T.burning(dt); if (T.hopV || T.hop > .12 || T.tilt > .16) { T.hopV -= 9.8 * dt; T.hop += T.hopV * dt; T.tyaw += (T.tw || 0) * dt; if (T.hop < .12 && T.hopV < 0) { T.hop = .12; T.hopV = 0; T.tw = 0; const q = V(0, 1.7, 0).applyMatrix4(m.root.matrixWorld); g.fx.crash(q, .8, [.16, .14, .12], .5); g.audio.play('tank_hit', { pos: q }); g.player.shake(clamp(.7 - (T.d ?? 20) / 50, 0, 1)); } T.tilt = damp(T.tilt, T.hop > .5 ? .34 : .15, T.hop > .5 ? 2.2 : 9, dt); } const u = m.mat.uniforms.uTint.value, k = damp(u.x, T.booms.length ? .8 : .20, 1.6, dt); u.set(k, k, k);
+    const g = T.g, m = T.m; if (T.booms.length && T.t > T.booms[0]) { T.booms.shift(); const last = !T.booms.length, p = V(rnd(-.6, .6), last ? 1.9 : 1.5, rnd(-1.8, .8)).applyMatrix4(m.root.matrixWorld); g.fx.explosion(p); g.audio.play(last ? 'tank_explode' : 'tank_hit_weak', { pos: p }); g.player.shake(clamp(1.1 - T.gap / 40, 0, 1) * (last ? 1 : .5)); if (last) { for (let i = 0; i < 6; i++) g.fx.crash(V(rnd(-2, 2), .2, rnd(-3, 3)).applyMatrix4(m.root.matrixWorld), .9, [.16, .14, .12], .2); T.fireball(); T.hopV = 6.4; T.tw = 1.7; T.pop = 2.2; g.audio.tinnitus?.(.35); g.dir.blast(T.pos, 7); T.ablaze(); } }
+    if (!T.booms.length) T.burning(dt); if (T.hopV || T.hop > .12 || T.tilt > .16) { T.hopV -= 9.8 * dt; T.hop += T.hopV * dt; T.tyaw += (T.tw || 0) * dt; if (T.hop < .12 && T.hopV < 0) { T.hop = .12; T.hopV = 0; T.tw = 0; const q = V(0, 1.7, 0).applyMatrix4(m.root.matrixWorld); g.fx.crash(q, .8, [.16, .14, .12], .5); g.audio.play('tank_hit', { pos: q }); g.player.shake(clamp(.7 - T.gap / 50, 0, 1)); } T.tilt = damp(T.tilt, T.hop > .5 ? .34 : .15, T.hop > .5 ? 2.2 : 9, dt); } const u = m.mat.uniforms.uTint.value, k = damp(u.x, T.booms.length ? .8 : .20, 1.6, dt); u.set(k, k, k);
   },
 };

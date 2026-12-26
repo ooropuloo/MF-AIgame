@@ -4,14 +4,15 @@ import { CARBINE } from '../game/combat.js';
 import { Mission } from '../game/mission.js';
 import { Match } from './match.js';
 import { LeadDir } from './lead.js';
+import { ROCKET } from './proto.js';
 const FAR = 18;   // 換檢查點時，離新的檢查點超過這麼遠（要走的公尺數）就直接帶過去
 
 /** 送出去佔多少位元組（中文一個字三個）；伺服器一封只收 4096 */
-const bytes = o => JSON.stringify(o).replace(/[^\0-\x7f]/g, '000').length;
+const r3 = v => Math.round(v * 1000) / 1000, bytes = o => JSON.stringify(o).replace(/[^\0-\x7f]/g, '000').length;
 
 export class Team extends Match {
   /** 房主斷線又接回來時不會重建，走 resume */
-  begin(m) { this.lead = m.lead === this.me; this.ep = m.ep; this.stage = m.stage; this.nid = 0; this.uid = 0; this.out = []; this.book = new Map(); this.temp = new Set(); this.played = new Set(); this.replay = false; this.bar0 = null; this.pin0 = null; this.points = new Map(); this.held = false; this.mark = null; }
+  begin(m) { this.lead = m.lead === this.me; this.ep = m.ep; this.stage = m.stage; this.nid = 0; this.uid = 0; this.out = []; this.book = new Map(); this.temp = new Set(); this.played = new Set(); this.replay = false; this.bar0 = null; this.pin0 = null; this.points = new Map(); this.held = false; this.mark = null; this.fin = false; }
   director() { return this.lead ? new LeadDir(this.g, this) : super.director(); }
   place() { return this.beside(this.g.def.stages[this.stage].spawn); }
   refit(first) { const g = this.g, c = g.combat; if (first) c.reset(applyUpgrades(CARBINE, g.save.ups, g.player)); else c.restore(c.snapshot()); }
@@ -42,7 +43,7 @@ export class Team extends Match {
   point(it) { const id = ++this.uid, off = it.off; this.points.set(id, it); it.off = () => { off(); if (this.points.delete(id)) { this.book.delete('use' + id); this.share('unuse', [id]); } }; this.share('use', [id, { at: it.at, r: it.r, label: it.label, hold: it.hold, near: it.near, keep: it.keep }], 'use' + id); }
   used(id) { const it = this.points.get(id); if (!it || it.done) return; it.done = true; it.on?.(); if (!it.keep) it.off(); }
   /** 補給接回來的人。分成幾封送，n 是第幾封，end 是最後一封 */
-  sync() { let a = [], n = 0, size = 0; const put = end => { this.emit({ k: 'sync', i: this.stage, n: n++, end, a }); a = []; size = 0; }; for (const x of this.book.values()) { const s = bytes(x); if (a.length && size + s > 1500) put(false); a.push(x); size += s; } put(true); }
+  sync() { let a = [], n = 0, size = 0; const put = end => { this.emit({ k: 'sync', i: this.stage, n: n++, end, a }); a = []; size = 0; }; const down = (this.g.level.trees?.t ?? []).flatMap((t, i) => t.down ? [[i, ...t.dir.map(v => Math.round(v * 100) / 100)]] : []), L = [...this.book.values()]; if (down.length) L.unshift(['trees', [down]]); for (const x of L) { const s = bytes(x); if (a.length && size + s > 1500) put(false); a.push(x); size += s; } put(true); }
   on(e, late) {
     if (e.k !== 'sync') return super.on(e, late); if (this.lead) return; if (!e.n) { for (const it of [...this.points.values()]) it.off(); this.points.clear(); this.reach(e.i); }
     this.replay = true; super.on({ k: 'do', a: e.a }); this.replay = false; if (e.end && !this.met) { this.met = true; const g = this.g, p = g.player, at = g.def.stages[this.stage].spawn; if (!p.dead && this.away(at)) p.spawn(...this.beside(at)); }   // 出生點可能被腳本改過
@@ -51,6 +52,13 @@ export class Team extends Match {
   /** 任務腳本走到新的檢查點 */
   checkpoint(i) { this.emit({ k: 'cp', i }); this.reach(i); }
   won() { this.emit({ k: 'win' }); }
+  /** 自己打了一發火箭彈、炸在哪裡 */
+  rocket(q) { q.no = ROCKET + ++this.nades; this.send({ k: 'nade', n: q.no, o: q.p.toArray().map(r3), v: q.d.toArray().map(r3) }); }
+  landed(q) { this.send({ k: 'boom', n: q.no, p: q.p.toArray().map(r3) }); }
+  /** 結尾的過場：鏡頭不還給玩家，倒著的人也看完；隊友的身體先不畫 */
+  finale() { const g = this.g, p = g.player; this.fin = this.dir.solo = true; if (p.dead) { p.dead = false; this.fell = null; this.hud.fallen(false); g.audio.setMuffle(0); } p.hp = 100; for (const q of this.dir.mates) q.t.root.visible = false; }
+  watch() { if (!this.fin) super.watch(); }
+  free() { if (!this.fin) super.free(); }
   resume(m) { if (m.ep !== this.ep) this.wipe({ ep: m.ep, i: m.stage }); else { this.emit({ k: 'cp', i: this.stage }); this.sync(); } }
   // ------------------------------------------------------------ 兩邊都一樣
   /** 記下現在的彈藥；落後太遠的帶過來。倒地的人由伺服器叫回來 */
@@ -62,7 +70,7 @@ export class Team extends Match {
   spawn() { super.spawn(this.beside(this.g.def.stages[this.stage].spawn)); }
   /** 兩個人都倒了，或房主重新整理：清場，回到檢查點。房主重新整理後演出的編號從頭算，演過的紀錄也要清掉 */
   wipe(e) {
-    const g = this.g; this.ep = e.ep; this.stage = e.i; if (g.mission) { g.mission.gen++; g.mission.cancel(); } this.out.length = 0; this.book.clear(); this.temp.clear(); this.played.clear(); this.bar0 = this.pin0 = null; this.points.clear(); this.helps.clear(); this.mark = null; this.fell = null; this.free(); g.enter(this.place(), this.cp); this.hud.fallen(false); this.hud.banner('回到檢查點', g.def.stages[e.i].name); this.play0(e.i);
+    const g = this.g; this.fin = this.dir.solo = false; this.ep = e.ep; this.stage = e.i; if (g.mission) { g.mission.gen++; g.mission.cancel(); } this.out.length = 0; this.book.clear(); this.temp.clear(); this.played.clear(); this.bar0 = this.pin0 = null; this.points.clear(); this.helps.clear(); this.mark = null; this.fell = null; this.free(); g.enter(this.place(), this.cp); this.hud.fallen(false); this.hud.banner('回到檢查點', g.def.stages[e.i].name); this.play0(e.i);
   }
-  close() { const M = this.g.mission; if (M) { M.gen++; M.cancel(); this.g.mission = null; } super.close(); }
+  close() { this.fin = this.dir.solo = false; const M = this.g.mission; if (M) { M.gen++; M.cancel(); this.g.mission = null; } super.close(); }
 }

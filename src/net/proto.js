@@ -2,12 +2,14 @@
 export const PROTO = 3, SEATS = 4, HZ = 20;
 export const MODES = { team: '任務合作', coop: '合作守點', duel: '對戰' };
 /** 任務合作可以玩的章節、每種玩法最多幾個人、最少幾個人才能開始 */
-export const TEAM = ['l1', 'l2', 'l3'], ROOM = { team: 2, coop: 4, duel: 4 }, NEED = { team: 2, coop: 1, duel: 2 };
+export const TEAM = ['l1', 'l2', 'l3', 'l4'], ROOM = { team: 2, coop: 4, duel: 4 }, NEED = { team: 2, coop: 1, duel: 2 };
 export const CALL = ['一號', '二號', '三號', '四號'];
 /** 座位顏色：介面用 CSS，眼睛用線性 HDR。綠色留給敵人。 */
 export const CSS = ['#ffb52e', '#58b8ff', '#ff6aa5', '#f3f7f6'];
 export const EYE = [[1.15, .56, .05], [.06, .42, 1.25], [1.2, .12, .42], [.86, .9, .95]];
 export const KINDS = ['rifle', 'rusher', 'heavy', 'sniper'];
+/** 第四章的戰車借用敵兵的欄位（tank.js 的 row）：種類是這個數字，編號固定 0。火箭彈借用手榴彈的訊息：編號從 ROCKET 起算，v 是飛的方向 */
+export const TANK = KINDS.length, ROCKET = 5e5;
 /** 玩家狀態旗標 */
 export const F = { GROUND: 1, RUN: 2, ADS: 4, RELOAD: 8, DOWN: 16, OUT: 32, TALK: 64, AWAY: 128 };
 /** 玩家狀態陣列的欄位順序；敵兵的也是 */
