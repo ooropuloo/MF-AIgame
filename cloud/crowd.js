@@ -19,7 +19,7 @@ export class Crowd {
   here(q, ip, now) {
     if (!/^[\w-]{16,40}$/.test(q?.i)) return false; const i = q.i, k = q.k === 'm' ? 'm' : 'p', f = Math.min(6, Math.max(0, q.f | 0)), mp = q.m ? 1 : 0, d = day(now), A = this.all; this.sweep(now);
     let o = this.on.get(i); if (!o) {
-      let w = this.rows('SELECT first, far, mp FROM who WHERE id = ?', i)[0]; if (!w) { if (this.flood(ip, now)) return true; w = { first: now, far: f, mp }; this.sql.exec('INSERT INTO who (id, first, last, sec, kind, far, mp) VALUES (?, ?, ?, 0, ?, ?, ?)', i, now, now, k, f, mp); A.n++; A.m += k === 'm'; A.mp += mp; A.far[f]++; A.since ??= now; }
+      let w = this.rows('SELECT first, far, mp FROM who WHERE id = ?', i)[0]; if (!w) { if (q.x || this.flood(ip, now)) return true; w = { first: now, far: f, mp }; this.sql.exec('INSERT INTO who (id, first, last, sec, kind, far, mp) VALUES (?, ?, ?, 0, ?, ?, ?)', i, now, now, k, f, mp); A.n++; A.m += k === 'm'; A.mp += mp; A.far[f]++; A.since ??= now; }
       this.on.set(i, o = { ...w, at: now, put: now, sec: 0, d: '' });
     }
     o.sec += Math.min(LIVE, now - o.at) / 1000; o.at = now; o.k = k; o.f = f; o.m = mp;
