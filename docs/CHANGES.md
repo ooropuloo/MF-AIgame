@@ -139,3 +139,4 @@
 - 2026-12-26 要多支援一章任務合作：① 腳本裡直接看 `m.g.player` 的地方改用 `m.any(p => …)`；提示字用 `m.toast`；直接動到畫面的（`openGate`、`dropGate`、`powerUp`、`lightsOut`、`setCine`、`hud.boss`）要經 `g.match.share()` 送給隊友，並在 `src/net/do.js` 加對應的一行 ② 章節代號加進 `proto.js` 的 `TEAM` ③ 跑 `duo.mjs`。
 - 2026-12-26 測試：`tools/test/team.mjs`（伺服器規則）、`tools/test/duo.mjs`（兩個真瀏覽器；`--touch --size=744x340` 手機尺寸；`--bot` 兩個自動玩家打完整章）。同時跑幾支 `mp.mjs` 時每支要用自己的伺服器（`--ws=`），一台最多兩間房，擠在一起會假失敗。
 - 2026-12-26 樣式名稱 `.ch` 是進場大標專用（預設透明），別的地方不要拿來當類別名稱。
+- 2026-12-26 主線｜src/game/combat.js、tools/test/nade.mjs（新）｜**修：單人模式丟不出手榴彈**（扣一顆，但沒有手榴彈、沒爆炸、沒傷害）。加多人連線時把 `spawnNade` 寫進 `g.match?.thrown(…)` 的參數裡，單人沒有 `match`，整個呼叫連同參數都不會執行。規則：`?.` 後面的括號裡不要放一定要做的動作，先做完、存成變數再傳。改到投擲、武器或連線事件要跑 `nade.mjs`（單人四章、任務合作、守點，真的點按鈕，要飛得出去、會爆、炸得死人）。
