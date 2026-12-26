@@ -15,5 +15,5 @@ const P = {
   pause: '<path d="M7 4.500h3.500v15H7zM13.5 4.500H17v15h-3.500z"/>',
 };
 /** 手機操作說明的順序 */
-export const TOUCH = [['fire', '開火（左右各一顆）'], ['ads', '開鏡'], ['reload', '換彈'], ['nade', '手榴彈'], ['meteor', '隕石法陣（14 秒一次，落地後會燒）'], ['melee', '近戰'], ['crouch', '蹲下'], ['jump', '跳躍'], ['use', '互動'], ['swap', '切換武器'], ['light', '手電筒'], ...(__SOLO__ ? [] : [['mic', '麥克風（多人）']]), ['pause', '暫停']];
+export const TOUCH = [['fire', '開火（左右各一顆）'], ['ads', '開鏡'], ['reload', '換彈'], ['nade', '手榴彈'], ['meteor', '隕石法陣（14 秒一次，落下一陣隕石，地面會燒；不會傷到自己）'], ['melee', '近戰'], ['crouch', '蹲下'], ['jump', '跳躍'], ['use', '互動'], ['swap', '切換武器'], ['light', '手電筒'], ...(__SOLO__ ? [] : [['mic', '麥克風（多人）']]), ['pause', '暫停']];
 export const icon = k => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${P[k] || P[k.replace(/L$/, '')]}</svg>`;

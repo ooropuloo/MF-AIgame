@@ -156,7 +156,7 @@ class Game {
   }
   tickDrops(dt) {
     for (let i = this.drops.length; i--;) { const q = this.drops[i]; if ((q.t -= dt) > 0) continue; this.drops.splice(i, 1); this.fx.crash(q.c, q.r); this.audio.play(q.snd, { pos: q.c }); this.audio.play('impact_metal', { pos: q.c }); this.player.shake(clamp(1 - this.player.pos.distanceTo(q.c) / 14, 0, 1) * .8); this.dir.noise(q.c, 30);
-      for (const f of [...this.dir.list]) { const d = Math.hypot(f.pos.x - q.c.x, f.pos.z - q.c.z); if (!f.dead && d < q.r && Math.abs(f.pos.y - q.c.y) < 1.2) this.combat.wound(f, 'torso', q.dmg, V(f.pos.x - q.c.x, .4, f.pos.z - q.c.z).normalize(), V(f.pos.x, f.pos.y + 1.4, f.pos.z), true, 260); } if (this.player.pos.distanceTo(q.c) < q.r) this.hurt(70, q.c, 'blast'); }
+      for (const f of q.dmg ? [...this.dir.list] : []) { const d = Math.hypot(f.pos.x - q.c.x, f.pos.z - q.c.z); if (!f.dead && d < q.r && Math.abs(f.pos.y - q.c.y) < 1.2) this.combat.wound(f, 'torso', q.dmg, V(f.pos.x - q.c.x, .4, f.pos.z - q.c.z).normalize(), V(f.pos.x, f.pos.y + 1.4, f.pos.z), true, 260); } if (this.player.pos.distanceTo(q.c) < q.r) this.hurt(70, q.c, 'blast'); }
   }
   /** 樹倒到地上：沿樹幹揚起塵土 */
   onTimber = t => { const p = V(t.x + t.dir[0] * t.h * .55, 0, t.z + t.dir[1] * t.h * .55); p.y = this.nav.height(p.x, p.z) + .1; for (const k of [.25, .5, .8]) { const q = V(t.x + t.dir[0] * t.h * k, 0, t.z + t.dir[1] * t.h * k); q.y = this.nav.height(q.x, q.z) + .1; this.fx.crash(q, .8, [.26, .21, .15]); } this.audio.play('branch', { pos: p, gain: 1.6 }); this.audio.play('rubble', { pos: p }); this.player.shake(clamp(1 - this.player.pos.distanceTo(p) / 16, 0, 1) * .5); };
