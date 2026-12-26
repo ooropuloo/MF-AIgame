@@ -1,12 +1,12 @@
 // 伺服器端的戰場：沒有畫面，只有碰撞、導航和敵兵的腦袋。敵兵程式就是單人模式那一份（src/game/ai.js）。
 import * as THREE from 'three';
-import { readFileSync, existsSync } from 'node:fs'; import { resolve } from 'node:path';
+import { meta } from '#maps';
 import { initPhysics } from '../src/core/physics.js';
 import { Nav } from '../src/game/nav.js';
 import { World } from '../src/game/world.js';
 import { Director, DIFF } from '../src/game/ai.js';
 import { KINDS } from '../src/net/proto.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), nop = () => {}, r2 = v => Math.round(v * 100) / 100, ROOT = resolve(import.meta.dirname, '..');
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), nop = () => {}, r2 = v => Math.round(v * 100) / 100;
 
 /** 替身：敵兵程式會叫模型擺姿勢、開火、換彈，這裡只把動作記下來轉告玩家。 */
 class Body {
@@ -56,9 +56,6 @@ export class NetDirector extends Director {
   /** 每隻一列，欄位順序見 proto.js 的 E */
   rows() { return this.list.filter(f => !f.dead).map(f => [f.nid, KINDS.indexOf(f.kind), r2(f.pos.x), r2(f.pos.y), r2(f.pos.z), r2(f.yaw), r2(f.look.x), r2(f.look.y), r2(f.look.z), r2(f.reloadT > 0 ? .2 : f.aimW || 0), r2(f.crouch), Math.ceil(f.hp), r2(f.aimK || 0)]); }
 }
-
-const metas = new Map(), DIRS = process.env.COLD_DEV ? ['public', 'dist'] : ['dist', 'public'];   // 開發時讀還沒打包的關卡
-function meta(id) { let m = metas.get(id); const p = DIRS.map(d => resolve(ROOT, d, 'assets/levels', id, 'level.json')).find(existsSync); if (!m || m.p !== p) metas.set(id, m = { p, j: JSON.parse(readFileSync(p, 'utf8')) }); return m.j; }
 
 export class Sim {
   static async open(id) { const s = new Sim(); s.phys = await initPhysics(); s.build(meta(id)); return s; }

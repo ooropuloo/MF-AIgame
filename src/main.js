@@ -5,7 +5,7 @@ import '@fontsource/barlow-condensed/latin-600.css';
 import '@fontsource/barlow-condensed/latin-700.css';
 import './ui/hud.css';
 import { Engine, QUALITY } from './core/engine.js';
-import { report, mark, where, watchErrors, device, inspect } from './core/report.js';
+import { report, mark, where, watchErrors, device, inspect } from './core/report.js'; import { here } from './core/here.js';
 import { Level } from './core/level.js';
 import { initPhysics } from './core/physics.js';
 import { AudioEngine } from './core/audio.js';
@@ -45,7 +45,7 @@ class Game {
   newStats() { return { shots: 0, hits: 0, kills: 0, heads: 0, nades: 0, deaths: 0, dmg: 0, intel: 0, score: 0 }; }
   // ------------------------------------------------------------ 開機
   async boot() {
-    watchErrors(); mark('啟動 ' + this.version); const ui = document.getElementById('ui'), canvas = document.getElementById('c'); this.audio = new AudioEngine('assets/audio/'); this.hud = new Hud(ui, this); this.hud.show('load'); await frame();
+    watchErrors(); mark('啟動 ' + this.version); here(this); const ui = document.getElementById('ui'), canvas = document.getElementById('c'); this.audio = new AudioEngine('assets/audio/'); this.hud = new Hud(ui, this); this.hud.show('load'); await frame();
     const e = this.e = new Engine(canvas, this.pickQuality()); e.look.fade = 0; await e.tex.init(); device(e); this.input = new Input(canvas); this.input.onUnlock = () => { if (this.state === 'play' && !this.bot) this.pause(); }; document.addEventListener('visibilitychange', () => { if (document.hidden && !this.bot && !this.manual) this.pause(); }); canvas.addEventListener('webglcontextlost', ev => { ev.preventDefault(); report('繪圖環境遺失', { state: this.state, where: where(), reason: ev.statusMessage || '' }); this.lost(); }); this.touch = new Touch(ui, this.input, this); this.hud.root.append(...Object.values(this.hud.scr)); this.applySettings(); this.hud.credits(CREDITS);
     const P = { phys: 0, audio: 0, foe: 0, gun: 0, level: 0 }, W = { phys: .06, audio: .2, foe: .12, gun: .1, level: .52 }, up = t => this.hud.loading(Object.keys(P).reduce((s, k) => s + P[k] * W[k], 0), t);
     const foes = this.foeMats = [], keep = q => { q.userData.tint0 = q.uniforms.uTint.value.clone(); q.uniforms.uTint.value.multiplyScalar(this.def?.foe ?? 1); foes.push(q); return q; }, mk = (m, role) => role === 'eyes' ? eyesMaterial(e, m.map, m.color) : keep(dynMaterial(e, { map: m.map, nor: m.normalMap, orm: m.roughnessMap, tint: m.color.toArray().map(v => v * (role === 'gun' ? 1.1 : .50)), roughAdd: role === 'gun' ? .02 : .06, desat: role === 'body' ? .8 : .45, colorAO: true, ormAO: true, cloth: role === 'body' && CLOTH }));

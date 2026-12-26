@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 
 /** 裝置回報：錯誤與繪圖狀態送回伺服器的記錄檔（aigame_report.log）。手機沒有主控台可以看，只有這裡查得到原因。 */
-const seen = new Set(), t0 = performance.now(); let left = 120, stage = '開頁';
+const seen = new Set(), t0 = performance.now(); let left = __CLOUD__ ? 20 : 120, stage = '開頁';
+/** 公開的雲端版只送錯誤，附上系統、瀏覽器和進行到哪一步；其他步驟和裝置細節都不送 */
+const FAULT = new Set(['錯誤', '未處理', '繪圖環境遺失', 'error']), brief = () => `［${/iPhone|iPad|Android|Windows|Macintosh|CrOS|Linux/.exec(navigator.userAgent)?.[0] || '其他'} ${/(CriOS|FxiOS|EdgiOS|SamsungBrowser|Edg|Firefox|Chrome|Version)\/\d+/.exec(navigator.userAgent)?.[0] || ''} ${innerWidth}×${innerHeight}　${__BUILD__}　${stage}］`;
 export function report(kind, data = '') {
-  if (__SOLO__) return; const s = `${kind} ${typeof data === 'string' ? data : JSON.stringify(data)}`.slice(0, 3000); if (left <= 0 || seen.has(s)) return; seen.add(s); left--;
-  fetch('report', { method: 'POST', body: `${((performance.now() - t0) / 1000).toFixed(1)}s ${s}`, keepalive: true }).catch(() => {});
+  if (__SOLO__ || (__CLOUD__ && !FAULT.has(kind))) return; const s = `${kind} ${typeof data === 'string' ? data : JSON.stringify(data)}`.slice(0, __CLOUD__ ? 1200 : 3000); if (left <= 0 || seen.has(s)) return; seen.add(s); left--;
+  fetch('report', { method: 'POST', body: `${((performance.now() - t0) / 1000).toFixed(1)}s ${__CLOUD__ ? brief() + ' ' : ''}${s}`, keepalive: true }).catch(() => {});
 }
 /** 記下目前進行到哪一步，出事時才知道是在哪裡斷的。 */
 export const mark = s => { stage = s; report('步驟', s); };
@@ -20,7 +22,7 @@ export function device(e) {
 }
 /** 多畫一格，逐一檢查每道繪圖有沒有報錯，再抽樣每張緩衝：平均顏色、壞值（NaN／無限大）比例。 */
 export function inspect(e, label) {
-  if (__SOLO__) return; const { r, gl } = e, bad = [], real = r.render; let n = 0; if (gl.isContextLost()) return report('檢查', label + '：繪圖環境已遺失'); while (gl.getError()) if (++n > 20) break;
+  if (__SOLO__ || __CLOUD__) return; const { r, gl } = e, bad = [], real = r.render; let n = 0; if (gl.isContextLost()) return report('檢查', label + '：繪圖環境已遺失'); while (gl.getError()) if (++n > 20) break;
   n = 0; r.render = function (sc, c) { real.call(r, sc, c); n++; const g = gl.getError(), t = r.getRenderTarget(); if (g && bad.length < 8) bad.push([n, g, t ? `${t.width}x${t.height}` : '畫布', sc === e.qs ? '後製' : sc === e.scene ? '場景' : '其他']); };
   try { e.render(1e-4); } catch (err) { report('錯誤', '檢查時 ' + (err?.stack || err)); } finally { r.render = real; }
   const px = new Uint8Array(16 * 8 * 4), avg = () => { let a = [0, 0, 0], k = 0, m = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 127) k++; else { m++; for (let j = 0; j < 3; j++) a[j] += px[i + j]; } return [...a.map(v => m ? Math.round(v / m) : -1), k]; };

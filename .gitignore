@@ -2,6 +2,8 @@ node_modules/
 dist/
 dist-pages/
 .runtime/
+cloud/gen/
+.wrangler/
 *.log
 __pycache__/
 

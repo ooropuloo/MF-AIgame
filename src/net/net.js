@@ -1,14 +1,14 @@
 // 多人連線的大廳：名字、開房間、房號、名單、開始、結算。比賽本身在 match.js。
-import { h } from '../ui/hud.js';
+import { h } from '../ui/hud.js'; import { icon } from '../ui/icons.js';
 import { ARENAS } from '../game/levels/index.js';
 import { Link } from './link.js';
 import { Match } from './match.js';
 import { Voice } from './voice.js';
 import { MODES, CSS, SEATS, CALL, DUEL } from './proto.js';
-const WHY = { version: '遊戲更新過了，請重新整理頁面。', stale: '房間開著太久沒有開始，讓給別人了。', none: '沒有這個房號。', full: '這個房間滿了。', lost: '連不上伺服器。', elsewhere: '這個座位在另一個視窗連上了。', seat: '離開太久，座位已經收回。' };
+const WHY = { version: '遊戲更新過了，請重新整理頁面。', alone: '一直沒有人進來，房間已經關閉。', idle: '一直沒有開始，房間已經關閉。', none: '沒有這個房號。', full: '這個房間滿了。', lost: __CLOUD__ ? '連不上房間。如果一直連不上，可能是今天的免費額度用完了，早上八點恢復。單人可以照常玩。' : '連不上伺服器。', elsewhere: '這個座位在另一個視窗連上了。', seat: '離開太久，座位已經收回。' };
 const FEW = n => '零一兩三四五六七八九十'[n] ?? n, busy = n => `最多開${FEW(n)}間房，現在都開滿了。可以加入公開的房間，或跟朋友要房號。`;
 const DIFF = { easy: '新兵', normal: '老兵', hard: '冷光' };
-const RULE = { coop: '一到四人守住手術教室，一共八波。隊友倒地，靠過去就能救。', duel: `二到四人各自為戰，先拿 ${DUEL.score} 分的人贏，時間六分鐘。` };
+const RULE = { coop: '一到四人守住手術教室，共八波。隊友倒地，靠過去就能救。', duel: `二到四人各自為戰，先拿 ${DUEL.score} 分的人贏，時間六分鐘。` };
 const seg = (k, O) => `<div class="seg" data-k="${k}">${O.map(([v, t]) => `<button data-a="n:${k}" data-v="${v}">${t}</button>`).join('')}</div>`, clock = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
 
 export class Net {
@@ -17,11 +17,11 @@ export class Net {
     this.me = 0; this.room = null; this.match = null; this.code = ''; this.todo = null; this.https = ''; this.voice = new Voice(this);
     this.link = new Link({ down: () => this.note('連線斷了，正在重新連線。'), fail: why => this.fail(why), message: m => this.take(m), voice: b => this.voice.hear(b) }); const H = g.hud;
     this.p1 = H.page('net', `<div class="scr pane" data-back="n:back"><div class="box nt"><h2>多人連線</h2><div class="nc"><section><label class="nl">名字<input type="text" maxlength="10" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="冷光"></label><div class="nl">開新房間<em></em><div class="nb"><button data-a="n:make" data-v="coop">合作守點</button><button data-a="n:make" data-v="duel">對戰</button></div></div><p class="nm"></p></section><section><div class="seg tb"><button data-a="n:tab" data-v="list">公開的房間</button><button data-a="n:tab" data-v="code">輸入房號</button></div><div class="pn"><div class="rl"></div><div class="kp"><div class="cd"><b></b><b></b><b></b><b></b></div><div class="ky">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="n:key" data-v="${n}">${n}</button>`).join('')}<button data-a="n:del" class="s">刪除</button><button data-a="n:key" data-v="0">0</button><button data-a="n:join" class="s">加入</button></div></div></div></section></div><div class="btns foot"><button data-a="n:back">返回</button></div></div></div>`);
-    this.p2 = H.page('room', `<div class="scr pane" data-back="n:leave"><div class="box nt"><div class="rh"><p><small>房號</small><b></b></p><div class="nb"><button data-a="n:share">複製邀請連結</button><button data-a="n:mic">開麥克風</button></div></div><div class="nc"><section class="ps"></section><section><div class="row"><span>玩法</span>${seg('mode', Object.entries(MODES))}</div><div class="row df"><span>難度</span>${seg('diff', Object.entries(DIFF))}</div><div class="row"><span>房間</span>${seg('pub', [['1', '公開'], ['0', '不公開']])}</div><p class="ru"></p><p class="nm"></p></section></div><div class="btns foot rf"><button data-a="n:go" data-first>開始</button><button data-a="n:leave">離開房間</button></div></div></div>`);
-    this.p3 = H.page('score', `<div class="scr pane" data-back="n:room"><div class="box nt"><h2></h2><p class="ru"></p><table><thead><tr></tr></thead><tbody></tbody></table><div class="btns foot rf"><button data-a="n:room">回到房間</button><button data-a="n:leave">離開</button></div></div></div>`);
+    this.p2 = H.page('room', `<div class="scr pane" data-back="n:leave"><div class="box nt"><div class="rh"><p><small>房號</small><b></b></p><div class="nb"><button data-a="n:share">複製邀請連結</button><button data-a="n:mic">開麥克風</button></div></div><div class="nc"><section class="ps"></section><section><div class="row"><span>玩法</span>${seg('mode', Object.entries(MODES))}</div><div class="row df"><span>難度</span>${seg('diff', Object.entries(DIFF))}</div><div class="row"><span>房間</span>${seg('pub', [['1', '公開'], ['0', '不公開']])}</div><p class="ru"></p><p class="nm"></p></section></div><div class="btns foot rf"><button data-a="n:go" data-first>開始</button><button data-a="n:leave">離開房間</button><div class="cw"><span></span><b></b><em>後關閉房間</em><button data-a="n:stay">再等一下</button></div></div></div></div>`);
+    this.p3 = H.page('score', `<div class="scr pane" data-back="n:room"><div class="box nt"><h2></h2><p class="ru"></p><table><thead><tr></tr></thead><tbody></tbody></table><div class="btns foot rf"><button data-a="n:room">回到房間</button><button data-a="n:leave">離開</button><div class="cw q"><span></span><b></b><em>後關閉房間</em><button data-a="n:stay">再等一下</button></div></div></div></div>`);
     const I = this.input = this.p1.querySelector('input'); I.value = g.settings.name || ''; I.onchange = () => { g.settings.name = I.value = I.value.trim(); g.applySettings(); }; I.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') I.blur(); }; I.onblur = () => scrollTo(0, 0);   // iPhone 收鍵盤後畫面會停在被推上去的位置
     addEventListener('keydown', e => { if (g.hud.on !== 'net' || e.target === I) return; if (/^\d$/.test(e.key)) { this.tab('code'); this.action('key', e.key); } else if (e.key === 'Backspace') this.action('del'); });
-    this.tab('list');
+    this.tab('list'); this.seats = []; this.due = 0; setInterval(() => this.beat(), 150);
   }
   get host() { return this.room?.host === this.me; }
   get modeName() { return MODES[this.room?.mode] || '多人連線'; }
@@ -47,7 +47,7 @@ export class Net {
   join() { if (this.code.length === 4) this.ask({ t: 'join', code: this.code }); else this.note('房號是四個數字。'); }
   action(a, v) {
     if (__SOLO__) return; const L = this.link; if (a === 'open') this.open(); else if (a === 'back') { L.quit(); this.g.hud.show('menu'); } else if (a === 'make') this.ask({ t: 'make', mode: v, pub: this.g.settings.pub !== false }); else if (a === 'tab') this.tab(v); else if (a === 'pick') this.ask({ t: 'join', code: v }); else if (a === 'key') { if (this.code.length < 4) { this.code += v; this.dots(); if (this.code.length === 4) this.join(); } } else if (a === 'del') { this.code = this.code.slice(0, -1); this.dots(); } else if (a === 'join') this.join();
-    else if (a === 'mode' || a === 'diff') { if (this.host) L.raw({ t: 'set', [a]: v }); } else if (a === 'pub') { if (this.host) { this.g.settings.pub = v === '1'; this.g.applySettings(); L.raw({ t: 'set', pub: v === '1' }); } } else if (a === 'go') L.raw({ t: 'go' }); else if (a === 'share') this.share(); else if (a === 'mic') this.voice.toggle(); else if (a === 'leave') this.leave(); else if (a === 'room') this.lobby();
+    else if (a === 'mode' || a === 'diff') { if (this.host) L.raw({ t: 'set', [a]: v }); } else if (a === 'pub') { if (this.host) { this.g.settings.pub = v === '1'; this.g.applySettings(); L.raw({ t: 'set', pub: v === '1' }); } } else if (a === 'go') L.raw({ t: 'go' }); else if (a === 'stay') L.raw({ t: 'stay' }); else if (a === 'share') this.share(); else if (a === 'mic') this.voice.toggle(); else if (a === 'leave') this.leave(); else if (a === 'room') this.lobby();
   }
   async share() {
     const u = this.link2(); if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: '冷光', text: `房號 ${this.room.code}`, url: u.href }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -59,9 +59,9 @@ export class Net {
     switch (m.t) {
       case 'hi': this.https = m.https || ''; this.left(m); if (m.lost && (this.room || M)) { this.drop('seat'); return; } if (this.todo) { this.link.raw(this.todo); this.todo = null; } else if (!this.room) this.note(''); break;
       case 'n': this.left(m); break;
-      case 'no': if (m.why === 'stale') { this.fail('stale'); break; } this.note(m.why === 'busy' ? busy(m.max) : WHY[m.why] || '伺服器沒有接受。'); this.code = ''; this.dots(); if (m.why === 'version') this.link.quit(); break;
-      case 'in': this.me = m.you; this.code = m.code; break;
-      case 'room': { const was = this.room; this.room = m; this.me = m.you; this.draw(); if (!was) this.note(''); if (m.phase === 'lobby' && !M && !this.loading && this.g.hud.on !== 'score' && this.g.state !== 'load') this.lobby(); break; }
+      case 'no': if (m.why === 'alone' || m.why === 'idle') { this.fail(m.why); break; } this.note(m.why === 'busy' ? busy(m.max) : WHY[m.why] || '伺服器沒有接受。'); this.code = ''; this.dots(); if (m.why === 'version') this.link.quit(); break;
+      case 'in': this.me = m.you; this.code = m.code; this.note(''); break;
+      case 'room': { const was = this.room; this.room = m; this.me = m.you; this.due = Date.now() + m.left; this.draw(); if (!was) this.note(''); if (m.phase === 'lobby' && !M && !this.loading && this.g.hud.on !== 'score' && this.g.state !== 'load') this.lobby(); break; }
       case 'load': this.load(ARENAS[m.arena]); break;
       case 'go': this.close(); this.loading = false; this.match = this.g.match = new Match(this.g, this, m); break;
       case 'x': M?.q.push(m); break;
@@ -75,8 +75,13 @@ export class Net {
   }
   lobby() { this.draw(); this.g.hud.show(this.room ? 'room' : 'net'); }
   draw() {
-    const r = this.room; if (!r) return; const p = this.p2, $ = s => p.querySelector(s), me = this.host, n = r.list.length, need = r.mode === 'duel' && n < 2; $('.rh b').textContent = r.code; const S = $('.ps'); S.replaceChildren(...Array.from({ length: SEATS }, (_, i) => { const q = r.list.find(q => q.id === i + 1), e = h('<p><i></i><b></b><em></em></p>'); e.style.setProperty('--c', CSS[i]); e.className = q ? this.voice.heard(q.id) ? 'talk' : '' : 'no'; e.children[1].textContent = q ? q.name : '空位'; e.children[2].textContent = q ? !q.on ? '斷線' : q.id === this.me ? '你' : q.id === r.host ? '房主' : CALL[i] : ''; return e; }));
-    for (const b of p.querySelectorAll('.seg button')) { const k = b.parentNode.dataset.k; b.classList.toggle('on', b.dataset.v === (k === 'pub' ? String(+r.pub) : r[k])); b.disabled = !me; } $('.df').hidden = r.mode !== 'coop'; $('.ru').textContent = RULE[r.mode] + (r.pub ? '' : '不公開：朋友要用房號或邀請連結才能進來。'); const go = $('[data-a="n:go"]'); go.disabled = !me || need; go.textContent = need ? '等另一位玩家加入' : me ? '開始' : '等房主開始'; this.voice.paint();
+    const r = this.room; if (!r) return; const p = this.p2, $ = s => p.querySelector(s), me = this.host, need = r.mode === 'duel' && r.list.filter(q => q.on).length < 2; $('.rh b').textContent = r.code; this.seats = Array.from({ length: SEATS }, (_, i) => { const q = r.list.find(q => q.id === i + 1), e = h(`<p><i></i><b></b><span class="mi">${icon('mic')}</span><em></em></p>`); e.style.setProperty('--c', CSS[i]); e.className = q ? '' : 'no'; e.children[1].textContent = q ? q.name : '空位'; e.children[3].textContent = q ? !q.on ? '暫離' : q.id === this.me ? '你' : q.id === r.host ? '房主' : CALL[i] : ''; return e; }); $('.ps').replaceChildren(...this.seats);
+    for (const b of p.querySelectorAll('.seg button')) { const k = b.parentNode.dataset.k; b.classList.toggle('on', b.dataset.v === (k === 'pub' ? String(+r.pub) : r[k])); b.disabled = !me; } $('.df').hidden = r.mode !== 'coop'; $('.ru').textContent = RULE[r.mode] + (r.pub ? '' : '不公開：要有房號或邀請連結。'); const go = $('[data-a="n:go"]'); go.disabled = !me || need; go.textContent = need ? '等另一位玩家加入' : me ? '開始' : '等房主開始'; this.voice.paint(); this.beat();
+  }
+  /** 在房間等人時：誰在講話，還有多久房間會關。最後一分鐘變明顯，可以按「再等一下」 */
+  beat() {
+    const r = this.room; if (r?.phase !== 'lobby') return; this.seats.forEach((e, i) => e.classList.toggle('talk', this.voice.heard(i + 1))); const s = Math.max(0, Math.ceil((this.due - Date.now()) / 1000));
+    for (const p of [this.p2, this.p3]) { const e = p.querySelector('.cw'); e.classList.toggle('hot', s <= 60); e.classList.toggle('last', s <= 10); e.children[0].textContent = r.list.length > 1 ? '等待開始' : '等人加入'; e.children[1].textContent = clock(s); }
   }
   // ------------------------------------------------------------ 結束與離開
   end(m) {

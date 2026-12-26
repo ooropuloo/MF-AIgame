@@ -41,9 +41,8 @@ export class Voice {
     const c = this.audio.ctx, o = new Uint8Array(buf); if (!c || c.state !== 'running' || o.length < 7) return; const id = o[0], { x } = unpack(o.subarray(1)), k = c.sampleRate / RATE; let p = this.mix.get(id); if (!p) { const lp = c.createBiquadFilter(), hp = c.createBiquadFilter(), g = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = 5600; hp.type = 'highpass'; hp.frequency.value = 210; g.gain.value = 2.1; lp.connect(hp).connect(g).connect(this.audio.bus.radio); this.mix.set(id, p = { in: lp, t: 0, e: 0, f: 0 }); }
     const now = c.currentTime, fresh = p.t < now + .012; if (fresh) { p.t = Math.ceil((now + .09) * c.sampleRate) / c.sampleRate; p.e = 0; p.f = 0; } else if (p.t > now + .5) return;   // 積太多就丟，不然會越講越慢
     const n = Math.floor((x.length - p.f) * k), b = c.createBuffer(1, n, c.sampleRate), y = b.getChannelData(0); let q = p.f; for (let i = 0; i < n; i++, q += 1 / k) { const j = Math.floor(q), a = j ? x[j - 1] : p.e; y[i] = a + (x[Math.min(j, x.length - 1)] - a) * (q - j); } p.f = Math.max(0, q - x.length); p.e = x[x.length - 1]; if (fresh) for (let i = 0; i < 96 && i < n; i++) y[i] *= i / 96;
-    const s = c.createBufferSource(); s.buffer = b; s.connect(p.in); s.start(p.t); p.t += n / c.sampleRate; const w = performance.now(); if (w - (this.last.get(id) ?? 0) > 320) this.redraw(); this.last.set(id, w); if (w - (this.dk ?? 0) > 240) { this.dk = w; this.audio.duck(.34, .5); }   // 有人講話時，槍聲和音樂先讓一點
+    const s = c.createBufferSource(); s.buffer = b; s.connect(p.in); s.start(p.t); p.t += n / c.sampleRate; const w = performance.now(); this.last.set(id, w); if (w - (this.dk ?? 0) > 240) { this.dk = w; this.audio.duck(.34, .5); }   // 有人講話時，槍聲和音樂先讓一點
   }
-  redraw() { if (this.net.g.hud.on === 'room') { this.net.draw(); clearTimeout(this.rt); this.rt = setTimeout(() => this.net.draw(), 420); } }
   /** 按鈕的樣子：關著、開著、正在送 */
   paint() { const b = this.net.g.touch.b.mic, e = this.net.p2?.querySelector('[data-a="n:mic"]'); b.classList.toggle('live', this.on); b.classList.toggle('tk', this.talking); if (e) { e.textContent = this.on ? '關麥克風' : '開麥克風'; e.classList.toggle('on', this.on); } }
 }

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0f11"><meta name="robots" content="noindex,nofollow"><meta name="format-detection" content="telephone=no">
+<title>冷光　玩家人數</title><link rel="icon" href="data:,">
+<style>
+:root { --bg: #0a0f11; --card: #10171a; --line: #223036; --txt: #eef3f2; --dim: #9fb0b3; --bar: #2f9e8f; --on: #c9ff2f; --num: ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, sans-serif; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } html { background: var(--bg); color: var(--txt); font: 500 16px/1.6 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif; -webkit-text-size-adjust: 100%; } [hidden] { display: none !important; }
+body { margin: 0 auto; max-width: 620px; padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(36px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; } h1 { font-size: 20px; margin: 0; letter-spacing: .06em; } header span, .sub { color: var(--dim); font-size: 14px; }
+section { background: var(--card); border-radius: 10px; padding: 16px 18px; margin-bottom: 12px; } h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; color: var(--dim); }
+.big { font: 600 84px/1 var(--num); font-variant-numeric: tabular-nums; margin: 2px 0 6px; } .big small { font-size: 22px; font-weight: 500; color: var(--dim); margin-left: 10px; } .big i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--line); margin-right: 14px; vertical-align: .32em; } .big.any i { background: var(--on); }
+.at { margin: 0; } .at + .at { margin-top: 2px; } .at span { white-space: nowrap; } .at span { display: inline-block; } .at b { font-weight: 600; font-variant-numeric: tabular-nums; } .at span:not(:last-child)::after { content: '・'; color: var(--dim); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; } .tiles section { margin: 0; } .tiles h2 { margin-bottom: 4px; } .tiles b { font: 600 34px/1.15 var(--num); font-variant-numeric: tabular-nums; } .tiles b small { font-size: 16px; font-weight: 500; color: var(--dim); margin-left: 4px; }
+.days { position: relative; height: 168px; margin-left: 36px; border-bottom: 1px solid var(--line); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; } .days hr { overflow: visible; position: absolute; left: 0; right: 0; margin: 0; border: 0; border-top: 1px solid var(--line); pointer-events: none; } .days hr::before { content: attr(data-v); position: absolute; right: calc(100% + 6px); top: -.75em; font: 500 12px/1.5 var(--num); color: var(--dim); }
+.days button { position: relative; z-index: 1; appearance: none; border: 0; background: none; padding: 0; color: inherit; font: inherit; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; cursor: pointer; } .days i { display: block; width: min(24px, calc(100% - 4px)); background: var(--bar); border-radius: 4px 4px 0 0; } .days em { font: 600 13px/1.5 var(--num); } .days button:hover i, .days button:focus-visible i, .days .sel i { filter: brightness(1.35); } button:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+.xs { margin-left: 36px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; } .xs span { font: 500 11px/1.9 var(--num); color: var(--dim); text-align: center; white-space: nowrap; overflow: visible; min-width: 0; display: flex; justify-content: center; } .tip { min-height: 1.6em; margin: 8px 0 0; font-size: 14px; color: var(--txt); }
+.far { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; align-items: center; } .far span { font-size: 15px; } .far div { display: flex; align-items: center; gap: 8px; } .far i { display: block; height: 14px; min-width: 2px; background: var(--bar); border-radius: 0 4px 4px 0; } .far b { font: 600 15px/1.3 var(--num); font-variant-numeric: tabular-nums; }
+.meter { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 8px 0 6px; } .meter i { display: block; height: 100%; background: var(--bar); } details { margin-top: 10px; } summary { cursor: pointer; color: var(--dim); font-size: 14px; padding: 4px 0; } table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; } th { color: var(--dim); font-weight: 500; } th, td { text-align: right; padding: 5px 0; border-bottom: 1px solid var(--line); } th:first-child, td:first-child { text-align: left; }
+.say { margin: 0; color: var(--dim); font-size: 14px; } .say + .say { margin-top: 8px; } .say button, #again { appearance: none; font: inherit; color: var(--txt); background: var(--line); border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; } .say button { margin-top: 6px; } ol { margin: 6px 0 0; padding: 0; list-style: none; } ol li { font-size: 13px; line-height: 1.5; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; } ol time { color: var(--dim); margin-right: 8px; }
+#no { text-align: center; padding: 18vh 8px; } #no p { margin: 0 0 10px; } #page.old { opacity: .55; }
+</style>
+</head>
+<body>
+<div id="no"><p>正在讀取。</p></div>
+<main id="page" hidden>
+  <header><h1>冷光　玩家人數</h1><span id="when"></span></header>
+  <section><h2>現在在線上</h2><p class="big" id="now"></p><p class="at" id="dev"></p><p class="at" id="at"></p></section>
+  <div class="tiles"><section><h2>今天來過</h2><b id="d"></b></section><section><h2>累計來過</h2><b id="all"></b></section><section><h2>今天最多同時</h2><b id="peak"></b></section><section><h2>平均玩多久</h2><b id="avg"></b></section></div>
+  <section><h2>最近 14 天，每天來過幾人</h2><div class="days" id="days"></div><div class="xs" id="xs"></div><p class="tip" id="tip" aria-live="polite"></p><details><summary>看表格</summary><table><thead><tr><th>日期</th><th>來過</th><th>第一次來</th><th>最多同時</th><th>平均玩</th></tr></thead><tbody id="rows"></tbody></table></details></section>
+  <section><h2>累計有幾人玩到這裡</h2><div class="far" id="far"></div></section>
+  <section><h2>多人連線</h2><p class="at" id="rooms"></p></section>
+  <section><h2>今天的免費額度</h2><p class="at" id="quota"></p><div class="meter"><i id="qbar"></i></div><p class="say">用完的話，多人連線和這一頁會停到早上八點；單人照常能玩。</p></section>
+  <section id="err" hidden><h2>玩家裝置回報的錯誤</h2><details><summary id="errn"></summary><ol id="errs"></ol></details></section>
+  <section><p class="say" id="how"></p><p class="say" id="me"></p></section>
+</main>
+<script>
+const $ = i => document.getElementById(i), el = (t, x = '', c = '') => { const e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; }, KEY = 'cold.stats', ID = 'cold.id', PLACE = ['剛打開', '選單', '第一章', '第二章', '第三章', '第四章', '破關'], z = n => String(n).padStart(2, '0');
+const keep = { get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* 不能存就算了 */ } } };
+const key = decodeURIComponent(location.hash.slice(1)) || keep.get(KEY), ask = (q = '', o = {}) => fetch('/stats.json' + q, { ...o, headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
+const mins = s => s < 60 ? [Math.round(s), '秒'] : s < 5940 ? [Math.round(s / 60), '分'] : [(s / 3600).toFixed(1), '小時'], num = n => typeof n === 'number' ? n.toLocaleString('en-US') : String(n), put = (e, n, u) => e.replaceChildren(num(n), el('small', u)), tw = t => new Date(t + 288e5), date = t => tw(t).toISOString().slice(0, 10), hm = t => `${z(tw(t).getUTCHours())}:${z(tw(t).getUTCMinutes())}`, md = d => `${+d.slice(5, 7)}/${+d.slice(8)}`, week = d => '日一二三四五六'[new Date(d + 'T00:00Z').getUTCDay()];
+let sel = '', wait = 0;
+const line = (e, A) => e.replaceChildren(...A.map(([t, n, u]) => { const s = el('span', t + ' '); s.append(el('b', num(n)), u || ''); return s; }));
+const say = d => { sel = d.d; $('tip').textContent = `${md(d.d)}（${week(d.d)}）${d.n ? `來過 ${num(d.n)} 人，其中 ${num(d.fresh)} 人第一次來${d.peak ? `，最多同時 ${num(d.peak)} 人` : ''}` : '沒有人來'}。`; for (const b of $('days').querySelectorAll('button')) b.classList.toggle('sel', b.dataset.d === d.d); };
+function draw(o) {
+  const today = date(o.at), D = []; for (let i = 13; i >= 0; i--) { const d = date(o.at - i * 864e5); D.push({ n: 0, fresh: 0, sec: 0, peak: 0, ...o.days.find(r => r.d === d), d }); } const T = D[13], top = Math.max(...D.map(d => d.n)), step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1e3, 2e3, 5e3, 1e4].find(s => top / s <= 4) || 2e4, max = Math.max(step, Math.ceil(top / step) * step);
+  $('when').textContent = `${hm(o.at)} 更新`; $('now').className = 'big' + (o.on.n ? ' any' : ''); $('now').replaceChildren(el('i'), num(o.on.n), el('small', '人'));
+  $('dev').hidden = !o.on.n; line($('dev'), [['手機', o.on.m], ['電腦', o.on.n - o.on.m]]); if (o.on.n) line($('at'), [...PLACE.map((p, i) => [p, o.on.at[i]]).filter(r => r[1]), ...(o.on.mp ? [['多人連線', o.on.mp]] : [])]); else $('at').replaceChildren(el('span', '現在沒有人在玩。', 'sub'));
+  put($('d'), T.n, '人'); put($('all'), o.all.n, '人'); put($('peak'), T.peak || 0, '人'); put($('avg'), ...(o.all.n ? mins(o.all.sec / o.all.n) : ['－', '']));
+  const L = []; for (let v = step; v <= max; v += step) { const h = el('hr'); h.dataset.v = num(v); h.style.bottom = v / max * 86 + '%'; L.push(h); } const hi = D.findLastIndex(d => d.n === top);
+  $('days').replaceChildren(...L, ...D.map((d, i) => { const b = el('button'), c = el('i'); b.dataset.d = d.d; b.setAttribute('aria-label', `${md(d.d)} ${d.n} 人`); c.style.height = d.n / max * 86 + '%'; if (d.n && (i === 13 || i === hi)) b.append(el('em', num(d.n))); if (d.n) b.append(c); b.onclick = b.onfocus = b.onpointerenter = () => say(d); return b; })); $('xs').replaceChildren(...D.map((d, i) => el('span', (13 - i) % 3 ? '' : i === 13 ? '今天' : md(d.d)))); say(D.find(d => d.d === sel) || T);
+  $('rows').replaceChildren(...D.filter(d => d.n).reverse().map(d => { const r = el('tr'); r.append(...[md(d.d), num(d.n), num(d.fresh), num(d.peak || 0), mins(d.sec / d.n).join(' ')].map(t => el('td', t))); return r; }));
+  const n = PLACE.map((_, i) => o.far.reduce((s, r) => s + (r.f >= i ? r.n : 0), 0)); $('far').replaceChildren(...PLACE.flatMap((p, i) => { const d = el('div'), b = el('i'); b.style.width = `calc((100% - 52px) * ${n[0] ? n[i] / n[0] : 0})`; d.append(b, el('b', num(n[i]))); return [el('span', ['打開網頁', '看到選單', p, p, p, p, '全部破關'][i]), d]; }));
+  line($('rooms'), [['現在開著', o.rooms.rooms, `／${o.rooms.max} 間`], ['房間裡', o.rooms.players, ' 人'], ['累計玩過多人的', o.all.mp || 0, ' 人']]);
+  const use = (o.quota.req + o.quota.msg / 20) / o.quota.max * 100; $('qbar').style.width = Math.min(100, use) + '%'; line($('quota'), [['大約用了', use < 1 ? '不到 1' : Math.round(use), '%']]);
+  if (o.notes?.length) { $('err').hidden = false; $('errn').textContent = `最近 ${o.notes.length} 則`; $('errs').replaceChildren(...o.notes.map(r => { const l = el('li'); l.append(el('time', `${md(date(r.at))} ${hm(r.at)}`), r.t); return l; })); }
+  $('how').textContent = `一台裝置算一個人，用隨機編號分辨，不記名字也不記 IP。同一個人換手機、清掉瀏覽器資料、用無痕視窗，會算成另一個人。${o.all.since ? `從 ${md(date(o.all.since))} 開始記，之前來過的查不到。` : ''}`;
+  const off = keep.get(ID) === 'off', b = el('button', off ? '改成要算進去' : '這台不要算進去'); b.onclick = async () => { const i = keep.get(ID); keep.set(ID, off ? '' : 'off'); if (!off && i) await ask('', { method: 'POST', body: JSON.stringify({ drop: i }) }).catch(() => {}); load(); }; $('me').replaceChildren(off ? '你現在用的這台沒有算進人數。' : '你自己用這個瀏覽器玩，也會算進人數。', el('br'), b);
+}
+async function load() {
+  clearTimeout(wait); wait = setTimeout(load, 15e3); if (document.hidden) return; let r = null; try { r = await ask('?notes'); } catch { /* 沒有網路 */ }
+  if (r?.ok) { keep.set(KEY, key); draw(await r.json()); $('no').hidden = true; $('page').hidden = false; $('page').className = ''; return; }
+  if (r?.status === 403) { clearTimeout(wait); $('page').hidden = true; $('no').hidden = false; $('no').replaceChildren(el('p', '這一頁要用完整的網址才看得到。'), el('p', '網址最後面 # 開始的那一段也要一起貼上。', 'sub')); return; }
+  $('page').className = 'old'; if (!$('page').hidden) $('when').textContent = '連不上，稍後再試'; else $('no').replaceChildren(el('p', '現在連不上，會自己再試。'));
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); }); addEventListener('hashchange', () => location.reload()); load();
+</script>
+</body>
+</html>

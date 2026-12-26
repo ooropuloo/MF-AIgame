@@ -1,8 +1,8 @@
 // 多人比賽的介面：隊伍名單或排名、頭上的名字、波次橫幅、倒地提示、擊倒訊息、連線狀態。
 import * as THREE from 'three';
-import { h } from '../ui/hud.js';
+import { h } from '../ui/hud.js'; import { icon } from '../ui/icons.js';
 import { CSS, F, MODES } from './proto.js';
-const clock = s => `${s / 60 | 0}:${String(Math.ceil(s % 60) % 60).padStart(2, '0')}`, left = end => Math.max(0, (end - performance.now()) / 1000);
+const COARSE = matchMedia('(pointer: coarse)').matches, clock = s => `${s / 60 | 0}:${String(Math.ceil(s % 60) % 60).padStart(2, '0')}`, left = end => Math.max(0, (end - performance.now()) / 1000);
 
 export class MatchHud {
   constructor(m) {
@@ -23,18 +23,19 @@ export class MatchHud {
   }
   /** 頭上的名字。隊友隔著牆也看得到；對戰時只有準星附近、而且真的看得見才顯示。 */
   name(q) {
-    let e = this.tag.get(q.id); if (!e) { e = h('<div class="tg"><b></b><i><u></u></i></div>'); e.style.setProperty('--c', q.css); e.children[0].textContent = q.name; this.tags.append(e); this.tag.set(q.id, e); }
+    let e = this.tag.get(q.id); if (!e) { e = h(`<div class="tg"><b></b><span class="mi">${icon('mic')}</span><i><u></u></i></div>`); e.style.setProperty('--c', q.css); e.children[0].textContent = q.name; this.tags.append(e); this.tag.set(q.id, e); }
     const g = this.g, c = g.e.cam, v = this.v, low = q.dead && !this.m.duel; if (low) q.t.joint('hips', v).y += .5; else v.set(q.pos.x, q.pos.y + (q.crouch > .5 ? 1.42 : 2.02), q.pos.z); v.project(c); const x = v.x, y = v.y, on = v.z < 1 && Math.abs(x) < 1 && Math.abs(y) < 1 && (this.m.duel ? !q.dead && q.los && Math.hypot(x * c.aspect, y) < .34 : !(q.flags & F.OUT)); if (e.hidden === on) e.hidden = !on; if (!on) return;
-    e.style.transform = `translate(${((x * .5 + .5) * innerWidth) | 0}px, ${((-y * .5 + .5) * innerHeight) | 0}px) translate(-50%, -100%)`; e.style.opacity = this.m.duel ? 1 : q.los || low ? .95 : .5; if (e.hp !== q.hp) { e.hp = q.hp; e.querySelector('u').style.transform = `scaleX(${Math.min(1, q.hp / 100)})`; } if (e.low !== low) { e.low = low; e.classList.toggle('low', low); e.children[0].textContent = low ? `${q.name}　倒地` : q.name; }
+    e.style.transform = `translate(${((x * .5 + .5) * innerWidth) | 0}px, ${((-y * .5 + .5) * innerHeight) | 0}px) translate(-50%, -100%)`; e.style.opacity = this.m.duel ? 1 : q.los || low ? .95 : .5; const tk = !!this.talk(q.id); if (e.tk !== tk) { e.tk = tk; e.classList.toggle('talk', tk); } if (e.hp !== q.hp) { e.hp = q.hp; e.querySelector('u').style.transform = `scaleX(${Math.min(1, q.hp / 100)})`; } if (e.low !== low) { e.low = low; e.classList.toggle('low', low); e.children[0].textContent = low ? `${q.name}　倒地` : q.name; }
   }
-  /** 名單的一列：顏色、名字、右邊的字、血條 */
+  /** 名單的一列：顏色、名字、講話時的麥克風、右邊的字、血條 */
   row(id, name, t, hp, cls) {
-    let r = this.rows.get(id); if (!r) { r = h('<p><i></i><b></b><em></em><s><u></u></s></p>'); r.style.setProperty('--c', CSS[id - 1]); this.rows.set(id, r); this.tm.append(r); } const [, b, e, s] = r.children, put = (k, v, f) => { if (r[k] !== v) { r[k] = v; f(v); } }; put('nm', name, v => { b.textContent = v; }); put('tx', t, v => { e.textContent = v; }); put('hp', hp, v => { s.hidden = v === null; s.firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, v / 100))})`; }); put('cl', cls, v => { r.className = v; }); return r;
+    let r = this.rows.get(id); if (!r) { r = h(`<p><i></i><b></b><span class="mi">${icon('mic')}</span><em></em><s><u></u></s></p>`); r.style.setProperty('--c', CSS[id - 1]); this.rows.set(id, r); this.tm.append(r); } const [, b, , e, s] = r.children, put = (k, v, f) => { if (r[k] !== v) { r[k] = v; f(v); } }; put('nm', name, v => { b.textContent = v; }); put('tx', t, v => { e.textContent = v; }); put('hp', hp, v => { s.hidden = v === null; s.firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, v / 100))})`; }); put('cl', cls, v => { r.className = v; }); return r;
   }
   only(ids) { for (const [id, r] of this.rows) if (!ids.has(id)) { r.remove(); this.rows.delete(id); } }
-  talk(id) { return this.m.net.voice?.heard(id) ? ' talk' : ''; }
+  /** 講話中；自己的麥克風開著但沒講話時，圖示是暗的 */
+  talk(id) { const v = this.m.net.voice; return v?.heard(id) ? ' talk' : v?.on && id === this.m.me ? ' open' : ''; }
   coop() {
-    const { m, g } = this, w = m.wave, ids = new Set(); for (const q of m.dir.mates) { ids.add(q.id); const f = q.flags; this.row(q.id, q.name, f & F.OUT ? '陣亡' : f & F.DOWN ? '倒地' : f & F.AWAY ? '暫離' : '', q.dead ? 0 : q.hp, (f & (F.DOWN | F.OUT) ? 'off' : '') + this.talk(q.id)); } this.only(ids);
+    const { m, g } = this, w = m.wave, ids = new Set(); for (const q of m.dir.mates) { ids.add(q.id); const f = q.flags; this.row(q.id, q.name, f & F.OUT ? '陣亡' : f & F.DOWN ? '倒地' : f & F.AWAY ? '暫離' : '', q.dead ? 0 : q.hp, (f & (F.DOWN | F.OUT) ? 'off' : '') + this.talk(q.id)); } if (m.net.voice?.on && !COARSE) { ids.add(m.me); this.row(m.me, '你', '', null, 'me' + this.talk(m.me)); } this.only(ids);   // 手機的麥克風按鈕自己會亮，電腦要在名單上看
     if (w) this.goal(w.st === 'rest' ? `下一波 ${Math.ceil(left(w.end))} 秒` : `第 ${w.n}／${w.of} 波　剩 ${w.left}`); const p = g.player, near = L => L.sort((a, b) => a.pos.distanceToSquared(p.pos) - b.pos.distanceToSquared(p.pos))[0], hurt = near(m.dir.mates.filter(q => q.dead && !(q.flags & F.OUT))), last = !hurt && w?.st === 'wave' && w.left <= 2 ? near(m.dir.list.filter(f => !f.dead)) : null, at = hurt ? hurt.t.joint('hips', this.gp ??= new THREE.Vector3()) : last ? (this.gp ??= new THREE.Vector3()).set(last.pos.x, last.pos.y + 1.2, last.pos.z) : null; g.goal = p.dead ? null : at;
     if (m.boss) { const f = m.dir.byNid.get(m.boss.id); if (f) { m.boss.on = true; g.hud.boss('重裝隊長', f.hp / m.boss.hp); } else if (m.boss.on) { m.boss = null; g.hud.boss(null); } }
   }

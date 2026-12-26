@@ -11,7 +11,7 @@ export class Link {
   /** 伺服器時間（毫秒）。畫面上的別人要再往回看 delay 那麼多，兩筆快照之間才有東西可以內插。 */
   get now() { return performance.now() - (this.off ?? 0); }
   /** 保住座位的鑰匙：重新整理或被系統收掉分頁，都能回到原來的位子 */
-  get seat() { try { const s = JSON.parse(sessionStorage.getItem(SEAT)); return s && Date.now() - s.at < 9e4 ? s : null; } catch { return null; } }
+  get seat() { try { const s = JSON.parse(sessionStorage.getItem(SEAT)); return s && Date.now() - s.at < 3e5 ? s : null; } catch { return null; } }
   set seat(s) { try { s ? sessionStorage.setItem(SEAT, JSON.stringify({ ...s, at: Date.now() })) : sessionStorage.removeItem(SEAT); } catch { /* 無痕模式沒有儲存空間 */ } }
   connect(name) { this.name = name; this.want = true; this.tries = 0; if (this.open) this.hello(); else this.dial(); }
   hello() { const s = this.seat; this.raw({ t: 'hi', v: PROTO, name: this.name, ...(s && { code: s.code, key: s.key }) }); }

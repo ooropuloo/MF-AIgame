@@ -4,6 +4,12 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
+  "imports": {
+    "#maps": {
+      "workerd": "./cloud/maps.js",
+      "default": "./server/maps.mjs"
+    }
+  },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
     "@fontsource/barlow-condensed": "^5.3.1",
