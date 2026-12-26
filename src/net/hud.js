@@ -7,7 +7,7 @@ const COARSE = matchMedia('(pointer: coarse)').matches, clock = s => `${s / 60 |
 export class MatchHud {
   constructor(m) {
     const g = this.g = m.g, el = this.el = h('<div class="nh"><div class="tags"></div><div class="tm"></div><div class="fd"></div><div class="wv"><b></b><span></span></div><div class="fell"><b></b><span></span></div><div class="lk">連線中斷，重新連線中</div></div>'); this.m = m; g.hud.hud.append(el); const $ = s => el.querySelector(s);
-    Object.assign(this, { tags: $('.tags'), tm: $('.tm'), fd: $('.fd'), wv: $('.wv'), dn: $('.fell'), lk: $('.lk'), tag: new Map(), rows: new Map(), v: new THREE.Vector3(), t: 0 }); document.body.classList.add('online'); g.hud.el.obs.textContent = `${MODES[m.mode]}　${g.def.title}`; g.hud.el.obt.textContent = ''; if (g.touch.b.mic) g.touch.b.mic.style.visibility = '';
+    Object.assign(this, { tags: $('.tags'), tm: $('.tm'), fd: $('.fd'), wv: $('.wv'), dn: $('.fell'), lk: $('.lk'), tag: new Map(), rows: new Map(), v: new THREE.Vector3(), t: 0 }); document.body.classList.add('online'); g.hud.el.obs.textContent = `${MODES[m.mode]}　${g.def.title}`; this.lt = this.lk.textContent; g.hud.el.obt.textContent = ''; if (g.touch.b.mic) g.touch.b.mic.style.visibility = '';
   }
   close() { this.el.remove(); document.body.classList.remove('online'); this.g.goal = null; if (this.g.touch.b.mic) this.g.touch.b.mic.style.visibility = 'hidden'; }
   banner(a, b) { this.wv.children[0].textContent = a; this.wv.children[1].textContent = b; this.wv.classList.remove('on'); void this.wv.offsetWidth; this.wv.classList.add('on'); }
@@ -17,9 +17,9 @@ export class MatchHud {
   goal(t) { if (this.gt !== t) { this.gt = t; this.g.hud.el.obt.textContent = t; } }
   // ------------------------------------------------------------ 每格
   update(dt) {
-    const { m, g } = this; for (const q of m.dir.mates) this.name(q); if ((this.t -= dt) > 0) return; this.t = .12; this.lk.classList.toggle('on', !m.net.link.open || performance.now() - m.net.link.heard > 3000);
-    if (m.duel) this.duel(); else this.coop(); const f = m.fell; if (!f) return; const s = Math.ceil(f.t), [a, b] = this.dn.children;
-    if (m.duel) { a.textContent = f.by && f.by !== m.me ? `${m.name(f.by)}擊倒了你` : '倒下了'; b.textContent = `${s} 秒後重生`; } else if (f.out) { a.textContent = '陣亡'; b.textContent = '這一波守住就回來'; } else { const up = m.dir.mates.some(q => !q.dead && !(q.flags & F.AWAY)); a.textContent = '倒地'; b.textContent = up ? `隊友 ${s} 秒內可以救你` : '自動修復中'; }
+    const { m, g } = this; for (const q of m.dir.mates) this.name(q); if ((this.t -= dt) > 0) return; this.t = .12; const cut = !m.net.link.open || performance.now() - m.net.link.heard > 3000; this.lk.textContent = cut ? this.lt : '房主暫時離開，任務先停著'; this.lk.classList.toggle('on', cut || !!m.held);
+    this[m.mode](); const f = m.fell; if (!f) return; const s = Math.ceil(f.t), [a, b] = this.dn.children;
+    if (m.duel) { a.textContent = f.by && f.by !== m.me ? `${m.name(f.by)}擊倒了你` : '倒下了'; b.textContent = `${s} 秒後重生`; } else if (f.out) { a.textContent = '陣亡'; b.textContent = m.mode === 'team' ? '隊友走到下一個檢查點，你就回來' : '這一波守住就回來'; } else { const up = m.dir.mates.some(q => !q.dead && !(q.flags & F.AWAY)); a.textContent = '倒地'; b.textContent = up ? `隊友 ${s} 秒內可以救你` : m.mode === 'team' ? '回到上一個檢查點' : '自動修復中'; }
   }
   /** 頭上的名字。隊友隔著牆也看得到；對戰時只有準星附近、而且真的看得見才顯示。 */
   name(q) {
@@ -34,9 +34,16 @@ export class MatchHud {
   only(ids) { for (const [id, r] of this.rows) if (!ids.has(id)) { r.remove(); this.rows.delete(id); } }
   /** 講話中；自己的麥克風開著但沒講話時，圖示是暗的 */
   talk(id) { const v = this.m.net.voice; return v?.heard(id) ? ' talk' : v?.on && id === this.m.me ? ' open' : ''; }
+  /** 隊友名單；回傳最近的倒地隊友在哪裡 */
+  crew() {
+    const { m, g } = this, ids = new Set(); for (const q of m.dir.mates) { ids.add(q.id); const f = q.flags; this.row(q.id, q.name, f & F.OUT ? '陣亡' : f & F.DOWN ? '倒地' : f & F.AWAY ? '暫離' : '', q.dead ? 0 : q.hp, (f & (F.DOWN | F.OUT) ? 'off' : '') + this.talk(q.id)); } if (m.net.voice?.on && !COARSE) { ids.add(m.me); this.row(m.me, '你', '', null, 'me' + this.talk(m.me)); } this.only(ids);   // 手機的麥克風按鈕自己會亮，電腦要在名單上看
+    return this.nearest(m.dir.mates.filter(q => q.dead && !(q.flags & F.OUT)));
+  }
+  nearest(L) { const p = this.g.player.pos; return L.sort((a, b) => a.pos.distanceToSquared(p) - b.pos.distanceToSquared(p))[0]; }
+  /** 目標照任務腳本；隊友倒地時先指向他 */
+  team() { const { m, g } = this, hurt = this.crew(); g.goal = g.player.dead ? null : hurt ? hurt.t.joint('hips', this.gp ??= new THREE.Vector3()) : m.mark; }
   coop() {
-    const { m, g } = this, w = m.wave, ids = new Set(); for (const q of m.dir.mates) { ids.add(q.id); const f = q.flags; this.row(q.id, q.name, f & F.OUT ? '陣亡' : f & F.DOWN ? '倒地' : f & F.AWAY ? '暫離' : '', q.dead ? 0 : q.hp, (f & (F.DOWN | F.OUT) ? 'off' : '') + this.talk(q.id)); } if (m.net.voice?.on && !COARSE) { ids.add(m.me); this.row(m.me, '你', '', null, 'me' + this.talk(m.me)); } this.only(ids);   // 手機的麥克風按鈕自己會亮，電腦要在名單上看
-    if (w) this.goal(w.st === 'rest' ? `下一波 ${Math.ceil(left(w.end))} 秒` : `第 ${w.n}／${w.of} 波　剩 ${w.left}`); const p = g.player, near = L => L.sort((a, b) => a.pos.distanceToSquared(p.pos) - b.pos.distanceToSquared(p.pos))[0], hurt = near(m.dir.mates.filter(q => q.dead && !(q.flags & F.OUT))), last = !hurt && w?.st === 'wave' && w.left <= 2 ? near(m.dir.list.filter(f => !f.dead)) : null, at = hurt ? hurt.t.joint('hips', this.gp ??= new THREE.Vector3()) : last ? (this.gp ??= new THREE.Vector3()).set(last.pos.x, last.pos.y + 1.2, last.pos.z) : null; g.goal = p.dead ? null : at;
+    const { m, g } = this, w = m.wave, hurt = this.crew(); if (w) this.goal(w.st === 'rest' ? `下一波 ${Math.ceil(left(w.end))} 秒` : `第 ${w.n}／${w.of} 波　剩 ${w.left}`); const p = g.player, last = !hurt && w?.st === 'wave' && w.left <= 2 ? this.nearest(m.dir.list.filter(f => !f.dead)) : null, at = hurt ? hurt.t.joint('hips', this.gp ??= new THREE.Vector3()) : last ? (this.gp ??= new THREE.Vector3()).set(last.pos.x, last.pos.y + 1.2, last.pos.z) : null; g.goal = p.dead ? null : at;
     if (m.boss) { const f = m.dir.byNid.get(m.boss.id); if (f) { m.boss.on = true; g.hud.boss('重裝隊長', f.hp / m.boss.hp); } else if (m.boss.on) { m.boss = null; g.hud.boss(null); } }
   }
   duel() {

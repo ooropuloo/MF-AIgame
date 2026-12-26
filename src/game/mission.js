@@ -13,15 +13,17 @@ export class Mission {
   cancel() { this.hits.clear(); this.g.hud.boss?.(null); this.waits.length = 0; for (const i of this.items) i.off?.(); this.items.length = 0; }
   tick(dt) { this.time += dt; for (const w of [...this.waits]) { w.t += dt; let r; if ((w.max && w.t >= w.max) || (r = w.fn(w.t))) { const i = this.waits.indexOf(w); if (i >= 0) this.waits.splice(i, 1); w.ok(r ?? true); } } }
   make(alive) {
-    const g = this.g, M = this, wait = (fn, max) => new Promise(ok => M.waits.push({ fn, ok, t: 0, max })).then(r => { alive(); return r; });
+    const g = this.g, M = this, N = () => g.match, any = f => (g.dir.party ?? [g.player]).some(f), put = o => { const it = g.addUse({ near: .95, ...o }); M.items.push(it); N()?.point(it); return it; }, wait = (fn, max) => new Promise(ok => M.waits.push({ fn, ok, t: 0, max })).then(r => { alive(); return r; });
     return {
-      g, flags: M.flags, until: wait, sleep: s => wait(t => t >= s), zone: (x0, z0, x1, z1) => { const p = g.player.pos; return p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1; },
-      spawn: o => g.dir.spawn(o), group: (group, list) => list.map(o => g.dir.spawn({ group, ...o })), dead: (group, left = 0) => wait(() => g.dir.alive(group) <= left), alive: group => g.dir.alive(group),
-      say: (who, text, s) => { alive(); return g.hud.say(who, text, s); }, objective: (text, at, o) => { alive(); g.setObjective(text, at, o); }, music: (n, f) => { g.wantMusic(n, f); }, sound: (n, o) => g.audio.play(n, o),
+      g, flags: M.flags, until: wait, sleep: s => wait(t => t >= s), 
+      /** 有沒有人符合。兩個人玩的時候，任何一個走到就算 */
+      any, zone: (x0, z0, x1, z1) => any(({ pos: p }) => p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1),
+      spawn: o => { const f = g.dir.spawn(o); g.dir.bolster?.([o]); return f; }, group: (group, list) => { const L = list.map(o => ({ group, ...o })), R = L.map(o => g.dir.spawn(o)); g.dir.bolster?.(L); return R; }, dead: (group, left = 0) => wait(() => g.dir.alive(group) <= left), alive: group => g.dir.alive(group),
+      say: (who, text, s) => { alive(); N()?.share('say', [who, text, s]); return g.hud.say(who, text, s); }, objective: (text, at, o) => { alive(); N()?.share('objective', [text, at], 'goal'); g.setObjective(text, at, o); }, music: (n, f) => { N()?.share('music', [n, f], 'music'); g.wantMusic(n, f); }, sound: (n, o) => { N()?.share('sound', [n, o]); return g.audio.play(n, o); }, toast: (t, s) => { N()?.share('toast', [t, s]); g.hud.toast(t, s); },
       /** 可動件被子彈或爆炸打到時呼叫 fn(傷害, 命中點, 方向)；換檢查點自動清掉 */
       onHit: (name, fn) => { M.hits.set(name, fn); }, drop: (name, o) => g.dropGate(name, o), boss: (name, k) => g.hud.boss(name, k),
       /** 可互動物件：按住 hold 秒觸發。任務用的走近就會出現提示，不必剛好看著它。 */
-      use: o => { const it = g.addUse({ near: .95, ...o }); M.items.push(it); return it; }, used: o => { const it = g.addUse({ near: .95, ...o }); M.items.push(it); return wait(() => it.done).then(() => { it.off(); }); }, pickup: o => g.addPickup(o), done: async p => { await p; alive(); },
+      use: put, used: o => { const it = put(o); return wait(() => it.done).then(() => { it.off(); }); }, pickup: o => g.addPickup(o), done: async p => { await p; alive(); },
     };
   }
 }

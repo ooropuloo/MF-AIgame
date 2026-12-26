@@ -2,34 +2,43 @@
 import * as THREE from 'three';
 import { Director } from '../game/ai.js';
 import { CARBINE } from '../game/combat.js';
-import { Ghost, Mate } from './bodies.js';
+import { Ghost, Company } from './bodies.js';
 import { MatchHud } from './hud.js';
 import { F, P, HZ, COOP, DUEL } from './proto.js';
 import { LINES, HQ } from './lines.js';
+import { DO } from './do.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), r3 = v => Math.round(v * 1000) / 1000, wrap = a => a - 6.283185 * Math.round(a / 6.283185);
 
 /** 接手敵兵指揮的位置：清單裡是替身，自己不思考。 */
-export class NetDir extends Director {
-  constructor(g, m) { super(g, g.solo.kit); this.m = m; this.diff = g.solo.diff; this.mates = []; this.byId = new Map(); this.byNid = new Map(); this.gone = new Set(); this.T = 0; if (g.input.device === 'touch') this.maxBodies = 4; }
+export class NetDir extends Company(Director) {
+  constructor(g, m) { super(g, g.solo.kit); this.m = m; this.diff = g.solo.diff; this.byNid = new Map(); this.gone = new Set(); if (g.input.device === 'touch') this.maxBodies = 4; }
   get bodies() { return this.m.duel ? this.list : [...this.list, ...this.mates]; }
   alert() {} noise() {} seen() {} warm() {} blast() {}
   snap(n, ps, fs) {
-    const m = this.m, on = new Set(); for (const [id, ...s] of ps) { if (id === m.me) { m.mine = s; continue; } on.add(id); let q = this.byId.get(id); if (!q) { this.byId.set(id, q = new Mate(this, id, m.name(id), s)); this.mates.push(q); if (m.duel) this.list.push(q); } q.read(n, s); }
-    for (const [id, q] of this.byId) if (!on.has(id) && n - q.seen > 2500) this.lose(id);
+    this.company(n, ps);
     for (const r of fs) { const id = r[0]; if (this.gone.has(id)) continue; let f = this.byNid.get(id); if (!f) { this.byNid.set(id, f = new Ghost(this, r)); this.list.push(f); } f.seen = n; f.read(n, r); }
     for (const [id, f] of this.byNid) if (!f.dead && n - f.seen > 1500) { this.byNid.delete(id); this.list.splice(this.list.indexOf(f), 1); f.dispose(); }
   }
-  lose(id) { const q = this.byId.get(id); if (!q) return; this.byId.delete(id); this.mates.splice(this.mates.indexOf(q), 1); const i = this.list.indexOf(q); if (i >= 0) this.list.splice(i, 1); q.dispose(); this.m.hud.lose(id); }
   update(dt) { this.time += dt; for (const f of this.bodies) f.update(dt); this.render(); }
-  clear() { for (const q of this.mates) if (!this.list.includes(q)) q.dispose(); super.clear(); this.mates.length = 0; this.byId.clear(); this.byNid.clear(); this.gone.clear(); }
+  clear() { super.clear(); this.byNid.clear(); this.gone.clear(); }
 }
 
 export class Match {
   constructor(g, net, m) {
-    this.g = g; this.net = net; this.me = net.me; this.mode = m.mode; this.duel = m.mode === 'duel'; this.q = []; this.sent = 0; this.nades = 0; this.part = 'torso'; this.guard = 0; this.fell = null; this.helps = new Map(); this.mine = null; this.wave = null; this.board = null; this.said = new Set(); this.live = true; this.t0 = performance.now();
-    g.solo = g.dir; g.dir.clear(); this.dir = g.dir = new NetDir(g, this); g.stats = g.newStats(); g.time = 0; g.taken = new Set(); g.combat.reset(CARBINE); g.fx.clearDecals(); this.hud = new MatchHud(this); g.enter(m.at); g.hud.chapter(net.modeName, g.def.title); g.player.mod = { speed: 1, regen: 1, dmg: 1 }; for (const n of m.burnt || []) g.topple(n, 1, 0);
-    this.stock = (g.def.supply || []).map(([type, x, z]) => ({ type, x, z, it: null, t: 0 })); if (m.e) this.on(m.e); if (!this.duel) this.tell('start');
+    this.g = g; this.net = net; this.me = net.me; this.mode = m.mode; this.duel = m.mode === 'duel'; this.q = []; this.sent = 0; this.nades = 0; this.part = 'torso'; this.guard = 0; this.fell = null; this.helps = new Map(); this.mine = null; this.wave = null; this.board = null; this.said = new Set(); this.live = true; this.t0 = performance.now(); this.begin(m);
+    g.solo = g.dir; g.dir.clear(); this.dir = g.dir = this.director(); g.stats = g.newStats(); g.time = 0; g.taken = new Set(); this.refit(true); g.fx.clearDecals(); this.hud = new MatchHud(this); g.enter(this.place(m)); g.hud.chapter(net.modeName, g.def.title); for (const n of m.burnt || []) g.topple(n, 1, 0);
+    this.stock = (g.def.supply || []).map(([type, x, z]) => ({ type, x, z, it: null, t: 0 })); if (m.e) this.on(m.e); if (this.mode === 'coop') this.tell('start');
   }
+  // ------------------------------------------------------------ 每種玩法不同的地方（任務合作在 team.js）
+  begin() {}
+  /** 建好、開始收訊息之後 */
+  start() {}
+  director() { return new NetDir(this.g, this); }
+  place(m) { return m.at; }
+  /** 裝備：進場是整套，重生也是 */
+  refit() { const g = this.g; g.combat.reset(CARBINE); g.player.mod = { speed: 1, regen: 1, dmg: 1 }; }
+  /** 附在位置回報後面的東西 */
+  tail() { return []; }
   name(id) { return this.net.room?.list.find(p => p.id === id)?.name || `${id} 號`; }
   send(e) { this.net.link.raw({ t: 'e', e }); }
   /** 指揮部的台詞，一場只講一次 */
@@ -45,7 +54,7 @@ export class Match {
   report() {
     const g = this.g, p = g.player, c = g.combat; let f = 0; if (p.ground) f |= F.GROUND; if (p.running) f |= F.RUN; if (p.ads > .5) f |= F.ADS; if (c.reloading) f |= F.RELOAD; if (this.net.voice?.talking) f |= F.TALK;
     if (c.reloading && !this.wasRl) this.send({ k: 'act', a: 'reload' }); this.wasRl = c.reloading; const a = g.vm.act?.name; if (a !== this.wasAct) { if (a === 'melee' || a === 'throw') this.send({ k: 'act', a }); this.wasAct = a; }
-    this.net.link.raw(['s', r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), r3(wrap(p.yaw)), r3(p.pitch), r3(p.crouch), f, c.shots, Math.ceil(p.hp)]);
+    this.net.link.raw(['s', r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), r3(wrap(p.yaw)), r3(p.pitch), r3(p.crouch), f, c.shots, Math.ceil(p.hp), ...this.tail()]);
   }
   /** 倒地的隊友身上放一個「救起」的互動點 */
   rescue() {
@@ -57,7 +66,7 @@ export class Match {
   }
   up(hp) { const g = this.g, p = g.player; p.dead = false; p.hp = hp; p.regenWait = 2.5; p.crouching = true; g.vm.stop(); g.vm.play('draw'); this.fell = null; this.free(); g.audio.setMuffle(0); this.hud.fallen(false); }
   /** 重生：對戰每次、合作在下一波開始前 */
-  spawn(at) { const g = this.g; g.player.spawn(...at); g.combat.reset(CARBINE); g.vm.stop(); g.vm.play('draw'); g.audio.play('weapon_draw', { delay: .1 }); g.e.first = true; this.fell = null; this.guard = this.duel ? DUEL.guard : 1; this.free(); g.audio.setMuffle(0); this.hud.fallen(false); }
+  spawn(at) { const g = this.g; g.player.spawn(...at); this.refit(); g.vm.stop(); g.vm.play('draw'); g.audio.play('weapon_draw', { delay: .1 }); g.e.first = true; this.fell = null; this.guard = this.duel ? DUEL.guard : 1; this.free(); g.audio.setMuffle(0); this.hud.fallen(false); }
   free() { const g = this.g; g.player.peek = false; g.player.tilt = 52; if (g.cine) { g.cine = null; g.vm.root.visible = true; } }
   /** 流血過久：鏡頭跟在還站著的隊友後面看 */
   watch() {
@@ -75,7 +84,7 @@ export class Match {
   /** 手榴彈或油桶炸到我：隊友丟的不算 */
   harm(by) { return !by || by === this.me ? 1 : this.duel ? DUEL.blast : 0; }
   // ------------------------------------------------------------ 伺服器事件
-  on(e, late) { ON[e.k]?.(this, e, late); }
+  on(e, late) { try { ON[e.k]?.(this, e, late); } catch (x) { console.error('事件處理失敗', e.k, x); } }
   get pins() { return this.duel ? [] : this.dir.mates; }
   close() { const g = this.g; this.live = false; this.free(); for (const u of this.helps.values()) u.off(); this.dir.clear(); g.dir = g.solo; this.hud.close(); g.player.dead = false; g.items.clear(); }
 }
@@ -93,14 +102,14 @@ const ON = {
   fnade(m, e, late) { if (!late) m.g.combat.spawnNade(V(...e.o), V(...e.v), e.t, false); },
   nade(m, e) { const n = m.g.combat.spawnNade(V(...e.o), V(...e.v), 3.4, false); n.by = e.by; n.key = `${e.by}:${e.n}`; },
   boom(m, e) { const c = m.g.combat, i = c.nades.findIndex(n => n.key === `${e.by}:${e.n}`); if (i >= 0) { c.nades[i].p.set(...e.p); c.burst(i); } },
-  gate(m, e) { m.g.hitGate(e.n, e.d, e.p && V(...e.p), e.v && V(...e.v), e.by); },
+  gate(m, e) { if (m.g.level.gates.has(e.n)) m.g.hitGate(e.n, e.d, e.p && V(...e.p), e.v && V(...e.v), e.by); },
   wave(m, e) {
     const g = m.g, was = m.wave; m.wave = { ...e, end: performance.now() + e.sec * 1000 }; if (e.st === 'wave' && (was?.n !== e.n || was?.st !== 'wave')) { m.hud.banner(`第 ${e.n} 波`, e.n === e.of ? '最後一波' : ''); g.audio.play('st_objective'); if (LINES['w' + e.n]) m.tell('w' + e.n); } else if (e.st === 'rest' && was?.st === 'wave') { m.hud.banner('守住了', `${e.sec} 秒後下一波，先補彈藥`); g.audio.play('st_checkpoint'); }
   },
   boss(m, e) { m.boss = { id: e.f, hp: e.hp }; },
   down(m, e) { if (e.id === m.me) { if (m.fell) m.fell.t = e.sec; return; } m.dir.byId.get(e.id)?.fall(); m.g.hud.toast(`${m.name(e.id)}倒地了`, 2.4); m.g.audio.play('radio_down'); m.tell('down'); },
   up(m, e) { if (e.id === m.me) { m.up(e.hp); m.g.hud.toast(e.by ? `${m.name(e.by)}把你救起來了` : `自動修復，還剩 ${e.spare} 次`, 2.6); return; } if (e.by === m.me) m.g.hud.score(100, '救援'); },
-  out(m, e) { if (e.id === m.me) { m.watch(); m.hud.fallen(true); } else m.g.hud.toast(`${m.name(e.id)}陣亡，下一波回來`, 2.4); },
+  out(m, e) { if (e.id === m.me) { m.watch(); m.hud.fallen(true); } else m.g.hud.toast(`${m.name(e.id)}陣亡，${m.mode === 'team' ? '到下一個檢查點' : '下一波'}回來`, 2.4); },
   spawn(m, e) { if (e.id === m.me) m.spawn(e.at); },   // 別人的重生看快照的旗標（bodies.js 的 read）
   frag(m, e) {
     const g = m.g, q = m.dir.byId.get(e.id), head = e.part === 'head'; if (e.id === m.me) { if (m.fell) { m.fell.t = e.sec; m.fell.by = e.by; } } else if (q && !q.dead) { const o = e.by === m.me ? g.player.pos : m.dir.byId.get(e.by)?.pos; q.fall(o ? q.pos.clone().sub(o).setY(0).normalize().setY(.2).multiplyScalar(head ? 95 : 78) : undefined); }
@@ -108,5 +117,14 @@ const ON = {
   },
   board(m, e) { const g = m.g, was = m.board; m.board = { ...e, end: performance.now() + e.sec * 1000, go: performance.now() + e.wait * 1000 }; if (was?.wait > 0 && !e.wait) { m.hud.banner('開始', `先拿 ${e.of} 分`); g.audio.play('st_objective'); } },
   gone(m, e) { if (e.hard) m.dir.lose(e.id); m.g.hud.toast(`${m.name(e.id)}${e.hard ? '離開了' : '斷線了'}`, 2.2); },
-  came(m, e) { if (performance.now() - m.t0 > 5000) m.g.hud.toast(`${m.name(e.id)}加入`, 2.2); },
+  // 任務合作：房主收的
+  hit(m, e) { const f = m.lead && m.dir.list.find(q => q.nid === e.f); if (!f || f.dead) return; const d = V(...e.v).normalize(); m.g.fx.hitBody(f.t.joint(e.part === 'head' ? 'head' : 'chest', V()), d, e.part); f.damage(e.d, e.part, d, e.i, false, e.b, e.by); },
+  use(m, e) { if (m.lead) m.used(e.id); },
+  // 任務合作：隊友收的
+  do(m, e) { for (const [f, a] of e.a) if (Object.hasOwn(DO, f)) DO[f](m, ...a); },
+  sync(m, e) { if (m.mode !== 'team') return; for (const id of [...m.points.keys()]) DO.unuse(m, id); m.reach(e.i); ON.do(m, e); },
+  cp(m, e) { m.reach?.(e.i); },
+  wipe(m, e) { m.wipe?.(e); },
+  held(m, e) { m.held = e.on; },
+  came(m, e) { if (m.lead) m.sync(); if (performance.now() - m.t0 > 5000) m.g.hud.toast(`${m.name(e.id)}加入`, 2.2); },
 };

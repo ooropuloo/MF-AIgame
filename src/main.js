@@ -106,21 +106,28 @@ class Game {
     this.input.clear(); this.input.on = true; this.input.lock(); this.touch.show(this.input.device === 'touch'); this.input.onDevice = d => this.touch.show(d === 'touch' && this.state === 'play'); this.last = performance.now(); this.settle = 2; this.phys.world.step();
   }
   begin(stage, cp) {
-    this.enter(this.def.stages[stage].spawn, cp); if (this.mission) { this.mission.gen++; this.mission.cancel(); } this.mission = new Mission(this, this.def); this.mission.run(stage).catch(err => { console.error('任務腳本出錯', err); this.lastError = String(err?.stack || err); });
+    this.enter(this.def.stages[stage].spawn, cp); this.script(stage);
   }
-  saveCheckpoint(i) { this.cp = { stage: i, c: this.combat.snapshot(), taken: [...this.taken], intel: this.stats.intel }; if (i > 0) { this.save.cp = { id: this.def.id, cp: this.cp, stats: { ...this.stats }, time: this.time }; store.set('cold.save', this.save); this.audio.play('st_checkpoint'); this.hud.toast('進度已記錄', 1.8); } }
+  /** 從某個檢查點開始跑這一關的腳本 */
+  script(stage) {
+    if (this.mission) { this.mission.gen++; this.mission.cancel(); } this.mission = new Mission(this, this.def); this.mission.run(stage).catch(err => { console.error('任務腳本出錯', err); this.lastError = String(err?.stack || err); });
+  }
+  saveCheckpoint(i) { if (this.match) return this.match.checkpoint(i); this.cp = { stage: i, c: this.combat.snapshot(), taken: [...this.taken], intel: this.stats.intel }; if (i > 0) { this.save.cp = { id: this.def.id, cp: this.cp, stats: { ...this.stats }, time: this.time }; store.set('cold.save', this.save); this.audio.play('st_checkpoint'); this.hud.toast('進度已記錄', 1.8); } }
   retry() { this.audio.setMuffle(0); if (this.state === 'pause') this.stats.deaths++; this.begin(this.cp?.stage || 0, this.cp); }
   pause() { if (this.state !== 'play' || this.over) return; if (this.match) this.over = true; else this.state = 'pause'; this.input.on = false; this.input.clear(); this.input.unlock(); this.touch.show(false); if (!this.over) this.audio.suspend(); this.hud.show('pause'); }
   resume() { if (this.state !== 'pause' && !this.over) return; this.over = false; this.input.clear(); this.audio.resume(); this.hud.show(null); this.state = 'play'; this.input.on = true; this.input.lock(); this.touch.show(this.input.device === 'touch'); this.last = performance.now(); this.settle = 1; }
+  /** 破了第 i 關：開放下一關 */
+  unlock(i) { this.save.unlocked = Math.max(this.save.unlocked, Math.min(LEVELS.length - 1, i + 1)); store.set('cold.save', this.save); }
   complete() {
+    if (this.match) return this.match.won();
     const s = this.stats, def = this.def, acc = s.shots ? s.hits / s.shots : 0, hr = s.kills ? s.heads / s.kills : 0, par = def.par || 420, pts = clamp(acc / .55, 0, 1) * 30 + clamp(hr / .5, 0, 1) * 20 + clamp(par / Math.max(1, this.time), 0, 1) * 25 + Math.max(0, 25 - s.deaths * 8), grade = pts > 88 ? 'S' : pts > 72 ? 'A' : pts > 52 ? 'B' : 'C';
-    this.state = 'result'; this.input.on = false; this.input.clear(); this.input.unlock(); this.touch.show(false); this.audio.play('st_win'); this.wantMusic(null, 3); this.fadeTo = .35; const i = this.index, rank = 'CBAS'; this.save.unlocked = Math.max(this.save.unlocked, Math.min(LEVELS.length - 1, i + 1)); this.save.next = i + 1 < LEVELS.length ? i + 1 : 0; this.save.cp = null; if (!(rank.indexOf(this.save.grades[def.id]) >= rank.indexOf(grade))) this.save.grades[def.id] = grade; store.set('cold.save', this.save); const t = Math.round(this.time), n = (def.pickups || []).filter(p => p[0] === 'intel').length;
+    this.state = 'result'; this.input.on = false; this.input.clear(); this.input.unlock(); this.touch.show(false); this.audio.play('st_win'); this.wantMusic(null, 3); this.fadeTo = .35; const i = this.index, rank = 'CBAS'; this.unlock(i); this.save.next = i + 1 < LEVELS.length ? i + 1 : 0; this.save.cp = null; if (!(rank.indexOf(this.save.grades[def.id]) >= rank.indexOf(grade))) this.save.grades[def.id] = grade; store.set('cold.save', this.save); const t = Math.round(this.time), n = (def.pickups || []).filter(p => p[0] === 'intel').length;
     setTimeout(() => this.hud.result({ title: `${def.title}　完成`, grade, rows: [['時間', `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}`], ['擊殺', s.kills], ['命中率', `${Math.round(acc * 100)}%`], ['爆頭', s.heads], ['陣亡', s.deaths], ['文件', `${s.intel} / ${n}`]] }), 1400);
   }
   next() { if (this.index + 1 < LEVELS.length) { const o = offer(this.save.ups); if (o.length) this.hud.upgrade(o); else this.startLevel(this.index + 1); } else { this.hud.ending(); this.wantMusic('menu', 2); } }
   pick(id) { if (UPGRADES.some(u => u.id === id)) this.save.ups.push(id); store.set('cold.save', this.save); this.startLevel(this.index + 1); }
   // ------------------------------------------------------------ 遊戲事件
-  setObjective(t, at) { this.hud.objective(t, this.def.title); this.goal = at ? V(at[0], at[2] ?? this.nav.height(at[0], at[1]) + 1.35, at[1]) : null; this.audio.play('st_objective', { gain: .7 }); }
+  setObjective(t, at) { this.hud.objective(t, this.def.title); this.goal = at ? V(at[0], at[2] ?? this.nav.height(at[0], at[1]) + 1.35, at[1]) : null; if (this.match) this.match.mark = this.goal; this.audio.play('st_objective', { gain: .7 }); }
   wantMusic(n, f = 3) { this.musicBase = n; this.combatOn = false; this.audio.music(n, f); }
   setCheckpointLabel() {}
   addUse(o) { return this.items.addUse(o); }

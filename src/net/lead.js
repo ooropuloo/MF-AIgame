@@ -1,0 +1,49 @@
+// 任務合作的房主這一邊：敵兵的腦袋在這裡，跟單人模式同一份，只是同時看得到兩位玩家；發生的事經 m.emit 告訴隊友。
+import * as THREE from 'three';
+import { Foe, DIFF } from '../game/ai.js';
+import { Seat, SquadDirector } from './squad.js';
+import { Company, volley } from './bodies.js';
+import { F, P } from './proto.js';
+const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, a2 = v => [r2(v.x), r2(v.y), r2(v.z)], a3 = v => [r3(v.x), r3(v.y), r3(v.z)], ACTS = new Set(['reload', 'melee', 'throw', 'stagger']);
+
+class LeadFoe extends Foe {
+  embody(v) { super.embody(v); const t = this.t, play = t.play; t.play = (n, ...a) => { if (ACTS.has(n)) this.dir.m.emit({ k: 'act', f: this.nid, a: n }); return play.call(t, n, ...a); }; }
+  /** by：誰打的。隊友打的由 m.hit 帶進來；自己打的照單人模式的路走 */
+  damage(n, part, dir, impulse, mine, blast, by = mine ? this.dir.m.me : 0) {
+    if (this.dead) return false; this.blow = { by, b: r2(blast || 0) }; const dead = super.damage(n, part, dir, impulse); if (!dead && by === this.dir.m.me) this.dir.m.emit({ k: 'hurt', f: this.nid, part, v: a3(dir), d: r2(n) }); return dead;
+  }
+  die(dir, part, impulse) { super.die(dir, part, impulse); this.dir.m.emit({ k: 'die', f: this.nid, part, v: a3(dir), i: r2(impulse), ...(this.blow ?? { by: 0, b: 0 }) }); }
+  releaseNade() { const N = this.g.combat.nades, k = N.length; super.releaseNade(); const n = N[k]; if (n) this.dir.m.emit({ k: 'fnade', o: a3(n.p), v: a3(n.v), t: n.t }); }
+}
+
+export class LeadDir extends Company(SquadDirector) {
+  constructor(g, m) { super(g, g.solo.kit); this.m = m; this.sight = g.solo.sight; this.me = new Seat(m.me); this.seats = new Map(); this.up = [this.me]; this.debt = 0; this.runT = 0; if (g.input.device === 'touch') this.maxBodies = 4; }
+  get bodies() { return [...this.list, ...this.mates]; }
+  /** 任務腳本問「有沒有人走到」時看的人 */
+  get party() { return this.up; }
+  snap(n, ps) { this.company(n, ps); const now = performance.now(); for (const [id, ...s] of ps) { if (id === this.m.me) continue; const q = this.seats.get(id) || this.seats.set(id, new Seat(id)).get(id); q.put(s, now); q.dead = !!(s[P.flags] & F.DOWN); q.away = !!(s[P.flags] & F.AWAY); } }
+  lose(id) { super.lose(id); this.seats.delete(id); }
+  /** 兩個人玩：多半數的敵兵、王的血加五成、可以同時開火的多一隻 */
+  get pair() { return this.m.net.room.list.length > 1; }
+  spawn(o) { const f = new LeadFoe(this, o); f.nid = ++this.m.nid; if (this.pair && f.kind === 'heavy') f.hp = f.max *= 1.5; this.list.push(f); this.pick(f); return f; }
+  /** 每兩隻多派一隻，站在原本那隻旁邊；巡邏的和王不加 */
+  bolster(L) {
+    if (!this.pair) return; for (const o of L) { if (o.kind === 'heavy' || o.patrol || o.y !== undefined) continue; this.debt += .5; if (this.debt < 1) continue; const at = this.near(o.x, o.z); if (!at) continue; this.debt--; this.spawn({ ...o, x: at[0], z: at[1], ...(o.post && { post: this.near(...o.post) || o.post }) }); }
+  }
+  near(x, z, r = 1.25) { const N = this.g.nav; for (let i = 0; i < 8; i++) { const a = i * 2.356, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (N.walkable(X, Z) && N.clear(x, z, X, Z)) return [X, Z]; } return null; }
+  alert(group, by) { const on = this.list.some(f => !f.dead && !f.awake && f.group === group); super.alert(group, by); if (on) for (const p of this.up) p.last.copy(p.pos); }
+  harm(p, n, from, kind) { if (p === this.me) this.g.hurt(n, from, kind); else this.m.emit({ k: 'ow', to: p.id, d: r2(n), p: [r2(from.x), r2(from.y + 1.2), r2(from.z)], w: kind }); }
+  round(m, { foe, snd, dmg, acc, losT = 1, hi = false }) {
+    const p = foe.tp, { hit, to, dist } = this.roll(m, p, acc, losT, hi), d = to.clone().sub(m).normalize(), w = this.g.world.bullet(m, d, 80).hit, ok = hit && (!w || w.dist > dist - .5), k = dmg * this.diff.dmg; if (ok) p.took += k;
+    const e = { k: 'fire', f: foe.nid, s: snd, p: a2(to), ...(ok && { to: p.id, d: r2(k * (.85 + Math.random() * .3)) }) }; this.m.emit(e); volley(this, m, e); this.lastShot = this.time;
+  }
+  laser(f, k) { f.aimK = k; super.laser(f, k); }
+  /** 隊友開了一槍：槍聲會驚動敵兵，擦過身邊會壓制牠 */
+  heard(o, d, max) { this.noise(o, 30); for (const f of this.list) if (!f.dead) f.nearMiss(o, d, max); }
+  update(dt) {
+    const p = this.g.player, q = this.me, D = DIFF[this.m.net.room.diff] || DIFF.normal; q.pos.copy(p.pos); q.cam.copy(p.cam); q.h = p.h; q.crouch = p.crouch; q.speed = p.speed; q.running = p.running; q.dead = p.dead;
+    this.up = [q, ...this.seats.values()].filter(s => !s.dead && !s.away); this.diff = this.up.length > 1 ? { ...D, tokens: D.tokens + 1 } : D; this.tend(dt); if ((this.runT -= dt) <= 0) { this.runT = .4; for (const s of this.up) if (s !== q && s.running) this.noise(s.pos, 8); }
+    for (const f of this.list) f.aimK = 0; for (const f of this.mates) f.update(dt); super.update(dt);
+  }
+  clear() { super.clear(); this.seats.clear(); this.up = [this.me]; }
+}

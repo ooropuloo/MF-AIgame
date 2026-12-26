@@ -1,6 +1,8 @@
 // 連線協定：伺服器（server/）和瀏覽器（src/net/）共用同一份。改了訊息格式就把 PROTO 加一，舊頁面會被請去重新載入。
-export const PROTO = 1, SEATS = 4, HZ = 20;
-export const MODES = { coop: '合作守點', duel: '對戰' };
+export const PROTO = 2, SEATS = 4, HZ = 20;
+export const MODES = { team: '任務合作', coop: '合作守點', duel: '對戰' };
+/** 任務合作可以玩的章節、每種玩法最多幾個人、最少幾個人才能開始 */
+export const TEAM = ['l1'], ROOM = { team: 2, coop: 4, duel: 4 }, NEED = { team: 2, coop: 1, duel: 2 };
 export const CALL = ['一號', '二號', '三號', '四號'];
 /** 座位顏色：介面用 CSS，眼睛用線性 HDR。綠色留給敵人。 */
 export const CSS = ['#ffb52e', '#58b8ff', '#ff6aa5', '#f3f7f6'];
@@ -10,7 +12,7 @@ export const KINDS = ['rifle', 'rusher', 'heavy', 'sniper'];
 export const F = { GROUND: 1, RUN: 2, ADS: 4, RELOAD: 8, DOWN: 16, OUT: 32, TALK: 64, AWAY: 128 };
 /** 玩家狀態陣列的欄位順序；敵兵的也是 */
 export const P = { x: 0, y: 1, z: 2, yaw: 3, pitch: 4, crouch: 5, flags: 6, shots: 7, hp: 8 };
-export const E = { id: 0, kind: 1, x: 2, y: 3, z: 4, yaw: 5, lx: 6, ly: 7, lz: 8, aim: 9, crouch: 10, hp: 11, k: 12 };
+export const E = { id: 0, kind: 1, x: 2, y: 3, z: 4, yaw: 5, lx: 6, ly: 7, lz: 8, aim: 9, crouch: 10, hp: 11, k: 12, st: 13 };   // st：1 醒著、2 潛伏
 /** 對戰：同一把槍，傷害另外算，手機上才來得及反應 */
 export const DUEL = { score: 15, sec: 360, back: 4, guard: 1.6, dmg: { head: 48, torso: 19, arm: 14, leg: 14 }, blast: 1.5, melee: 60 };
 export const COOP = { bleed: 40, revive: 2.6, reach: 2.4, rest: 14, back: 50 };

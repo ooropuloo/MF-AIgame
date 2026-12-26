@@ -2,7 +2,7 @@
 let mine; const KEY = 'cold.id';   // 內容是 off 就不報到：站長在統計頁按過「這台不要算進去」
 const own = () => { try { let v = localStorage.getItem(KEY); if (!v) localStorage.setItem(KEY, v = make()); return v; } catch { return mine ??= make(); } }, make = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 /** 0 剛打開、1 選單或多人連線、2～5 第一到第四章、6 全部破關 */
-const place = g => !g.ready ? 0 : g.match || !['play', 'pause', 'dead', 'result'].includes(g.state) ? 1 : g.state === 'result' && g.index === 3 ? 6 : 2 + (g.index || 0);
+const place = g => !g.ready ? 0 : (g.match && g.match.mode !== 'team') || !['play', 'pause', 'dead', 'result'].includes(g.state) ? 1 : g.state === 'result' && g.index === 3 ? 6 : 2 + (g.index || 0);
 
 export function here(g) {
   if (!__CLOUD__ || (navigator.webdriver && !/[?&]here\b/.test(location.search))) return; const k = matchMedia('(pointer: coarse)').matches ? 'm' : 'p'; let last = '', at = -1e9;
