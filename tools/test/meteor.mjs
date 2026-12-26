@@ -24,7 +24,8 @@ const blast = async (p, tag, other, n = 0) => {
 /** 落地以後才把敵兵推進火裡：只能被燒死 */
 const burn = async (p, tag) => {
   if (!await foe(p)) { console.log(`略過　${tag}　燒傷：沒有敵兵`); return; } const at = await p.evaluate(() => { const q = F0.pos.clone(); let far = null; for (let a = 0; a < 6.28 && !far; a += .2) for (const d of [16, 12, 9]) { const x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d; if (G.nav.walkable(x, z)) { far = V3(x, G.nav.height(x, z), z); break; } } pin(F0, far || q.clone().setY(q.y - 50)); return q.toArray(); });
-  await wait(.2); if (!ok(await press(p), tag + '　第二次放得出來')) return; await until(() => p.evaluate(() => G.combat.meteor.live[0]?.hit > 1), 4); const hp = await p.evaluate(a => { const s = G.combat.meteor.live[0], r = 1; W0.length = 0; if (G.match && !G.match.lead) { clearInterval(PN); window.F0 = G.dir.list.find(f => !f.dead) || F0; PN = setInterval(() => { s.p.copy(F0.pos); s.reach.fill(9); }, 8); } else pin(F0, V3(s.p.x, s.p.y, s.p.z)); return F0.hp; }, at);
+  await wait(.2); if (!ok(await press(p), tag + '　第二次放得出來')) return; await p.evaluate(() => { if (G.match && !G.match.lead) for (const s of G.combat.meteor.live) if (s.hit < 0) s.p.x += 60; });   // 分身釘不住，先讓它落在遠處，才不會把人先炸死
+  await until(() => p.evaluate(() => G.combat.meteor.live[0]?.hit > 1), 4); await until(() => p.evaluate(() => G.dir.list.some(f => !f.dead)), 3); const hp = await p.evaluate(a => { const s = G.combat.meteor.live[0], r = 1; W0.length = 0; if (G.match && !G.match.lead) { clearInterval(PN); window.F0 = G.dir.list.find(f => !f.dead) || F0; PN = setInterval(() => { s.p.copy(F0.pos); s.reach.fill(9); }, 8); } else pin(F0, V3(s.p.x, s.p.y, s.p.z)); return F0.hp; }, at);
   const dead = await until(() => p.evaluate(() => F0.dead), 6.5), r = await p.evaluate(() => W0.filter(w => w[2] === 'burn')); await p.screenshot({ path: `${pre}_${tag}_burn.png` }); ok(dead && r.length, `${tag}　火燒死（血 ${Math.round(hp)}，燒 ${r.length} 次，每次 ${r[0]?.[1]}）`);
 };
 /** 自己走進火裡 */
