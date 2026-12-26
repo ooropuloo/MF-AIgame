@@ -73,6 +73,8 @@ export class Mate extends Puppet {
     this.t.fire(); this.shotAt = this.dir.time; if (this.dir.m.duel) this.dir.lastSeen = this.dir.time; g.fx.muzzle(m, q, { big: .9 }); g.audio.gun('carbine', { pos: m }); this.dir.graze(m, q, L, h.hit); this.dir.heard?.(e, d, L);
   }
   damage(n, part, dir, impulse, mine, blast) { if (this.dead || !mine) return false; const club = blast === 170; if (blast && !club) return false; this.t.hit(dir, part, Math.min(3, n / 34)); this.dir.m.send({ k: 'hit', to: this.id, d: r2(n), part, v: dir.toArray().map(r3), b: club ? 1 : 0 }); return false; }   // 手榴彈傷害由被炸的人自己算
+  /** 倒在哪裡：救援的提示、名牌、目標都看這裡。屍體偶爾會被旁邊的架子彈開幾公尺，伺服器認的是倒下的位置，太遠就用那個 */
+  lies(out) { const p = this.pos; this.t.joint('hips', out); return Math.hypot(out.x - p.x, out.z - p.z) > 1 ? out.set(p.x, p.y + .2, p.z) : out; }
   fall(dir) { if (this.dead) return; this.dead = true; this.deadT = 0; this.due.length = 0; const a = this.yaw + Math.PI; this.t.die(dir || V(Math.sin(a) * 55, 12, Math.cos(a) * 55), 'torso'); this.g.audio.play('enemy_pain', { pos: this.eye() }); this.g.audio.play('body_fall', { pos: this.pos, delay: .6 }); }
   rise([x, y, z, yaw]) { this.dead = false; this.t.dispose(); this.pos.set(x, y, z); this.yaw = yaw; this.vel.set(0, 0, 0); this.embody('mate' + this.id); }
 }

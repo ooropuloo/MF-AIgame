@@ -60,9 +60,9 @@ export class Team extends Match {
   }
   away(at) { const p = this.g.player.pos, q = this.g.nav.path(p.x, p.z, at[0], at[1]); return (q ? q.length_ : 99) > FAR; }
   spawn() { super.spawn(this.beside(this.g.def.stages[this.stage].spawn)); }
-  /** 兩個人都倒了：清場，回到檢查點 */
+  /** 兩個人都倒了，或房主重新整理：清場，回到檢查點。房主重新整理後演出的編號從頭算，演過的紀錄也要清掉 */
   wipe(e) {
-    const g = this.g; this.ep = e.ep; this.stage = e.i; if (g.mission) { g.mission.gen++; g.mission.cancel(); } this.out.length = 0; this.book.clear(); this.temp.clear(); this.bar0 = this.pin0 = null; this.points.clear(); this.helps.clear(); this.mark = null; this.fell = null; this.free(); g.enter(this.place(), this.cp); this.hud.fallen(false); this.hud.banner('回到檢查點', g.def.stages[e.i].name); this.play0(e.i);
+    const g = this.g; this.ep = e.ep; this.stage = e.i; if (g.mission) { g.mission.gen++; g.mission.cancel(); } this.out.length = 0; this.book.clear(); this.temp.clear(); this.played.clear(); this.bar0 = this.pin0 = null; this.points.clear(); this.helps.clear(); this.mark = null; this.fell = null; this.free(); g.enter(this.place(), this.cp); this.hud.fallen(false); this.hud.banner('回到檢查點', g.def.stages[e.i].name); this.play0(e.i);
   }
   close() { const M = this.g.mission; if (M) { M.gen++; M.cancel(); this.g.mission = null; } super.close(); }
 }

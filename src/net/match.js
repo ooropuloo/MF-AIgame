@@ -58,7 +58,7 @@ export class Match {
   }
   /** 倒地的隊友身上放一個「救起」的互動點 */
   rescue() {
-    const g = this.g; for (const q of this.dir.mates) { const can = q.dead && !(q.flags & F.OUT), u = this.helps.get(q.id); if (can && !u) { const h = q.t.joint('hips', V()); const n = g.items.addUse({ at: [h.x, h.y, h.z], r: COOP.reach, hold: COOP.revive, keep: true, near: true, label: `救起${q.name}`, on: () => { n.k = 0; this.send({ k: 'rev', id: q.id }); } }); this.helps.set(q.id, n); } else if (!can && u) { u.off(); this.helps.delete(q.id); } else if (u) q.t.joint('hips', u.p); }
+    const g = this.g; for (const q of this.dir.mates) { const can = q.dead && !(q.flags & F.OUT), u = this.helps.get(q.id); if (can && !u) { const h = q.lies(V()); const n = g.items.addUse({ at: [h.x, h.y, h.z], r: COOP.reach, hold: COOP.revive, keep: true, near: true, label: `救起${q.name}`, on: () => { n.k = 0; this.send({ k: 'rev', id: q.id }); } }); this.helps.set(q.id, n); } else if (!can && u) { u.off(); this.helps.delete(q.id); } else if (u) q.lies(u.p); }
   }
   // ------------------------------------------------------------ 自己倒下、起來
   down(kind, by = 0) {

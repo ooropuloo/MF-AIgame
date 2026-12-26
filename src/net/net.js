@@ -8,7 +8,7 @@ import { MODES, TEAM, ROOM, NEED, CSS, CALL, DUEL } from './proto.js';
 const WHY = { version: '遊戲更新過了，請重新整理頁面。', alone: '一直沒有人進來，房間已經關閉。', idle: '一直沒有開始，房間已經關閉。', none: '沒有這個房號。', full: '這個房間滿了。', lost: __CLOUD__ ? '連不上房間。如果一直連不上，可能是今天的免費額度用完了，早上八點恢復。單人可以照常玩。' : '連不上伺服器。', elsewhere: '這個座位在另一個視窗連上了。', seat: '離開太久，座位已經收回。' };
 const FEW = n => '零一兩三四五六七八九十'[n] ?? n, busy = n => `最多開${FEW(n)}間房，現在都開滿了。可以加入公開的房間，或跟朋友要房號。`;
 const DIFF = { easy: '新兵', normal: '老兵', hard: '冷光' };
-const map = id => ARENAS[id] || LEVELS.find(l => l.id === id), chap = id => { const l = map(id); return `${l.chapter}　${l.title}`; };
+const map = id => ARENAS[id] || LEVELS.find(l => l.id === id), chap = id => { const l = map(id); return `${l.chapter}<br>${l.title}`; };
 const RULE = { team: '兩個人一起打單人的章節。隊友倒地，靠過去就能救；兩個人都倒下就回到檢查點。房主離開，任務就結束。', coop: '一到四人守住手術教室，共八波。隊友倒地，靠過去就能救。', duel: `二到四人各自為戰，先拿 ${DUEL.score} 分的人贏，時間六分鐘。` };
 const seg = (k, O) => `<div class="seg" data-k="${k}">${O.map(([v, t]) => `<button data-a="n:${k}" data-v="${v}">${t}</button>`).join('')}</div>`, clock = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
 

@@ -26,9 +26,9 @@ export class LeadDir extends Company(SquadDirector) {
   /** 兩個人玩：多半數的敵兵、王的血加五成、可以同時開火的多一隻 */
   get pair() { return this.m.net.room.list.length > 1; }
   spawn(o) { const f = new LeadFoe(this, o); f.nid = ++this.m.nid; if (this.pair && f.kind === 'heavy') f.hp = f.max *= 1.5; this.list.push(f); this.pick(f); return f; }
-  /** 每兩隻多派一隻，站在原本那隻旁邊；巡邏的、王和狙擊手不加 */
+  /** 每兩隻多派一隻，站在原本那隻旁邊；巡邏的、王、狙擊手和寫了 only 的不加 */
   bolster(L) {
-    if (!this.pair) return; for (const o of L) { if (o.kind === 'heavy' || o.kind === 'sniper' || o.patrol || o.y !== undefined) continue; this.debt += .5; if (this.debt < 1) continue; const at = this.near(o.x, o.z); if (!at) continue; this.debt--; this.spawn({ ...o, x: at[0], z: at[1], ...(o.post && { post: this.near(...o.post) || o.post }) }); }
+    if (!this.pair) return; for (const o of L) { if (o.kind === 'heavy' || o.kind === 'sniper' || o.patrol || o.only || o.y !== undefined) continue; this.debt += .5; if (this.debt < 1) continue; const at = this.near(o.x, o.z); if (!at) continue; this.debt--; this.spawn({ ...o, x: at[0], z: at[1], ...(o.post && { post: this.near(...o.post) || o.post }) }); }
   }
   near(x, z, r = 1.25) { const N = this.g.nav; for (let i = 0; i < 8; i++) { const a = i * 2.356, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (N.walkable(X, Z) && N.clear(x, z, X, Z)) return [X, Z]; } return null; }
   alert(group, by) { const on = this.list.some(f => !f.dead && !f.awake && f.group === group); super.alert(group, by); if (on) for (const p of this.up) p.last.copy(p.pos); }
@@ -45,7 +45,7 @@ export class LeadDir extends Company(SquadDirector) {
     this.up = [q, ...(this.time < this.hush ? [] : this.seats.values())].filter(s => !s.dead && !s.away); this.diff = this.up.length > 1 ? { ...D, tokens: D.tokens + 1 } : D; this.tend(dt); if ((this.runT -= dt) <= 0) { this.runT = .4; for (const s of this.up) if (s !== q && s.running) this.noise(s.pos, 8); }
     for (const f of this.list) { f.aimK = 0; f.sweep = null; } for (const f of this.mates) f.update(dt); super.update(dt);
   }
-  clear() { super.clear(); this.seats.clear(); this.up = [this.me]; }
+  clear() { super.clear(); this.debt = 0; this.seats.clear(); this.up = [this.me]; }
   /** 進場或回檢查點之後：自己的位置馬上更新；隊友回報的還是舊位置，等一下再算，才不會一開始就觸發後面的事 */
   settle() { const p = this.g.player; this.me.pos.copy(p.pos); this.me.cam.set(p.pos.x, p.pos.y + 1.62, p.pos.z); this.me.last.copy(p.pos); this.me.dead = false; this.hush = this.time + 1.2; }
   /** sweep：狙擊手看不到人時紅外線掃到的點 */
