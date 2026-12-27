@@ -1,6 +1,8 @@
-# 一起改冷光
+# 一起改
 
-歡迎一起改這款遊戲，特別歡迎來加**地圖**和**劇情**。任何人都可以提合併請求（GitHub 上叫 pull request），也就是「我改了這些，請你看看要不要收」。
+這個倉庫一款遊戲一個資料夾，目前有[冷光](coldlight/README.md)，放在 `coldlight/`。下面的指令都在那個資料夾裡執行。
+
+歡迎一起改，特別歡迎來加**地圖**和**劇情**。任何人都可以提合併請求（GitHub 上叫 pull request），也就是「我改了這些，請你看看要不要收」。
 
 **要不要合進來，由倉庫主人 [@ooropuloo](https://github.com/ooropuloo) 一個人決定。** 送出不代表一定會收。
 
@@ -8,8 +10,8 @@
 
 - 小修正，例如錯字、當掉、按鈕按不到，直接改了送出就好。
 - 大改動，例如新地圖、新武器、改玩法，請先[開一個議題](https://github.com/ooropuloo/MF-AIgame/issues/new/choose)講一下想做什麼，免得做完了才發現方向不合。
-- 想加地圖，先看[怎麼加一張地圖](docs/ADD_MAP.md)。
-- 想加台詞、文件或新章節，先看[怎麼加劇情](docs/ADD_STORY.md)。改幾句台詞不需要會做模型。
+- 想加地圖，先看[怎麼加一張地圖](coldlight/docs/ADD_MAP.md)。
+- 想加台詞、文件或新章節，先看[怎麼加劇情](coldlight/docs/ADD_STORY.md)。改幾句台詞不需要會做模型。
 
 ## 在自己的電腦跑起來
 
@@ -20,7 +22,7 @@
 
    ```bash
    git clone https://github.com/你的帳號/MF-AIgame.git
-   cd MF-AIgame
+   cd MF-AIgame/coldlight
    npm ci
    ```
 
@@ -38,7 +40,7 @@
 
    看到有檔案超過 4000 kB 的提醒是正常的。要玩建置好的版本，執行 `npm run serve`，再開 `http://localhost:6102/`。
 
-多人連線要另外開一支伺服器，做法在 [README 的「開發模式」](README.md#開發模式)。
+多人連線要另外開一支伺服器，做法在 [README 的「開發模式」](coldlight/README.md#開發模式)。
 
 ## 怎麼送出
 
@@ -104,7 +106,7 @@
 4. 授權，例如 CC0、CC BY 4.0
 5. 你改了什麼
 
-並在 [ASSETS.md](ASSETS.md) 補一列。放在「請勿手改」標記**外面**的地方，標記裡面的內容是程式產生的，會被蓋掉。遊戲內的素材來源頁和 `public/assets/CREDITS.txt`，由主人合併前重新產生。
+並在 [ASSETS.md](coldlight/ASSETS.md) 補一列。放在「請勿手改」標記**外面**的地方，標記裡面的內容是程式產生的，會被蓋掉。遊戲內的素材來源頁和 `public/assets/CREDITS.txt`，由主人合併前重新產生。
 
 可以用的授權：CC0、公有領域、CC BY 3.0、CC BY 4.0；字型可以用 SIL OFL 1.1；程式庫可以用 MIT、Apache 2.0、BSD。其他的先開議題問。
 
@@ -112,7 +114,7 @@
 
 - 內容是你自己做的，或你有權利拿出來。
 - 你寫的程式，以 [Apache License 2.0](LICENSE) 釋出。
-- 你自己做的素材和文件，以 [CC BY 4.0](LICENSE-ASSETS.md) 釋出。
+- 你自己做的素材和文件，以 [CC BY 4.0](coldlight/LICENSE-ASSETS.md) 釋出。
 - 第三方素材照原作者的授權，不會因為放進這裡就改變。
 
 你還是保有自己作品的著作權。

@@ -12,7 +12,7 @@
 
 | 工具 | 用途 | 說明 |
 |---|---|---|
-| Node.js | 跑遊戲和檢查 | 版本見 [CONTRIBUTING.md](../CONTRIBUTING.md) |
+| Node.js | 跑遊戲和檢查 | 版本見 [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 | **Blender 5.3** | 匯出地圖、算光線 | 這份文件的步驟用 5.3.0 試過。烘焙主機的腳本用 5.2.4。更舊的版本沒有試過 |
 | Python 3 | 把光線合成貼圖 | 要先裝三個套件：`pip install numpy scipy opencv-python` |
 | NVIDIA 顯示卡 | 算光線比較快 | 沒有也可以，會改用處理器算，但正式品質會很久 |
@@ -178,7 +178,7 @@ blender -b --factory-startup -P tools/level/props.py -- barrel
 - 來源是 Poly Haven 的，像油桶、木箱、桌子、椅子，用上面的方法就能下載。
 - 來源是 Sketchfab 的，像病床、輪椅、置物櫃，要自己去 [ASSETS.md](../ASSETS.md) 列的網頁下載 GLB 檔，放到 `assets_src/obja/`，檔名是網址最後那串代碼的前 8 碼。`tools/assets/obja.py` 可以自動下載，但它要一份沒有公開的索引檔。
 
-要加**新的**道具，看[關卡指南的「新道具」](LEVELS.md#新道具)。素材的來源和授權一定要寫清楚，規則在 [CONTRIBUTING.md](../CONTRIBUTING.md#素材要附來源與授權)。
+要加**新的**道具，看[關卡指南的「新道具」](LEVELS.md#新道具)。素材的來源和授權一定要寫清楚，規則在 [CONTRIBUTING.md](../../CONTRIBUTING.md#素材要附來源與授權)。
 
 ## 做成多人地圖
 

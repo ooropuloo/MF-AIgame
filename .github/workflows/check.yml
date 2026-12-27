@@ -18,6 +18,9 @@ jobs:
     name: check
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: coldlight
     steps:
       # 版本釘在完整的提交雜湊，後面的註解是對應的版本
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -1,24 +1,6 @@
+# 每款遊戲自己的規則放在各自的資料夾
 node_modules/
 dist/
-dist-pages/
 .runtime/
-cloud/gen/
-.wrangler/
 *.log
 __pycache__/
-
-# 原始下載素材與烘焙中間檔（怎麼重新取得，見 README）
-assets_src/
-bake/
-tools/audio/raw/
-tools/audio/out/
-
-# 跟參考影片的並排圖、測試截圖、宣傳片素材
-compare/
-shots/
-promo_clips/
-
-# 工作記錄與這台電腦專用的東西
-LEDGER.md
-docs/briefs/PAGES.md
-tools/fw_unblock_node.ps1
