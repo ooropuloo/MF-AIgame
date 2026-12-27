@@ -273,6 +273,14 @@ $env:COLD_DEV = 1; node server.mjs 6103
 | 標竿影片，和它並排比較的圖 | 那是別人遊戲的畫面，不提供 |
 | `node_modules/`、`dist/` | 執行 `npm ci` 和 `npm run build` 就會產生 |
 
+## 一起改
+
+歡迎來加地圖和劇情。任何人都可以提合併請求，要不要合進來由倉庫主人決定。
+
+- 怎麼開始、哪些不收：[一起改冷光](CONTRIBUTING.md)
+- 做新地圖：[怎麼加一張地圖](docs/ADD_MAP.md)
+- 寫台詞、文件、新章節：[怎麼加劇情](docs/ADD_STORY.md)
+
 ## 授權
 
 | 內容 | 授權 |
