@@ -1,15 +1,19 @@
 /** 鍵鼠、手把、觸控統一成同一組動作。press(x)＝這一格剛按下；held(x)＝按著。 */
-const MAP = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'crouch', Space: 'jump', KeyR: 'reload', KeyG: 'nade', KeyX: 'meteor', KeyV: 'melee', KeyE: 'use', KeyF: 'light', Digit1: 'w1', Digit2: 'w2', KeyQ: 'swap', KeyT: 'mic', KeyP: 'pause', Escape: 'pause', Tab: 'info' };
+import { keymap, codeOf, label } from './keys.js';
 export class Input {
   constructor(el) {
-    this.el = el; this.down = new Set(); this.hit = new Set(); this.dx = 0; this.dy = 0; this.sens = 1; this.invert = false; this.adsToggle = false; this.on = false; this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.stick = { x: 0, y: 0 }; this.lookRate = { x: 0, y: 0 }; this.pad = {};
-    addEventListener('keydown', e => { const a = MAP[e.code]; if (!a) return; if (this.on || a === 'info') e.preventDefault(); if (!e.repeat) { this.down.add(a); this.hit.add(a); this.setDevice('mouse'); } });
-    addEventListener('keyup', e => { const a = MAP[e.code]; if (a) this.down.delete(a); }); addEventListener('blur', () => this.clear());
+    this.el = el; this.down = new Set(); this.hit = new Set(); this.dx = 0; this.dy = 0; this.sens = 1; this.invert = false; this.adsToggle = false; this.on = false; this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.stick = { x: 0, y: 0 }; this.lookRate = { x: 0, y: 0 }; this.pad = {}; this.bind();
+    addEventListener('keydown', e => { const a = this.map[e.code]; if (!a) return; if (this.on || a === 'info') e.preventDefault(); if (!e.repeat) { this.down.add(a); this.hit.add(a); this.setDevice('mouse'); } });
+    addEventListener('keyup', e => { const a = this.map[e.code]; if (a) this.down.delete(a); }); addEventListener('blur', () => this.clear());
     addEventListener('mousemove', e => { if (!this.on || this.device === 'touch') return; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; this.dx += e.movementX * .062 * this.sens; this.dy += e.movementY * .062 * this.sens; });
     addEventListener('mousedown', e => { if (!this.on || this.device === 'touch') return; this.tries = 0; this.lock(); if (e.button === 0) this.tap('fire'); if (e.button === 2) { if (this.adsToggle) this.down.has('ads') ? this.down.delete('ads') : this.down.add('ads'); else this.down.add('ads'); } if (e.button === 1 || e.button === 3) this.tap('melee'); });
     addEventListener('mouseup', e => { if (e.button === 0) this.down.delete('fire'); if (e.button === 2 && !this.adsToggle) this.down.delete('ads'); if (e.button === 1 || e.button === 3) this.down.delete('melee'); }); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('wheel', e => { if (!this.on || Math.abs(e.deltaY) < 4 || performance.now() - (this.wt || 0) < 260) return; this.wt = performance.now(); this.hit.add('swap'); }, { passive: true });
     document.addEventListener('pointerlockchange', () => { const l = document.pointerLockElement === el; if (!l) { this.clear(); this.onUnlock?.(); } });
   }
+  /** 換上玩家改過的按鍵；按著的先放開，不然舊的那顆會卡住 */
+  bind(keys) { this.keys = keys; this.map = keymap(keys); this.down.clear(); this.hit.clear(); }
+  /** 這個動作現在是哪一顆鍵，給畫面顯示用 */
+  key(a) { return label(codeOf(this.keys, a)); }
   setDevice(d) { if (this.device !== d) { this.device = d; this.onDevice?.(d); } }
   tap(a) { this.down.add(a); this.hit.add(a); }
   up(a) { this.down.delete(a); }
@@ -31,7 +35,7 @@ export class Input {
   gamepad(dt) {
     const p = navigator.getGamepads?.().find(q => q && q.mapping === 'standard'); if (!p) return null; const dz = v => { const a = Math.abs(v); return a < .14 ? 0 : Math.sign(v) * (a - .14) / .86; }, c = v => Math.sign(v) * Math.abs(v) ** 1.7;
     const x = dz(p.axes[0]), y = -dz(p.axes[1]), lx = c(dz(p.axes[2])), ly = c(dz(p.axes[3])); if (x || y || lx || ly || p.buttons.some(b => b.pressed)) this.setDevice('pad'); const k = (this.held('ads') ? 95 : 215) * dt * this.sens;
-    for (const [i, a] of [[7, 'fire'], [6, 'ads'], [0, 'jump'], [1, 'crouch'], [2, 'reload'], [3, 'use'], [5, 'nade'], [4, 'light'], [10, 'sprint'], [11, 'melee'], [9, 'pause'], [8, 'info'], [13, 'meteor'], [12, 'swap']]) { const b = p.buttons[i]?.pressed; if (b && !this.pad[i]) this.tap(a); if (!b && this.pad[i]) this.up(a); this.pad[i] = b; }
+    for (const [i, a] of [[7, 'fire'], [6, 'ads'], [0, 'jump'], [1, 'crouch'], [2, 'reload'], [3, 'use'], [5, 'nade'], [4, 'light'], [10, 'sprint'], [11, 'melee'], [9, 'pause'], [8, 'info'], [13, 'meteor'], [14, 'hydra'], [12, 'swap']]) { const b = p.buttons[i]?.pressed; if (b && !this.pad[i]) this.tap(a); if (!b && this.pad[i]) this.up(a); this.pad[i] = b; }
     return { x, y, lx: lx * k, ly: ly * k * .72 };
   }
   end() { this.hit.clear(); }

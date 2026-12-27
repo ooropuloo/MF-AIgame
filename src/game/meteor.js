@@ -76,6 +76,9 @@ void main() {
 /** 跟著色器的 tone() 同一個算法，給粒子和燈用；沒有顏色就原樣 */
 const tint = (t, c) => { if (!t) return c; const m = Math.max(...c), k = clamp((c[1] / m - .34) / .61, 0, 1), w = k * k * (3 - 2 * k) * .8; return t.map(v => m * (v + (1 - v) * w)); };
 
+/** 貼地的圓盤：高度由 Meteor.lay 填，多頭蛇也用 */
+export function discGeo() { const n = RINGS.length * SEG, g = new THREE.BufferGeometry(), ix = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aP', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); for (let i = 0; i < RINGS.length - 1; i++) for (let j = 0; j < SEG; j++) { const a = i * SEG + j, b = i * SEG + (j + 1) % SEG; ix.push(a, b, a + SEG, b, b + SEG, a + SEG); } g.setIndex(ix); return g; }
+
 export class Meteor {
   constructor(g) { this.g = g; this.cd = 0; this.live = []; this.spare = []; this.geo = {}; }
   /** 冷卻剩多少（1 剛放完、0 可以放） */
@@ -86,7 +89,7 @@ export class Meteor {
   build() {
     const { e } = this.g, S = e.S, U = o => ({ uCam: S.uCam, uFogK: S.uFogK, uFogN: S.uFogN, uK: S.uInvEv, uT: { value: 0 }, uTone: { value: V(-1, 0, 0) }, ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }])) }), mix = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
     const raw = (vertexShader, fragmentShader, uniforms, o = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader, fragmentShader, uniforms, ...o }), add = (m, order) => { m.frustumCulled = false; m.visible = false; m.renderOrder = order; e.scene.add(m); return m; };
-    const disc = top => { const n = RINGS.length * SEG, g = new THREE.BufferGeometry(), ix = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aP', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); for (let i = 0; i < RINGS.length - 1; i++) for (let j = 0; j < SEG; j++) { const a = i * SEG + j, b = i * SEG + (j + 1) % SEG; ix.push(a, b, a + SEG, b, b + SEG, a + SEG); } g.setIndex(ix); return add(new THREE.Mesh(g, raw(DISC_VS, DISC_FS, U({ uTell: METEOR.tell, uHit: -1, uBurn: METEOR.burn, uSeed: 0, uTop: +top }), { ...mix, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 })), 46); };
+    const disc = top => { return add(new THREE.Mesh(discGeo(), raw(DISC_VS, DISC_FS, U({ uTell: METEOR.tell, uHit: -1, uBurn: METEOR.burn, uSeed: 0, uTop: +top }), { ...mix, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 })), 46); };
     this.geo.rock ??= (() => { const g = new THREE.IcosahedronGeometry(1, 11), p = g.attributes.position, v = V(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + .16 * Math.sin(v.x * 3.1 + 1) * Math.sin(v.y * 2.7) + .12 * Math.sin(v.z * 5.3 + v.x * 2) + .07 * Math.sin(v.y * 9 + v.z * 7) + .05 * Math.sin(v.x * 15) * Math.sin(v.z * 13) + .025 * Math.sin(v.y * 27 + v.x * 11) * Math.sin(v.z * 23); v.multiplyScalar(k); p.setXYZ(i, v.x, v.y, v.z); } return g; })();
     this.geo.tail ??= (() => { const g = new THREE.BufferGeometry(), P = [], I = []; for (let i = 0; i <= 8; i++) P.push(i / 8, -1, 0, i / 8, 1, 0); for (let i = 0; i < 8; i++) { const a = i * 2; I.push(a, a + 1, a + 3, a, a + 3, a + 2); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; })();
     const rock = add(new THREE.InstancedMesh(this.geo.rock, raw(ROCK_VS, ROCK_FS, U({ uDir: V(0, -1, 0), uAmb: V(), uHeat: 1, uFlying: 1 })), CHUNK), 20), rain = add(new THREE.InstancedMesh(this.geo.rock, raw(ROCK_VS, ROCK_FS, U({ uDir: V(0, -1, 0), uAmb: V(), uHeat: 1, uFlying: 1 })), METEOR.rain), 20), tail = add(new THREE.Mesh(this.geo.tail, raw(TAIL_VS, TAIL_FS, U({ uA: V(), uB: V(), uR: 1, uL: 8 }), mix)), 61);
@@ -116,8 +119,8 @@ export class Meteor {
   }
   // ------------------------------------------------------------ 施放
   /** 準星指到的地面；指到人就落在他腳下，指到牆就退到牆前 */
-  aim() {
-    const { g } = this, p = g.player, o = p.cam, d = p.fwd, h = g.world.bullet(o, d, METEOR.range).hit; let L = h?.dist ?? METEOR.range, at = null; for (const f of g.dir.list) { if (f.dead) continue; const r = f.t.raycast(o, d, L); if (r && r.dist < L) { L = r.dist; at = f.pos.clone(); } }
+  aim(range = METEOR.range) {
+    const { g } = this, p = g.player, o = p.cam, d = p.fwd, h = g.world.bullet(o, d, range).hit; let L = h?.dist ?? range, at = null; for (const f of g.dir.list) { if (f.dead) continue; const r = f.t.raycast(o, d, L); if (r && r.dist < L) { L = r.dist; at = f.pos.clone(); } }
     if (!at) { at = V().copy(o).addScaledVector(d, L); if (h && h.normal.y < .6) at.addScaledVector(h.normal, .6); } at.y = g.nav.height(at.x, at.z); return this.open(at);
   }
   /** 落點卡在倒木、桌子這類東西裡，法陣會被當成四面都是牆：在附近找空一點的地方 */

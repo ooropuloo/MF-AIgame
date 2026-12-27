@@ -80,6 +80,7 @@ export class Match {
   thrown(n, o, v) { n.by = this.me; n.key = `${this.me}:${++this.nades}`; n.no = this.nades; this.send({ k: 'nade', n: n.no, o: o.toArray().map(r3), v: v.toArray().map(r3) }); }
   boomed(n) { if (n.no) this.send({ k: 'boom', n: n.no, p: n.p.toArray().map(r3) }); }
   /** 自己放了隕石法陣：別人那邊在同一點播一顆 */
+  snaked(p, y, el) { this.send({ k: 'hyd', p: p.toArray().map(r3), y: r3(y), el }); }
   struck(p) { this.send({ k: 'met', p: p.toArray().map(r3) }); }
   gate(n, d, p, v) { this.send({ k: 'gate', n, d: r3(d), p: p.toArray().map(r3), v: v ? v.toArray().map(r3) : null }); }
   burst(n) { this.send({ k: 'bar', n }); }
@@ -105,6 +106,7 @@ const ON = {
   fnade(m, e, late) { if (!late) m.g.combat.spawnNade(V(...e.o), V(...e.v), e.t, false); },
   nade(m, e) { if (e.n >= ROCKET) return m.g.rpg?.launch(V(...e.o), V(...e.v), e.by, `${e.by}:${e.n}`); const n = m.g.combat.spawnNade(V(...e.o), V(...e.v), 3.4, false); n.by = e.by; n.key = `${e.by}:${e.n}`; },
   boom(m, e) { if (e.n >= ROCKET) return m.g.rpg?.land(`${e.by}:${e.n}`, V(...e.p)); const c = m.g.combat, i = c.nades.findIndex(n => n.key === `${e.by}:${e.n}`); if (i >= 0) { c.nades[i].p.set(...e.p); c.burst(i); } },
+  hyd(m, e, late) { if (!late) m.g.combat.hydra.drop(V(...e.p), e.y, e.el, { by: e.by }); },
   met(m, e, late) { if (!late) m.g.combat.meteor.drop(V(...e.p), { by: e.by }); },
   gate(m, e) { if (m.g.level.gates.has(e.n)) m.g.hitGate(e.n, e.d, e.p && V(...e.p), e.v && V(...e.v), e.by); },
   wave(m, e) {

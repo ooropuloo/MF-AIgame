@@ -52,6 +52,7 @@ class Room {
     else if (k === 'use') G.use?.(p, num(e.id, 0, 1e6));
     else if (k === 'nade') this.cast({ t: 'e', e: { k, by: p.id, n: num(e.n, 0, 1e6), o: vec(e.o), v: vec(e.v, 40) } }, p);
     else if (k === 'boom') this.cast({ t: 'e', e: { k, by: p.id, n: num(e.n, 0, 1e6), p: vec(e.p) } }, p);
+    else if (k === 'hyd') { const t = Date.now(); if (t - (p.hyd ?? 0) < 8000) return; p.hyd = t; this.cast({ t: 'e', e: { k, by: p.id, p: vec(e.p), y: num(e.y, -7, 7), el: num(e.el, 0, 3) | 0 } }, p); }
     else if (k === 'met') { const t = Date.now(); if (t - (p.met ?? 0) < 8000) return; p.met = t; this.cast({ t: 'e', e: { k, by: p.id, p: vec(e.p) } }, p); }
     else if (k === 'gate') { if (this.sim.gates.has(e.n)) this.cast({ t: 'e', e: { k, by: p.id, n: e.n, d: num(e.d, 0, 460), p: e.p ? vec(e.p) : null, v: e.v ? vec(e.v, 1.01) : null } }); }
     else if (k === 'bar') { if (this.sim.gates.has(e.n)) this.sim.burst(e.n); }

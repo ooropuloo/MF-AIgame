@@ -95,7 +95,7 @@ function adapt(m) {
   });
 }
 /** 沒電時的提示：依照手上的裝置講不同的鍵。 */
-const TORCH = { mouse: '按 F 開關手電筒', pad: '按 LB 開關手電筒', touch: '點手電筒圖示開關手電筒' };
+const TORCH = { pad: '按 LB 開關手電筒', touch: '點手電筒圖示開關手電筒' };
 const torchHint = (m, s = 3.4) => m.flash('torch', s);
 const post = (kind, at, to, o) => ({ kind, x: at[0] + rnd(-.35, .35), z: at[1] + rnd(-.3, .3), yaw: at[1] > 5 ? 180 : 0, awake: true, ...(to ? { post: to } : {}), ...o });
 
@@ -110,7 +110,7 @@ export default {
   /** 兩個人玩時兩邊各演一次的畫面 */
   show: {
     adapt, fan, furnace, glints, leak, breach, engine, crank, glare, sparks, woods, cold: coldDoor,
-    torch: (m, s) => { if (!m.g.fx.torch) m.g.hud.toast(TORCH[m.g.input.device] || TORCH.mouse, s); },
+    torch: (m, s) => { if (!m.g.fx.torch) m.g.hud.toast(TORCH[m.g.input.device] || `按 ${m.g.input.key('light')} 開關手電筒`, s); },
     valve: m => { m.flags.leak.on = false; },
     seep: m => { m.g.fx.emit('steam', LEAK, { dir: [.5, .8, -.2], r: .4, k: .12 }); },
     morgue: m => { hiss(m, 'lamp_buzz', { pos: [-14.4, 2.85, -1.9], gain: .8 }); m.g.fx.emit('steam', [-14.4, .12, -5.2], { dir: [0, .05, 1], r: .3, k: .22 }); },
