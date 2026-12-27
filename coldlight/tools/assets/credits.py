@@ -53,6 +53,7 @@ auth = sorted({x for k in list(ph) + list(TEX) for x in PH[k]['authors']}, key=s
 P += [f'<h3>場景模型與掃描材質（CC0）</h3><p>{a("Poly Haven", "https://polyhaven.com")}：{len(ph)} 件模型、{len(TEX)} 組材質。作者：{e("、".join(auth))}。</p>']
 P += ['<h3>解剖掛圖與 X 光片（公有領域、CC0）</h3>'] + [f'<p>{a(PD[k]["title"], PD[k]["url"])}：{e(PD[k]["author"])}，{PDL[PD[k]["license"]]}（{e(v)}）。</p>' for k, v in PIC.items()] + ['<p>取自維基共享資源，已裁切、調色、做舊。</p>']
 P += ['<h3>音效</h3>'] + [f'<p>{a(t, f"https://freesound.org/people/{w}/sounds/{n}/")}：{e(w)}，CC BY 3.0。已裁切、變調、混音。</p>' for t, w, n in SND] + [f'<p>槍聲取自 {a("Free Firearm Sound Library", "https://github.com/buddingmonkey/FreeFirearmsSFXLibrary")}（Ben Jaszczak，CC0），其他取自 {a("Freesound", "https://freesound.org")} 的 CC0 錄音。配樂由程式合成與取樣混音而成。</p>']
+P += [f'<h3>多頭蛇</h3><p>造型與貼圖由 AI 生圖（OpenAI Codex）產生，頭的模型用 {a("TRELLIS", "https://github.com/microsoft/TRELLIS")}（MIT）轉成 3D 後改作。</p>']
 P += ['<h3>字型</h3><p>' + '、'.join(f'{a(t, u)}（{e(w)}，{e(l)}）' for t, w, l, u in FONT) + '</p>', '<h3>程式庫</h3><p>' + '、'.join(f'{a(t, u)}（{e(l)}）' for t, l, u, _ in LIB) + '</p>']
 wr('src/ui/credits.js', '// 由 tools/assets/credits.py 產生，請勿手改\nexport const CREDITS = ' + json.dumps(''.join(P), ensure_ascii=False) + ';\n')
 
@@ -62,6 +63,7 @@ T += [f'- "{t}"，{w}，{l}，{u}\n  用在：{p}。修改：{d}。' for t, w, l
 T += ['', f'場景模型（CC BY 4.0；修改：{CHANGED}）'] + [f'- "{v[0]}"，{v[1]}，{v[2]}' for v in sorted(obj.values(), key=lambda v: v[0].lower())]
 T += ['', 'Poly Haven 模型（CC0）'] + [f'- {PH[k]["title"]}，{"、".join(PH[k]["authors"])}，https://polyhaven.com/a/{k}' for k in sorted(ph, key=str.lower)] + ['', 'Poly Haven 掃描材質（CC0）'] + [f'- {PH[k]["title"]}，{"、".join(PH[k]["authors"])}，https://polyhaven.com/a/{k}' for k in sorted(TEX)]
 T += ['', '解剖掛圖與 X 光片（維基共享資源；修改：裁切、調色、做舊）'] + [f'- "{PD[k]["title"]}"，{PD[k]["author"]}，{PDL[PD[k]["license"]]}，{PD[k]["url"]}\n  用在：{v}。' for k, v in PIC.items()]
+T += ['', '多頭蛇的造型與貼圖由 AI 生圖（OpenAI Codex）產生，頭的模型用 TRELLIS（MIT，https://github.com/microsoft/TRELLIS）轉成 3D 後改作。']
 T += ['', '音效的完整清單在 audio/CREDITS.txt；角色的完整清單在 char/CREDITS.txt；字型與程式庫授權全文在 LICENSES.txt。', '']
 wr('public/assets/CREDITS.txt', '\n'.join(T))
 L = []

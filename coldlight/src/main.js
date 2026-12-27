@@ -68,7 +68,7 @@ class Game {
   }
   wireLevel() { if (this.rpgKit) this.rpg ??= new Launcher(this, this.rpgKit); this.vm.setLook(this.def.view, this.def.arms); this.dir.sight = this.level.meta.sight ?? 48; this.fx.flash = this.settings.flash === 'soft' ? .3 : 1; this.fx.onCasing = p => this.audio.casing(this.surfaceAt(p), { pos: p }); this.audio.setOccluder(p => { const q = V(p.x ?? p[0], (p.y ?? p[1]) + .05, p.z ?? p[2]); return this.world.sees(this.player.cam, q, .35) ? 0 : .72; }); }
   /** 先把每種材質都畫過一次，第一次開槍、第一個敵人出現時才不會卡頓。 */
-  async warm() {
+  async warm() { await this.combat?.hydra.ready();
     const e = this.e, p = this.player, L = this.level, f = this.dir.spawn({ kind: 'rifle', x: this.def.start[0], z: this.def.start[1] - 2, yaw: 0 }); p.spawn(...this.def.start); p.camera(e.cam, 62, .016); this.vm.update(.016, e.cam, { ads: 1 }); e.pipOn = true; this.fx.muzzle(p.cam.clone().add(V(0, 0, -2)), V(0, 0, 1)); this.fx.impact(p.cam.clone().add(V(0, 0, -1.5)), V(0, 0, 1), 'plaster'); this.fx.shell(p.cam.clone(), V(1, 1, 0)); const at0 = V(p.pos.x, p.pos.y, p.pos.z - 2), c0 = [this.combat?.meteor.warm(at0), this.combat?.hydra.warm(at0)], cold = () => c0.forEach(f => f?.()); this.fx.update(.016, e.cam); for (const m of L.meshes) m.visible = true; if (this.boss) { this.boss.place(0); this.boss.m.root.position.copy(p.cam).add(V(0, -1.6, -9)); this.boss.m.root.updateMatrixWorld(true); }
     await e.r.compileAsync?.(e.scene, e.cam).catch(() => {}); this.dir.render(); e.render(.016, 9); e.first = true; e.pipOn = false; cold?.(); this.boss?.reset(); f.dispose(); this.dir.list.length = 0; e.casters = []; await frame();
   }

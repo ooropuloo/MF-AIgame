@@ -161,3 +161,6 @@
 - 2026-12-27 `src/game/keys.js`（新）、`input.js`、`hud.js`：**自訂鍵盤按鍵**，在「設定 → 鍵盤按鍵」。只存改過的（`settings.keys`）；撞鍵就兩個動作對調；系統鍵不能指定，Esc 永遠是暫停。畫面上要寫按鍵名稱時用 `input.key(動作)`，不要寫死。檢查用 `tools/test/bind.mjs`。
 - 2026-12-27 `src/game/hydra.js`（新）、`combat.js`、`ai.js`、`match.js`、`server/hall.mjs`：**新招「多頭蛇」**。放在準星指的地上，三顆頭各自找看得到的敵人，12 秒後消失，冷卻 16 秒。火會波及旁邊、毒每半秒扣一次、冰讓腳步變慢、電會跳到旁邊兩個人。按一下放，按住換屬性。多人比照隕石：傷害由放的人算，對戰由被打到的人自己算；事件是 `hyd`。檢查用 `tools/test/hydra.mjs`，看長相用 `tools/test/hydralook.mjs`。戰車不在它的目標裡。
 - 2026-12-27 `src/game/fx.js`：光束上限 6 條改 72 條，給電弧用。`meteor.js` 的圓盤抽成 `discGeo()` 共用。
+- 2026-12-27 `src/game/hydra.js`：**多頭蛇換成元素組成的身體**。火是火焰流束、毒是黏液、冰是冰晶、電是纏在一起的電流。頭是 `public/assets/fx/hydra_head.bin`（5,591 點、下顎可以開合），由 `tools/assets/hydra_head.py` 從圖轉 3D 的模型減面、切頸、標出眼睛和牙；四張貼圖是 `hydra_{fire,venom,ice,volt}.webp`。讀不到檔案時只剩脖子，遊戲照跑。進關前 `hydra.ready()` 會先等素材。
+- 2026-12-27 `src/game/hydra.js`、`fx.js`：**閃電加粗**，改成有轉折、紫光包白芯，打到人時會分岔，身上也一直竄。光束上限 72 條改 224 條。
+- 2026-12-27 測試：`tools/test/hydraclose.mjs` 拍臉部近照，`hydraperf.mjs` 量有蛇沒蛇的每格時間。連跑好幾輪多人測試會因為最多兩間房而開不了，隔二十秒再跑。

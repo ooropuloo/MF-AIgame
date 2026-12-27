@@ -23,35 +23,50 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
 float fbm(vec2 p) { return vn(p) * .55 + vn(p * 2.1 + 7.3) * .29 + vn(p * 4.3 + 3.1) * .16; }
 uniform vec3 uCam, uC0, uC1, uC2; uniform float uFogK, uK, uT, uSeed; uniform int uEl; float air(vec3 w) { return exp(-fogD(distance(w, uCam)) * uFogK); }
 vec3 ramp(float k) { return k < .5 ? mix(uC0, uC1, smoothstep(0., .5, k)) : mix(uC1, uC2, smoothstep(.5, 1., k)); }`;
-// 脖子是一條三次曲線，aU 是在曲線上的位置；頭（aP = 1）和下顎（aP = 2）跟著 uHead 轉
-const BODY_VS = /* glsl */`precision highp float; in vec3 position, normal; in float aU, aP, aG; uniform mat4 viewMatrix, projectionMatrix; uniform mat4 uHead; uniform vec3 uP[4], uSide; uniform float uJaw, uT, uSeed, uPuff, uS; out vec3 vL, vW, vN; out vec2 vG;
+/** 頭的大小（公尺／模型單位）；眼睛、嘴角在模型上的位置 */
+const HS = .96, EYE = [.130, .243, .523], HINGE = [.10, .325], LEN = 2.2, v3 = a => `vec3(${a.map(v => v.toFixed(4))})`;
+// 脖子是一條三次曲線，aU 是在曲線上的位置；頭（aP ≥ 1）跟著 uHead 轉，aP 超過 1 的部分是下顎跟著動多少
+const BODY_VS = /* glsl */`precision highp float; in vec3 position, normal; in float aU, aP, aG, aO; uniform mat4 viewMatrix, projectionMatrix; uniform mat4 uHead; uniform vec3 uP[4], uSide; uniform float uJaw, uT, uSeed, uPuff, uS; uniform int uEl; out vec3 vL, vW, vN, vM; out vec3 vG;
 void main() {
-  vec3 l = position + normal * uPuff * (1. + .9 * sin(uT * 9. + position.y * 23. + aU * 31. + position.z * 19.)), w, n; float u = aU;
-  if (aP > .5) { if (aP > 1.5) { float c = cos(uJaw), s = sin(uJaw); vec3 q = l - vec3(0., -.045, .0); l = vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c) + vec3(0., -.045, 0.); } w = (uHead * vec4(l * uS, 1.)).xyz; n = mat3(uHead) * normal; vL = position + vec3(0., 0., 1.75); }
-  else {
-    float v = 1. - u; vec3 c = v * v * v * uP[0] + 3. * v * v * u * uP[1] + 3. * v * u * u * uP[2] + u * u * u * uP[3], t = normalize(3. * v * v * (uP[1] - uP[0]) + 6. * v * u * (uP[2] - uP[1]) + 3. * u * u * (uP[3] - uP[2]) + 1e-5), s = normalize(uSide - t * dot(uSide, t)), b = cross(t, s);
-    c += s * sin(u * 8. - uT * 4.2 + uSeed) * .045 * u * v * 4.; w = c + (s * l.x + b * l.y) * uS; n = s * normal.x + b * normal.y + t * normal.z; vL = vec3(position.xy, u * 1.75);
-  }
-  vG = vec2(aG, u); vW = w; vN = n; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
-}`;
-const BODY_FS = /* glsl */`${HEAD}${NOISE}
-in vec3 vL, vW, vN; in vec2 vG; out vec4 o; uniform float uLive, uHot, uShell; uniform vec3 uAmb;
-void main() {
-  vec3 N = normalize(vN), E = normalize(uCam - vW); if (dot(N, E) < 0.) N = -N; float ne = max(dot(N, E), 0.), fres = pow(1. - ne, 2.), a = atan(vL.y, vL.x), flow = uEl == 2 ? .25 : uEl == 1 ? .7 : 1.7;
-  float n = fbm(vec2(a * 1.6 + uSeed, vL.z * 5. - uT * flow)), n2 = fbm(vec2(vL.x * 16. + vL.y * 11. + uSeed, vL.z * 13. - uT * flow * 1.8)), gone = 1. - uLive + (fbm(vL.xz * 9. + vL.y * 7. + uSeed) - .5) * .5;
-  float foot = smoothstep(.0, .16, vG.y + (n - .5) * .22); if (uShell < .5 && (gone > .72 || foot < .35)) discard; vec3 c; float al = 1.;
-  if (uShell < .5) {
-    vec2 q = vec2(a * 3.5, vL.z * 27.); q.x += .5 * mod(floor(q.y), 2.); vec2 g = fract(q) - .5; float cell = hash12(floor(q) + uSeed), rim = smoothstep(.30, .52, length(g * vec2(1., .8) + vec2(0., .12))), belly = smoothstep(-.2, -.8, sin(a));
-    float k = .16 + .42 * n2 * n + .30 * fres + (uEl == 0 ? -.05 : .24) * rim * (.4 + n) + .10 * belly + (uEl == 0 ? .05 : .12) * cell * (1. - rim);
-    if (uEl == 0) { float fl = fbm(vec2(a * 1.6 + uSeed * 3. + .5 * sin(vL.z * 7. - uT * 5.), vL.z * 3.6 - uT * 3.2)), li = fbm(vec2(a * 3.4 - uSeed, vL.z * 8. - uT * 6.)); k = .30 + .22 * fres + .75 * smoothstep(.36, .80, fl * .65 + li * .42) - .10 * rim; }
-    if (uEl == 1) k += .22 * smoothstep(.60, .70, n2) * (1. - rim) - .06;
-    if (uEl == 2) { vec3 F = normalize(cross(dFdx(vW), dFdy(vW))); float gl = pow(abs(dot(reflect(-E, normalize(F + (hash12(floor(vL.xz * 26.)) - .5) * .7)), normalize(vec3(.3, .8, .4)))), 10.); k += .55 * gl + .16 * fres - .05; }
-    if (uEl == 3) { float z = floor(uT * 16.), r = fbm(vec2(a * 1.3 + hash12(vec2(z, 1.)) * 7., vL.z * 4.5 + hash12(vec2(z, 2.)) * 9.)); k += 1.1 * pow(1. - abs(2. * r - 1.), 22.) - .04; }
-    k = clamp(k + .18 * uHot * vG.y, 0., 1.); c = ramp(k) * (.22 + 2.7 * k * k * k + .5 * fres); c += uC1 * uAmb * .25 * (.5 + .5 * N.y);
-    if (vG.x > .5) { float h = vG.x > 1.5 ? .25 + 1.6 * uHot : 1.; c = mix(uC2, vec3(1.), .4) * h * 4.6; }
-    c += uC2 * smoothstep(.12, 0., abs(gone - .64)) * 2.5 * step(uLive, .98);
+  float u = aU, wob = uPuff * (1. + .9 * sin(uT * 9. + position.y * 23. + aU * 31. + position.z * 19.)); vec3 l = position, m = normal, w, n;
+  if (aP > .5) {
+    float g = (aP - 1.) * (.62 - uJaw) * .72, c = cos(g), s = sin(g); vec2 q = l.yz - vec2(${HINGE}), k = m.yz; l.yz = vec2(q.x * c + q.y * s, q.y * c - q.x * s) + vec2(${HINGE}); m.yz = vec2(k.x * c + k.y * s, k.y * c - k.x * s);
+    l = l * ${HS.toFixed(2)} + m * wob; w = (uHead * vec4(l * uS, 1.)).xyz; n = mat3(uHead) * m; vL = position * ${HS.toFixed(2)} + vec3(0., 0., ${LEN});
   } else {
-    float w = fbm(vec2(a * 2.1 + uSeed * 2., vL.z * 4.2 - uT * (flow * 1.9 + .3))), body = pow(ne, .8) * smoothstep(1., .25, gone); al = smoothstep(.50 - .10 * uHot, .86, w + .18 * n2) * body * (uEl == 0 ? .95 : uEl == 1 ? .42 : uEl == 2 ? .34 : .5) * smoothstep(-.05, .12, vG.y); if (al < .004) discard; c = ramp(.42 + .5 * al) * al * (uEl == 0 ? 3.1 : 1.7); al *= .22;
+    float v = 1. - u; vec3 c = v * v * v * uP[0] + 3. * v * v * u * uP[1] + 3. * v * u * u * uP[2] + u * u * u * uP[3], t = normalize(3. * v * v * (uP[1] - uP[0]) + 6. * v * u * (uP[2] - uP[1]) + 3. * u * u * (uP[3] - uP[2]) + 1e-5), s = normalize(uSide - t * dot(uSide, t)), b = cross(t, s);
+    c += s * sin(u * 7. - uT * 3.6 + uSeed) * .05 * u * v * 4.; l += m * wob; w = c + (s * l.x + b * l.y) * uS; n = s * m.x + b * m.y + t * m.z; vL = vec3(position.xy, u * ${LEN});
+  }
+  vG = vec3(aG, u, aO); vW = w; vN = n; vM = normal; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
+}`;
+// 身體本身就是那個元素：貼圖順著身體流，兩層疊起來有深度
+const BODY_FS = /* glsl */`${HEAD}${NOISE}
+in vec3 vL, vW, vN, vM; in vec3 vG; out vec4 o; uniform sampler2D uTex; uniform float uLive, uHot, uShell; uniform vec3 uAmb;
+vec3 tx(vec2 p) { vec3 c = texture(uTex, p).rgb; return c * c; }
+vec3 skin(vec2 k, float s, vec2 off, float fl) { return tx(vec2(k.x, (s - uT * fl) * k.y) + off); }
+void main() {
+  vec3 N = normalize(vN), E = normalize(uCam - vW); if (dot(N, E) < 0.) N = -N; bool head = vG.y > .999 && vL.z > ${(LEN - .4).toFixed(2)}; float kind = vG.x, gone = 1. - uLive + (fbm(vL.xz * 9. + vL.y * 7. + uSeed) - .5) * .5, ne = max(dot(N, E), 0.), fres = pow(1. - ne, 2.5);
+  float foot = smoothstep(0., .14, vG.y + (fbm(vL.xy * 7. + uT * .3) - .5) * .22); float hz = vL.z - ${LEN.toFixed(1)}, join = hz * .76 + vL.y * .65; if (uShell < .5 ? gone > .72 || foot < .35 || (head && join < .02 + .13 * fbm(vec2(vL.y * 9. + uSeed, vL.x * 9. + uT * .4))) : kind > .5 && kind < 3.) discard;
+  float fl = uEl == 0 ? 1.05 : uEl == 1 ? .28 : uEl == 2 ? .035 : .55, jump = uEl == 3 ? hash12(vec2(floor(uT * 11.), uSeed)) : 0.; vec2 wp = vec2(sin(vL.z * 6. + uT * 2.1 + uSeed), cos(vL.z * 5. - uT * 1.7)) * (uEl == 2 ? .0 : uEl == 3 ? .02 : .035);
+  // 頭從側面和上面各貼一次，照朝向混起來；脖子繞一圈
+  vec3 A, B; vec2 o1 = wp + vec2(uSeed * .37 + jump * .13, jump * .31), o2 = wp * .6 + vec2(uSeed * .71 + .4 + .16 * (1. - ne), .3 - jump * .2);
+  if (head) { float t = smoothstep(.35, .75, abs(vM.y)); vec2 sd = vec2(vL.y * 2.2 - abs(vL.x) * .6, vL.z), tp = vec2(abs(vL.x) * 2.2 + .3, vL.z); A = mix(skin(vec2(sd.x * .8, 1.25), sd.y, o1, fl), skin(vec2(tp.x * .8, 1.25), tp.y, o1, fl), t); B = mix(skin(vec2(sd.x * .55, .9), sd.y, o2, fl * .7), skin(vec2(tp.x * .55, .9), tp.y, o2, fl * .7), t); }
+  else { float a = atan(vL.y, vL.x) / 6.28319; vec2 ga = vec2(a, fract(a)); float ax = fwidth(ga.x) < fwidth(ga.y) + 1e-5 ? ga.x : ga.y; A = skin(vec2(ax, 1.05), vL.z, o1 + vec2(vL.z * .5, 0.), fl); B = skin(vec2(ax * 2., 1.7), vL.z, o2 + vec2(vL.z * .9, 0.), fl * .8); }
+  float la = dot(A, vec3(.35, .45, .2)), lb = dot(B, vec3(.35, .45, .2)); vec3 c; float al = 1.;
+  if (uShell < .5) {
+    // 貼圖的亮紋當成凸起
+    vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1), hh = sqrt(la) * (uEl == 1 ? .016 : uEl == 2 ? .012 : .006) * (head ? .35 : 1.); vec3 gr = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2), M = normalize(abs(det) * N - gr * (1. - smoothstep(.004, .02, length(fwidth(vW)))) + 1e-9 * N), K = normalize(vec3(.38, .82, .42));
+    float key = max(dot(M, K), 0.), rf = max(dot(reflect(-E, M), K), 0.), rf2 = max(dot(reflect(-E, M), normalize(vec3(-.7, .35, -.4))), 0.), hb = head ? smoothstep(.02, .30, hz) : 0., rel = mix(1., mix(.10, 1.15, smoothstep(.10, 1., vG.z)), hb), form = mix(mix(.45, 1.15, key), mix(.22, 1.25, key), hb); if (head) { float g = uEl == 3 ? .30 : .22; A = mix(A, uC1 * g + A * .35, .62 * hb); B = mix(B, uC1 * g * .8, .4 * hb); }
+    if (uEl == 0) { if (ne < .10 + .34 * fbm(vec2(vL.x * 9. + vL.y * 7., vL.z * 6. - uT * 3.)) * (1. - la)) discard; c = (A * 1.9 + B * .9) * rel * (head ? form * 1.1 : mix(.75, 1.05, key)) + uC1 * (.04 + .45 * fres); c += vec3(1., .70, .28) * pow(la, 2.) * (head ? .8 : 1.3) * rel; }
+    if (uEl == 1) { c = (A * 1.05 + B * .6) * mix(.35, 1.1, rel) * form + uC1 * (.05 + .75 * fres); c += vec3(.92, 1., .75) * (pow(rf, 42.) * 2.6 + pow(rf2, 20.) * .45 + smoothstep(.80, .84, vn(vL.xz * 46. + vL.y * 31. + uSeed)) * .10); }
+    if (uEl == 2) { vec3 F = normalize(cross(dx, dy)); float gl = pow(abs(dot(reflect(-E, F), K)), 24.); c = (A * .95 + B * .55) * mix(.35, 1.1, rel) * form + uC1 * .05 + vec3(.55, .82, 1.) * fres * .9; c += vec3(.9, .97, 1.) * (pow(rf, 70.) * 3. + gl * .9 + pow(rf2, 26.) * .4); }
+    if (uEl == 3) { float bolt = smoothstep(.30, .85, la) + .6 * smoothstep(.45, .9, lb); c = (A * .8 + B * .4) * mix(.4, 1.1, rel) * form + vec3(.74, .56, 1.) * bolt * (head ? .9 : 1.7) * (1. + .6 * jump) + uC1 * (.03 + .75 * fres); }
+    if (kind > 3.5) { float t = kind - 4.; c = mix(c, mix(uC1, uC2, .6) * (.5 + 1.4 * key) + A, .35 + .5 * t); }
+    else if (kind > 2.5) c = mix(uC1, uC2, .35 + .5 * key) * (.55 + .85 * key) * (uEl == 0 ? 1.5 : 1.) + mix(uC2, vec3(1.), .5) * pow(rf, 30.) * .8;
+    else if (kind > 1.5) c = mix(uC1 * .45, mix(uC2, vec3(1.), .15), .04 + .7 * uHot) * (hz > .46 ? 1.3 + 2. * uHot : .55 + 4. * uHot) * (.5 + la);
+    else if (kind > .5) { vec2 q = vec2(hz, vL.y) - vec2(${(EYE[2] * HS).toFixed(4)}, ${(EYE[1] * HS).toFixed(4)}); q = vec2(q.x * .94 - q.y * .34, q.x * .34 + q.y * .94); float r = length(q * vec2(1., 1.9)); c = mix(uC0 * .5, uC1 * 1.6, smoothstep(.052, .030, r)); c = mix(c, mix(uC2, vec3(1.), .25) * 4.2, smoothstep(.032, .012, r)); }
+    c *= 1. + .5 * uHot * smoothstep(.75, 1., vG.y); c += uC1 * uAmb * .2; c += uC2 * smoothstep(.12, 0., abs(gone - .64)) * 2.5 * step(uLive, .98);
+  } else {
+    float body = pow(ne, .7) * smoothstep(1., .25, gone) * smoothstep(-.05, .12, vG.y) * (head ? .55 : 1.); al = smoothstep(.12, .75, la + .35 * lb) * body * (uEl == 0 ? .75 : uEl == 1 ? .18 : uEl == 2 ? .14 : .34); if (al < .004) discard; c = (A + uC1 * .3) * al * (uEl == 0 ? 2.6 : 1.7); al *= .22;
   }
   float f = air(vW); o = vec4(c * uK * f, uShell < .5 ? 1. : al * f);
 }`;
@@ -66,34 +81,31 @@ void main() {
   k = clamp(k, 0., 1.) * L; float f = air(vW); o = vec4(ramp(k) * k * (.5 + 2.2 * k) * uK * f * edge, al * L * f * edge);
 }`;
 
-/** 一條脖子加一顆頭。脖子的點是（橫、背、0）＋曲線位置；頭的點以後腦為原點、+z 朝前 */
-function creature() {
-  const P = [], U = [], A = [], G = [], I = [], S = []; const put = (x, y, z, u, part, glow = 0) => { P.push(x, y, part ? z : u * 1.75); U.push(u); A.push(part); G.push(glow); S.push(part ? z : 0); return U.length - 1; };
-  const skin = (rows, n, wrap = true) => { for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < (wrap ? n : n - 1); j++) { const a = rows[i][j], b = rows[i][(j + 1) % n], c = rows[i + 1][j], d = rows[i + 1][(j + 1) % n]; I.push(a, b, c, b, d, c); } };
-  const NK = 16, rows = []; for (let i = 0; i <= 46; i++) { const u = i / 46, r = (.066 + .074 * (1 - u) ** 1.5 + .012 * u ** 6) * (1 + .035 * Math.cos(u * 150)); rows.push(Array.from({ length: NK }, (_, j) => { const a = j / NK * 6.2832; return put(Math.cos(a) * r, Math.sin(a) * r * 1.08, 0, u, 0); })); } skin(rows, NK);
-  // 背上的棘：一片一片往後倒
-  for (let i = 0; i < 13; i++) { const u = .10 + i * .068, r = .064 + .074 * (1 - u) ** 1.5, h = .165 * (1 - .5 * u) * (i % 2 ? .72 : 1), w = .024, a = put(-w, r * .85, 0, u + .030, 0), b = put(w, r * .85, 0, u + .030, 0), c = put(w, r * .85, 0, u - .024, 0), d = put(-w, r * .85, 0, u - .024, 0), t = put(0, r + h, 0, u - .050, 0); I.push(a, b, t, b, c, t, c, d, t, d, a, t); }
-  // 頭骨與下顎：一圈一圈的截面 [z, 半寬, 上緣, 下緣]
-  const loft = (R, part, sq = .8) => { const n = 18, q = R.map(([z, w, t, b]) => Array.from({ length: n }, (_, j) => { const a = j / n * 6.2832, c = Math.cos(a), s = Math.sin(a), f = v => Math.sign(v) * Math.abs(v) ** sq; return put(f(c) * w, (t + b) / 2 + f(s) * (t - b) / 2, z, 1, part); })); skin(q, n); for (const [k, e] of [[0, R[0]], [q.length - 1, R[R.length - 1]]]) { const m = put(0, (e[2] + e[3]) / 2, e[0], 1, part); for (let j = 0; j < n; j++) I.push(q[k][j], q[k][(j + 1) % n], m); } };
-  loft([[-.13, .070, .072, -.072], [-.08, .090, .100, -.080], [-.02, .112, .122, -.070], [.04, .118, .130, -.052], [.09, .108, .122, -.040], [.13, .086, .092, -.034], [.18, .070, .072, -.030], [.24, .060, .062, -.028], [.29, .057, .064, -.030], [.33, .050, .062, -.034], [.365, .034, .046, -.046], [.378, .010, .012, -.036]], 1);
-  loft([[-.03, .080, -.040, -.092], [.05, .084, -.046, -.108], [.12, .070, -.046, -.098], [.20, .055, -.042, -.084], [.27, .048, -.042, -.080], [.315, .034, -.040, -.078], [.335, .010, -.046, -.066]], 2);
-  // 角、頰刺、眉骨、鼻角、牙：順著一條彎線收尖的圓錐
-  const horn = (a, b, c, r, part = 1, n = 7, m = 6) => { const Q = [a, b, c].map(p => V(...p)), rr = []; for (let i = 0; i <= m; i++) { const t = i / m, p = Q[0].clone().multiplyScalar((1 - t) ** 2).addScaledVector(Q[1], 2 * t * (1 - t)).addScaledVector(Q[2], t * t), d = Q[1].clone().sub(Q[0]).multiplyScalar(1 - t).addScaledVector(Q[2].clone().sub(Q[1]), t).normalize(), s = V().crossVectors(d, Math.abs(d.x) > .8 ? UP : V(1, 0, 0)).normalize(), e = V().crossVectors(d, s), w = r * (1 - t) ** .8 + .0008; rr.push(Array.from({ length: n }, (_, j) => { const k = j / n * 6.2832; return put(p.x + (s.x * Math.cos(k) + e.x * Math.sin(k)) * w, p.y + (s.y * Math.cos(k) + e.y * Math.sin(k)) * w, p.z + (s.z * Math.cos(k) + e.z * Math.sin(k)) * w, 1, part); })); } skin(rr, n); };
-  for (const x of [-1, 1]) {
-    const H = [[[.060, .100, -.02], [.100, .230, -.10], [.150, .270, -.36]], [[.092, .070, -.04], [.190, .130, -.10], [.250, .130, -.31]], [[.100, .010, -.04], [.190, .010, -.08], [.235, -.030, -.25]], [[.082, -.060, -.03], [.140, -.110, -.06], [.170, -.150, -.19]]].map(q => q.map(([a, b, c]) => [a * x, b, c]));
-    horn(...H[0], .034); horn(...H[1], .025); horn(...H[2], .020); horn(...H[3], .016); horn([.095 * x, .100, .10], [.120 * x, .150, .05], [.115 * x, .165, -.05], .020); horn([.030 * x, .056, .31], [.040 * x, .090, .30], [.036 * x, .105, .26], .012);
-    // 角之間的膜
-    for (let k = 0; k < 3; k++) { const at = (q, t) => V(...q[0]).multiplyScalar((1 - t) ** 2).addScaledVector(V(...q[1]), 2 * t * (1 - t)).addScaledVector(V(...q[2]), t * t), M = 6, r0 = []; for (let i = 0; i <= M; i++) { const t = i / M * .84, a = at(H[k], t), b = at(H[k + 1], t), row = []; for (let j = 0; j <= 4; j++) { const v = j / 4, p = a.clone().lerp(b, v); p.z += Math.sin(v * 3.1416) * .09 * t; row.push(put(p.x, p.y, p.z, 1, 1)); } r0.push(row); } skin(r0, 5, false); }
-    for (let i = 0; i < 6; i++) { const z = .14 + i * .040, w = .068 - i * .0062, l = i === 4 ? .062 : .034 + (i % 2) * .008; horn([w * x, -.022, z], [w * x * 1.02, -.022 - l * .6, z + .006], [w * x * .92, -.022 - l, z - .004], .0085, 1, 5, 3); if (i < 5) horn([(w - .012) * x, -.048, z - .012], [(w - .010) * x, -.030, z - .008], [(w - .014) * x, -.014, z - .010], .0075, 2, 5, 3); }
-    const eye = []; for (let i = 0; i <= 5; i++) { const t = i / 5 * 3.1416; eye.push(Array.from({ length: 8 }, (_, j) => { const a = j / 8 * 6.2832; return put(x * (.092 + Math.sin(t) * Math.cos(a) * .017), .072 + Math.sin(t) * Math.sin(a) * .013, .098 + Math.cos(t) * .028, 1, 1, 1); })); } skin(eye, 8);
-  }
-  for (let i = 0; i < 4; i++) horn([0, .120 - i * .002, .05 - i * .045], [0, .180, .03 - i * .05], [0, .215 - i * .012, -.05 - i * .055], .018);
-  const mouth = []; for (let i = 0; i <= 5; i++) { const t = i / 5 * 3.1416; mouth.push(Array.from({ length: 8 }, (_, j) => { const a = j / 8 * 6.2832; return put(Math.sin(t) * Math.cos(a) * .046, -.040 + Math.sin(t) * Math.sin(a) * .010, .12 + Math.cos(t) * .10, 1, 1, 2); })); } skin(mouth, 8);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); for (let i = 0; i < S.length; i++) P[i * 3 + 2] = S[i]; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(U, 1)); g.setAttribute('aP', new THREE.Float32BufferAttribute(A, 1)); g.setAttribute('aG', new THREE.Float32BufferAttribute(G, 1)); return g;
+/** 頭（圖轉 3D 之後減面的模型）和四張元素貼圖，整個遊戲只讀一次。讀不到就只剩脖子，遊戲照跑 */
+let files; const load = () => files ??= Promise.all([fetch('assets/fx/hydra_head.bin').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), ...KIND.map(k => new THREE.TextureLoader().loadAsync(`assets/fx/hydra_${k.id}.webp`).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }).catch(() => null))]).then(([b, ...t]) => ({ b, t }));
+/** 一條脖子加一顆頭。脖子的點是（橫、背、0）＋曲線位置；頭的點以接脖子的地方為原點、+z 朝前。aG：1 眼睛、2 嘴裡、3 牙、4～5 棘（根到尖） */
+function creature(bin) {
+  const P = [], Nn = [], U = [], A = [], G = [], O = [], I = [], TAU = 6.28319, put = (x, y, z, u, part, glow = 0) => { P.push(x, y, part ? z : u * LEN); U.push(u); A.push(part); G.push(glow); O.push(.8); return U.length - 1; };
+  const skin = (rows, n) => { for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n; j++) { const a = rows[i][j], b = rows[i][(j + 1) % n], c = rows[i + 1][j], d = rows[i + 1][(j + 1) % n]; I.push(a, b, c, b, d, c); } };
+  const at = (K, x) => { let i = 0; while (i < K.length - 2 && x > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], t = clamp((x - a[0]) / (b[0] - a[0]), 0, 1), e = t * t * (3 - 2 * t); return a.map((v, k) => v + (b[k] - v) * e); };
+  const NECK = [[0, .235, .230], [.22, .190, .190], [.5, .166, .166], [.78, .168, .174], [1, .158, .176]], NK = 26, rows = [];
+  for (let i = 0; i <= 64; i++) { const u = i / 64, [, w, h] = at(NECK, u); rows.push(Array.from({ length: NK }, (_, j) => { const a = j / NK * TAU, k = 1 + .045 * Math.sin(a * 3 + u * 17); return put(Math.cos(a) * w * k, Math.sin(a) * h * k, 0, u, 0); })); } skin(rows, NK);
+  // 背上的棘：長短不一的元素碎片，往後掃
+  const spine = (u, x, h, l) => { const [, w, top] = at(NECK, u), y0 = top * Math.sqrt(1 - (x / w) ** 2) - .02, R = []; for (let k = 0; k <= 6; k++) { const t = k / 6, f = (1 - t) ** .75, cu = u - (.10 * t + .16 * t * t) * h, y = y0 + h * (t - .30 * t * t), X = x * (1 + 1.6 * t * h), b = .11 * h; R.push([[0, l], [b, 0], [0, -l], [-b, 0]].map(([dx, du]) => put(X + dx * f, y, 0, cu + du * f, 0, 4 + t))); } skin(R, 4); };
+  for (let i = 0; i < 17; i++) { const u = .10 + i * .053, k = [1, .62, .84, .55][i % 4] * (1 - .25 * u); spine(u, 0, .235 * k, .020); if (i % 2) for (const x of [-1, 1]) spine(u + .012, x * .085, .135 * k + .02, .013); }
+  // 喉嚨裡的亮球、分岔的舌頭
+  const ball = [[0, .115, .30], [.060, .032, .10]]; { const R = []; for (let i = 0; i <= 6; i++) { const t = i / 6 * 3.1416; R.push(Array.from({ length: 10 }, (_, j) => { const a = j / 10 * TAU; return put(Math.sin(t) * Math.cos(a) * ball[1][0], ball[0][1] + Math.sin(t) * Math.sin(a) * ball[1][1], ball[0][2] + Math.cos(t) * ball[1][2], 1, 1, 2); })); } skin(R, 10); }
+  const horn = (a, b, c, r) => { const Q = [a, b, c].map(p => V(...p)), R = []; for (let i = 0; i <= 8; i++) { const t = i / 8, p = Q[0].clone().multiplyScalar((1 - t) ** 2).addScaledVector(Q[1], 2 * t * (1 - t)).addScaledVector(Q[2], t * t), w = r * (1 - t) ** .6 + .001; R.push(Array.from({ length: 6 }, (_, j) => { const k = j / 6 * TAU; return put(p.x + Math.cos(k) * w, p.y + Math.sin(k) * w * .7, p.z, 1, 1.75, 2); })); } skin(R, 6); };
+  for (const x of [-1, 1]) horn([.004 * x, .070, .36], [.004 * x, .030, .64], [.055 * x, -.07, .80], .014);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); Nn.push(...g.attributes.normal.array); const base = U.length;
+  if (bin) { const [n, m] = new Uint32Array(bin, 0, 2), p = new Int16Array(bin, 8, n * 4), q = new Int8Array(bin, 8 + n * 8, n * 4), k = new Uint8Array(bin, 8 + n * 12, n * 4), ix = new Uint16Array(bin, 8 + n * 16, m); for (let i = 0; i < n; i++) { P.push(p[i * 4] / 32000, p[i * 4 + 1] / 32000, p[i * 4 + 2] / 32000); A.push(1 + Math.max(0, p[i * 4 + 3] / 32000)); Nn.push(q[i * 4] / 127, q[i * 4 + 1] / 127, q[i * 4 + 2] / 127); O.push(q[i * 4 + 3] / 127); G.push(k[i * 4]); U.push(1); } for (const i of ix) I.push(i + base); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setIndex(I); for (const [n, a] of [['aU', U], ['aP', A], ['aG', G], ['aO', O]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, 1)); return g;
 }
 
 export class Hydra {
   constructor(g) { this.g = g; this.cd = 0; this.live = []; this.spare = []; this.shots = []; this.arcs = []; this.sick = new Map(); }
+  /** 進關前先等模型和貼圖 */
+  async ready() { this.art ??= await load(); }
   get wait() { return this.cd / HYDRA.cool; }
   get kind() { return KIND[this.g.settings.hydra] ? this.g.settings.hydra : 0; }
   reset() { this.cd = 0; this.key = null; this.clear(); }
@@ -108,12 +120,12 @@ export class Hydra {
   build() {
     const { e } = this.g, S = e.S, base = () => ({ uCam: S.uCam, uFogK: S.uFogK, uFogN: S.uFogN, uK: S.uInvEv, uT: { value: 0 }, uSeed: { value: 0 }, uEl: { value: 0 }, uLive: { value: 1 }, uC0: { value: V() }, uC1: { value: V() }, uC2: { value: V() } }), mix = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
     const add = (geo, vertexShader, fragmentShader, uniforms, order, o = {}) => { const m = new THREE.Mesh(geo, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader, fragmentShader, uniforms, side: THREE.DoubleSide, ...o })); m.frustumCulled = false; m.visible = false; m.renderOrder = order; e.scene.add(m); return m; };
-    this.geo ??= creature(); const heads = [0, 1, 2].map(() => { const u = { ...base(), uP: { value: [V(), V(), V(), V()] }, uSide: { value: V(1, 0, 0) }, uHead: { value: new THREE.Matrix4() }, uJaw: { value: 0 }, uS: { value: 1 }, uHot: { value: 0 }, uAmb: { value: V() } }; return { u, skin: add(this.geo, BODY_VS, BODY_FS, { ...u, uShell: { value: 0 }, uPuff: { value: 0 } }, 20), glow: add(this.geo, BODY_VS, BODY_FS, { ...u, uShell: { value: 1 }, uPuff: { value: .030 } }, 49, mix) }; });
+    this.geo ??= creature(this.art?.b); const heads = [0, 1, 2].map(() => { const u = { ...base(), uP: { value: [V(), V(), V(), V()] }, uSide: { value: V(1, 0, 0) }, uHead: { value: new THREE.Matrix4() }, uJaw: { value: 0 }, uS: { value: 1 }, uHot: { value: 0 }, uAmb: { value: V() }, uTex: { value: null } }; return { u, skin: add(this.geo, BODY_VS, BODY_FS, { ...u, uShell: { value: 0 }, uPuff: { value: 0 } }, 20), glow: add(this.geo, BODY_VS, BODY_FS, { ...u, uShell: { value: 1 }, uPuff: { value: .030 } }, 49, mix) }; });
     const pu = base(); return { heads, pu, pool: add(discGeo(), POOL_VS, POOL_FS, pu, 46, { ...mix, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }) };
   }
   show(m, on) { m.pool.visible = on; for (const h of m.heads) h.skin.visible = h.glow.visible = on; }
   stow(s) { this.show(s.m, false); this.spare.push(s.m); if (s.l) s.l.d = 0; for (const q of s.em || []) q.on = false; s.snd?.stop(.4); s.over = true; }
-  paint(m, el, seed) { const K = KIND[el]; for (const u of [m.pu, ...m.heads.map(h => h.u)]) { u.uEl.value = el; u.uSeed.value = seed; ['uC0', 'uC1', 'uC2'].forEach((n, i) => u[n].value.set(...K.ramp[i])); } }
+  paint(m, el, seed) { const K = KIND[el]; for (const u of [m.pu, ...m.heads.map(h => h.u)]) { u.uEl.value = el; u.uSeed.value = seed; ['uC0', 'uC1', 'uC2'].forEach((n, i) => u[n].value.set(...K.ramp[i])); if (u.uTex) u.uTex.value = this.art?.t[el] ?? null; } }
   /** 進關前先畫一次，第一次放才不會頓 */
   warm(at) { const s = this.make(at, 0, 0); s.t = 1; this.pose(s, .016); this.show(s.m, true); return () => this.stow(s); }
   make(p, yaw, el) {
@@ -156,12 +168,12 @@ export class Hydra {
     s.heads.forEach((h, i) => {
       const u = s.m.heads[i].u, P = u.uP.value, wind = clamp((.30 - h.cd) / .30, 0, 1) * (h.tgt ? 1 : 0), a = s.yaw + h.side * 1.15 + (i === 1 ? 3.14 : 0), ox = Math.sin(a), oz = Math.cos(a), F = V(Math.sin(h.yaw), 0, Math.cos(h.yaw)), D = h.dir.set(Math.sin(h.yaw) * Math.cos(h.pitch), Math.sin(h.pitch), Math.cos(h.yaw) * Math.cos(h.pitch)), H = h.h * grow, sw = Math.sin(T * 1.6 + h.ph) * .07, sv = Math.sin(T * 2.1 + h.ph * 2) * .05;
       h.lunge = damp(h.lunge, 0, 5, dt); h.hot = damp(h.hot, wind, wind > h.hot ? 14 : 5, dt); h.jaw = damp(h.jaw, wind > 0 || h.lunge > .15 ? .62 : .10 + .05 * Math.sin(T * 3 + h.ph), 16, dt); const push = h.lunge * .42 - h.hot * .16;
-      P[0].set(s.p.x + ox * .20, s.p.y - .10, s.p.z + oz * .20); P[1].copy(P[0]).addScaledVector(F, .34).addScaledVector(UP, H * .42); P[1].x += ox * .42; P[1].z += oz * .42; P[2].copy(P[0]).addScaledVector(F, -.78 - h.hot * .12).addScaledVector(UP, H * 1.46 + sv); P[2].x += ox * .50 + oz * sw; P[2].z += oz * .50 - ox * sw;
-      P[3].copy(P[0]).addScaledVector(F, .40).addScaledVector(D, push).addScaledVector(UP, H * .94 + sv); P[3].x += ox * .52 + oz * sw * 1.6; P[3].z += oz * .52 - ox * sw * 1.6; const S = V().crossVectors(UP, D).normalize(), B = V().crossVectors(D, S), z = 1.32 * (.55 + .45 * Math.min(1, grow)); u.uSide.value.copy(S); h.at.copy(P[3]); u.uHead.value.makeBasis(S, B, D).setPosition(P[3].x + D.x * .09, P[3].y + D.y * .09, P[3].z + D.z * .09); u.uJaw.value = h.jaw; u.uHot.value = Math.max(h.hot, h.lunge); u.uT.value = T; u.uLive.value = live; u.uS.value = z;
+      P[0].set(s.p.x + ox * .20, s.p.y - .10, s.p.z + oz * .20); P[1].copy(P[0]).addScaledVector(F, -.62 - h.hot * .10).addScaledVector(UP, H * .52); P[1].x += ox * .42; P[1].z += oz * .42; P[2].copy(P[0]).addScaledVector(F, -.62 - h.hot * .14).addScaledVector(D, push * .6).addScaledVector(UP, H * .74 + sv); P[2].x += ox * .50 + oz * sw; P[2].z += oz * .50 - ox * sw;
+      P[3].copy(P[0]).addScaledVector(F, .02).addScaledVector(D, push).addScaledVector(UP, H * .94 + sv); P[3].x += ox * .52 + oz * sw * 1.6; P[3].z += oz * .52 - ox * sw * 1.6; const S = V().crossVectors(UP, D).normalize(), B = V().crossVectors(D, S), z = 1.0 * (.55 + .45 * Math.min(1, grow)); u.uSide.value.copy(S); h.at.copy(P[3]); u.uHead.value.makeBasis(S, B, D).setPosition(P[3].x - (D.x * .76 + B.x * .65) * .11, P[3].y - (D.y * .76 + B.y * .65) * .11, P[3].z - (D.z * .76 + B.z * .65) * .11); u.uJaw.value = h.jaw; u.uHot.value = Math.max(h.hot, h.lunge); u.uT.value = T; u.uLive.value = live; u.uS.value = z;
     });
   }
   curve(P, u) { const v = 1 - u; return V().addScaledVector(P[0], v * v * v).addScaledVector(P[1], 3 * v * v * u).addScaledVector(P[2], 3 * v * u * u).addScaledVector(P[3], u * u * u); }
-  mouth(h) { return h.at.clone().addScaledVector(h.dir, .46); }
+  mouth(h) { return h.at.clone().addScaledVector(h.dir, .44); }
   /** 身上掉下來的東西：火舌、毒液、冷霧、電弧 */
   shed(s, dt) {
     const { fx, e } = this.g, f = e.S.uInvEv.value, R = s.K.ramp, few = fx.max < 400 ? .45 : 1; if (s.t > HYDRA.life + .3) return;
@@ -174,7 +186,8 @@ export class Hydra {
       if (h.hot > .25 && Math.random() < dt * 40 * few) { const q = this.mouth(h), a = rnd(6.3), b = V(Math.cos(a), rnd(-1, 1), Math.sin(a)).multiplyScalar(.3); fx.add({ x: q.x + b.x, y: q.y + b.y, z: q.z + b.z, vx: -b.x * 5, vy: -b.y * 5, vz: -b.z * 5, life: .18, s0: .016, s1: .03, c: R[2].map(c => c * 22 * f), add: 1, f: GLOW, str: .02, soft: .02 }); }
     });
     if (s.el === 1 && Math.random() < dt * 7 * few) { const a = rnd(6.3), r = rnd(.9); fx.add({ x: s.p.x + Math.cos(a) * r, y: s.p.y + .1, z: s.p.z + Math.sin(a) * r, vy: rnd(.2, .5), drag: .5, life: rnd(1, 1.8), s0: .16, s1: .6, ease: true, c: [.16, .42, .06], a: .22, lit: 1, f: PUFF + (Math.random() * 6 | 0), w: rnd(-.6, .6), soft: .3, fin: .2 }); }
-    if (s.el === 3 && s.t > .5 && Math.random() < dt * 5) { const i = Math.random() * 3 | 0, a = s.heads[i], b = s.heads[(i + 1) % 3]; this.arcs.push({ a: a.at.clone(), b: b.at.clone(), t: .09, w: .010, k: .7 }); }
+    if (s.el === 3 && s.t > .5 && Math.random() < dt * 5) { const i = Math.random() * 3 | 0, a = s.heads[i], b = s.heads[(i + 1) % 3]; this.arcs.push({ a: a.at.clone(), b: b.at.clone(), t: .10, w: .026, k: .8 }); }
+    if (s.el === 3 && s.t > .4 && Math.random() < dt * 16 * few) { const m = s.m.heads[Math.random() * 3 | 0], u = rnd(.1, .7), q = this.curve(m.u.uP.value, u), w = this.curve(m.u.uP.value, Math.min(1, u + rnd(.15, .35))), j = () => rnd(-.3, .3); q.x += j() * .5; q.z += j() * .5; w.x += j(); w.y += rnd(.05, .25); w.z += j(); this.arcs.push({ a: q, b: w, t: .11, w: rnd(.014, .030), k: .8 }); }
   }
   // ------------------------------------------------------------ 吐出來的東西
   spit(s, h, f) {
@@ -205,9 +218,14 @@ export class Hydra {
   bolt(s, o, f) {
     const { g } = this, W = g.world, hit = [f], to = this.chest(f); this.link(o, to); this.hurt(s, f, KIND[3].dmg, to.clone().sub(o).normalize(), to); let from = to; for (let n = 0; n < 2; n++) { let b = null, bd = 4.5; for (const q of this.foes(s)) { if (q.dead || hit.includes(q)) continue; const c = this.chest(q), d = c.distanceTo(from); if (d < bd && W.sees(from, c, .15)) { bd = d; b = q; } } if (!b) break; const c = this.chest(b); this.link(from, c); this.hurt(s, b, KIND[3].dmg * (n ? .4 : .65), c.clone().sub(from).normalize(), c); hit.push(b); from = c; }
   }
-  link(a, b) { const { g } = this, { fx } = g, I = g.e.S.uInvEv.value; this.arcs.push({ a: a.clone(), b: b.clone(), t: .17, w: .022, k: 1 }); fx.light(b, KIND[3].lamp, 15 * I, 6, .12); g.audio.play('spark', { pos: b, gain: 1.1, rate: .8 }); for (let i = 0; i < 9; i++) { const t = rnd(6.3), v = rnd(1, 4); fx.add({ x: b.x, y: b.y, z: b.z, vx: Math.cos(t) * v, vy: rnd(-1, 3), vz: Math.sin(t) * v, g: 8, life: rnd(.15, .45), s0: .016, s1: .004, c: KIND[3].ramp[2].map(c => c * 26 * I), add: 1, f: GLOW, str: .03, soft: .02 }); } }
+  link(a, b) { const { g } = this, { fx } = g, I = g.e.S.uInvEv.value; this.arcs.push({ a: a.clone(), b: b.clone(), t: .20, w: .060, k: 1 }); fx.light(b, KIND[3].lamp, 15 * I, 6, .12); g.audio.play('spark', { pos: b, gain: 1.1, rate: .8 }); for (let i = 0; i < 9; i++) { const t = rnd(6.3), v = rnd(1, 4); fx.add({ x: b.x, y: b.y, z: b.z, vx: Math.cos(t) * v, vy: rnd(-1, 3), vz: Math.sin(t) * v, g: 8, life: rnd(.15, .45), s0: .016, s1: .004, c: KIND[3].ramp[2].map(c => c * 26 * I), add: 1, f: GLOW, str: .03, soft: .02 }); } }
   /** 一道閃電：每格重新折一次 */
-  zap(a) { const { fx, e } = this.g, I = e.S.uInvEv.value, L = a.a.distanceTo(a.b), n = clamp(Math.round(L / .55), 3, 12); let p = a.a.clone(); for (let i = 1; i <= n; i++) { const q = V().lerpVectors(a.a, a.b, i / n), j = i === n ? 0 : Math.min(.22, L * .06); q.x += rnd(-j, j); q.y += rnd(-j, j); q.z += rnd(-j, j); fx.beam(p, q, [.62 * 9 * I, .40 * 9 * I, 9 * I], a.w * rnd(.6, 1.3), a.k); if (a.k === 1 && Math.random() < .12) fx.beam(q, q.clone().add(V(rnd(-.4, .4), rnd(-.4, .3), rnd(-.4, .4))), [3 * I, 1.8 * I, 5 * I], a.w * .5, 1); p = q; } }
+  zap(a) {
+    const { fx, e } = this.g, I = e.S.uInvEv.value, L = a.a.distanceTo(a.b), few = fx.max < 400 ? .6 : 1;
+    if (!a.p || (a.n = (a.n || 0) + 1) % 3 === 0) { const n = clamp(Math.round(L / .24 * few), 4, 18), j = Math.min(.26, .05 + L * .06); a.p = Array.from({ length: n + 1 }, (_, i) => { const q = V().lerpVectors(a.a, a.b, i / n), k = i && i < n ? j * (i % 2 ? 1 : .55) : 0; return q.add(V(rnd(-k, k), rnd(-k, k), rnd(-k, k))); }); a.f = []; if (a.k === 1) for (let i = 1; i < n; i++) if (Math.random() < .3) { const q = a.p[i], m = q.clone().add(V(rnd(-.25, .25), rnd(-.25, .2), rnd(-.25, .25))); a.f.push([q, m], [m, m.clone().add(V(rnd(-.22, .22), rnd(-.25, .1), rnd(-.22, .22)))]); } }
+    const go = (p, q, w) => { fx.beam(p, q, [4.6 * I, 2.2 * I, 9.5 * I], w * 1.5, a.k * .55); fx.beam(p, q, [15 * I, 12.5 * I, 18 * I], w * .5, a.k); };
+    for (let i = 1; i < a.p.length; i++) go(a.p[i - 1], a.p[i], a.w); for (const [p, q] of a.f) go(p, q, a.w * .45);
+  }
   hurt(s, f, n, d, at) {
     const { g } = this, K = s.K; if (f.me) { if (!s.mine) { g.hurt(n * HYDRA.foe * (g.match?.harm(s.by) ?? 1), s.p, 'burn', s.by); if (s.el === 2) g.player.chill = 1.6; if (s.el === 1) this.sick.set(f, { s, left: 6, t: this.sick.get(f)?.t ?? .5 }); } return; }
     if (s.el === 1 || s.el === 2) this.sick.set(f, { s, left: s.el === 1 ? 8 : 4, t: this.sick.get(f)?.t ?? (s.el === 1 ? .5 : .1) });   // 又被打中只延長，不重新計時，不然一直被打就一直扣不到

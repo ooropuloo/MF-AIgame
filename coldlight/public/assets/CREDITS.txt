@@ -130,4 +130,6 @@ Poly Haven 掃描材質（CC0）
 - "Gray889.png"，Henry Vandyke Carter，公有領域，https://commons.wikimedia.org/wiki/File%3AGray889.png
   用在：掛圖：眼外肌。
 
+多頭蛇的造型與貼圖由 AI 生圖（OpenAI Codex）產生，頭的模型用 TRELLIS（MIT，https://github.com/microsoft/TRELLIS）轉成 3D 後改作。
+
 音效的完整清單在 audio/CREDITS.txt；角色的完整清單在 char/CREDITS.txt；字型與程式庫授權全文在 LICENSES.txt。

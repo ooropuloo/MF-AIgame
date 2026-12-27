@@ -516,3 +516,7 @@ M4A1、AK-47、兩支瞄具與 BAMEN 骨架取自 [IRONLINE](https://github.com/
 沒有外部素材的部分：
 - 黑板、手術排程、視力表、門牌、警告牌、控制面板、時鐘、卷宗、瓶身標籤、屏風布也在同一張圖集，由 `m1_deco.py` 畫出來，文字用 Noto Sans TC（SIL OFL 1.1）。
 - 階梯看台、天窗、無影燈、X 光機、鉛屏風、燈箱、滅菌鍋、玻璃器械櫃、點滴架、鐵架與所有建築幾何由 `tools/level/m1.py`、`tools/level/kit.py` 產生。
+
+## 多頭蛇
+
+造型圖與四張元素貼圖（`public/assets/fx/hydra_*.webp`）由 OpenAI Codex 的生圖功能依文字描述產生。頭的模型（`hydra_head.bin`）用同一批圖經 [TRELLIS](https://github.com/microsoft/TRELLIS)（MIT）轉成 3D，再由 `tools/assets/hydra_head.py` 減面。沒有用到別人的模型或遊戲畫面。
