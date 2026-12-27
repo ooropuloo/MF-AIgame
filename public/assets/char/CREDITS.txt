@@ -1,7 +1,7 @@
 角色素材出處與授權 / Character asset credits
 
 SWAT operator
-  作者 / by: Mateusz Woliński（jeandiz）
+  作者 / by: Mateusz Woliński（jeandiz）；作者註明部分服裝與裝備來自 ErhanMatur、Bzovius、SrGeneroso、shedmon、Albin、Mayess
   授權 / licence: CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）
   來源 / source: https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab
   修改 / changes: 拿掉原槍與單位字樣、夜視鏡放下、減面成三級、貼圖併成一張圖集並壓黑、加裝護甲與無線電

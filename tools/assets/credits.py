@@ -67,6 +67,7 @@ wr('public/assets/CREDITS.txt', '\n'.join(T))
 L = []
 for t, l, u, p in LIB + [('Barlow Condensed', 'SIL OFL 1.1', 'https://github.com/jpt/barlow', '@fontsource/barlow-condensed'), ('Noto Sans TC', 'SIL OFL 1.1', 'https://fonts.google.com/noto/specimen/Noto+Sans+TC', '@fontsource/noto-sans-tc')]:
     f = next(x for x in glob.glob(f'{R}/node_modules/{p}/*') if os.path.basename(x).upper().startswith('LICENSE')); L.append(f'{"=" * 72}\n{t}（{l}） {u}\n{"=" * 72}\n\n{open(f, encoding="utf-8").read().strip()}\n')
+L.append(f'{"=" * 72}\nOperation Steel Tide：AK-47 模型的改編部分（MIT） https://github.com/AetherRadar/operation-steel-tide\n{"=" * 72}\n\n{rd("tools/assets/licenses/operation-steel-tide.txt").strip()}\n')
 wr('public/assets/LICENSES.txt', '\n'.join(L))
 
 # ASSETS.md

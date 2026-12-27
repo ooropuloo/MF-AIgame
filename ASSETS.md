@@ -301,7 +301,7 @@
 
 | 素材 | 作者 | 授權 | 用在 | 修改 |
 |---|---|---|---|---|
-| [SWAT operator](https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab) | Mateusz Woliński（jeandiz） | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 敵兵身體、頭盔、夜視鏡、背心 | 拿掉原槍與單位字樣、夜視鏡放下、減面成三級、貼圖併成一張圖集並壓黑、加裝護甲與無線電 |
+| [SWAT operator](https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab) | Mateusz Woliński（jeandiz）；作者註明部分服裝與裝備來自 ErhanMatur、Bzovius、SrGeneroso、shedmon、Albin、Mayess | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 敵兵身體、頭盔、夜視鏡、背心 | 拿掉原槍與單位字樣、夜視鏡放下、減面成三級、貼圖併成一張圖集並壓黑、加裝護甲與無線電 |
 | [M4A1](https://sketchfab.com/3d-models/m4a1-40d8ef818c7549a896371cbb1f64fec6) | Firewarden | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 步槍兵與狙擊手的槍 | 拆掉手臂、減面、貼圖併入圖集、加裝消音器 |
 | [Generic Red Dot Scope / Rifle Attachment Lowpoly](https://sketchfab.com/3d-models/generic-red-dot-scope-rifle-attachment-lowpoly-8bf2794c30d04fa0aed1e3df92cd8a9e) | valterjherson1 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 步槍兵的紅點鏡 | 減面、貼圖併入圖集 |
 | [Nightforce ATACR 4-20x50 F1 Riflescope](https://sketchfab.com/3d-models/nightforce-atacr-4-20x50-f1-riflescope-2ae2ddbc7ee049e3afcc3117f4ce6aa5) | ense7en | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 狙擊手的瞄準鏡 | 減面、抹掉商標、貼圖併入圖集 |

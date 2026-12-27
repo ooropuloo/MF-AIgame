@@ -16,7 +16,7 @@ VIA = "https://github.com/gokerabidine-gif/3d-fps"
 
 # 名稱、作者、授權、網址、用在、改了什麼（CC BY 要求寫明有修改）
 ITEMS = [
-    ("SWAT operator", "Mateusz Woliński（jeandiz）", "CC BY 4.0", SKF + "swat-operator-9e82fabf26194896b5ad4a364d864eab", "敵兵身體、頭盔、夜視鏡、背心", "拿掉原槍與單位字樣、夜視鏡放下、減面成三級、貼圖併成一張圖集並壓黑、加裝護甲與無線電"),
+    ("SWAT operator", "Mateusz Woliński（jeandiz）；作者註明部分服裝與裝備來自 ErhanMatur、Bzovius、SrGeneroso、shedmon、Albin、Mayess", "CC BY 4.0", SKF + "swat-operator-9e82fabf26194896b5ad4a364d864eab", "敵兵身體、頭盔、夜視鏡、背心", "拿掉原槍與單位字樣、夜視鏡放下、減面成三級、貼圖併成一張圖集並壓黑、加裝護甲與無線電"),
     ("M4A1", "Firewarden", "CC BY 4.0", SKF + "m4a1-40d8ef818c7549a896371cbb1f64fec6", "步槍兵與狙擊手的槍", "拆掉手臂、減面、貼圖併入圖集、加裝消音器"),
     ("Generic Red Dot Scope / Rifle Attachment Lowpoly", "valterjherson1", "CC BY 4.0", SKF + "generic-red-dot-scope-rifle-attachment-lowpoly-8bf2794c30d04fa0aed1e3df92cd8a9e", "步槍兵的紅點鏡", "減面、貼圖併入圖集"),
     ("Nightforce ATACR 4-20x50 F1 Riflescope", "ense7en", "CC BY 4.0", SKF + "nightforce-atacr-4-20x50-f1-riflescope-2ae2ddbc7ee049e3afcc3117f4ce6aa5", "狙擊手的瞄準鏡", "減面、抹掉商標、貼圖併入圖集"),
