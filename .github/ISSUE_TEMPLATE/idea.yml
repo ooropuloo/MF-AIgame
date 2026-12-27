@@ -1,0 +1,31 @@
+name: 想法
+description: 新地圖、新劇情、新玩法，或想改得更好的地方
+title: "[想法] "
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: 想加什麼，或想改什麼
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 為什麼
+      description: 現在玩起來哪裡不夠好，改了以後會怎樣
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: 誰來做
+      options:
+        - 我想自己做
+        - 只是提想法
+    validations:
+      required: true
+  - type: textarea
+    id: assets
+    attributes:
+      label: 會用到的素材
+      description: 有想用的模型、聲音的話，附上網址和授權。不收別的遊戲裡的東西。
