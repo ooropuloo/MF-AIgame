@@ -46,12 +46,14 @@ export class Bot {
   front(c, q) { const y = this.lead?.yaw; if (y === undefined || flat(c, this.lead.pos) > .1) return false; const d = flat(q, c) || 1; return (-Math.sin(y) * (q.x - c.x) - Math.cos(y) * (q.z - c.z)) / d > .75; }
   go(x, z, stop) { if (this.halt > 0) return; if (this.path && this.goal && Math.hypot(this.goal.x - x, this.goal.z - z) < .5) return; const P = this.W.nav.path(this.pos.x, this.pos.z, x, z); this.goal = { x, z }; this.stop = stop; this.path = P; this.pi = P ? this.W.nav.first(P, this.pos.x, this.pos.z) : 0; }
   walk(dt, mates) {
-    const P = this.path, p = this.pos, N = this.W.nav; let want = 0; if (P) { let left = 0; const last = P[P.length - 1]; left = Math.hypot(last[0] - p.x, last[1] - p.z); if (left < this.stop || this.pi >= P.length) this.path = null; else want = this.sees && !this.fallen ? BOT.walk : left > 3.5 || this.fallen ? BOT.run : BOT.walk; }
+    const P = this.path, p = this.pos, N = this.W.nav; let want = 0; if (P) { let left = 0; const last = P[P.length - 1]; left = Math.hypot(last[0] - p.x, last[1] - p.z); if (left < this.stop || this.pi >= P.length) this.path = null; else want = this.pace(left); }
     if (want && this.act.block && (this.feel -= dt) <= 0) { this.feel = .1; const [x, z] = P[this.pi], L = Math.hypot(x - p.x, z - p.z); if (L > .05 && this.act.block(p, (x - p.x) / L, (z - p.z) / L)) { this.path = null; this.halt = .9; want = this.speed = 0; } }   // 門還關著：停下來等
     this.speed += (want - this.speed) * Math.min(1, dt * 9); if (this.path && this.speed > .05) { let go = this.speed * dt; while (go > 0 && this.pi < P.length) { const [x, z] = P[this.pi], dx = x - p.x, dz = z - p.z, L = Math.hypot(dx, dz); if (L <= go) { p.x = x; p.z = z; go -= L; this.pi++; } else { p.x += dx / L * go; p.z += dz / L * go; this.hx = dx / L; this.hz = dz / L; go = 0; } } }
     else for (const q of mates) { const d = flat(q.pos, p); if (q.dead || d > .75) continue; const k = (.75 - d) * dt * 3 / (d || 1), x = p.x + (p.x - q.pos.x || .01) * k, z = p.z + (p.z - q.pos.z) * k; if (N.walkable(x, z)) { p.x = x; p.z = z; } }   // 真人擠過來就讓開
-    const y = N.height(p.x, p.z); p.y += (y - p.y) * Math.min(1, dt * 14); const low = this.help > 0 || (this.reT > 0 && !this.path) ? 1 : 0; this.crouch += (low - this.crouch) * Math.min(1, dt * 7);
+    const y = N.height(p.x, p.z); p.y += (y - p.y) * Math.min(1, dt * 14); const low = this.low() ? 1 : 0; this.crouch += (low - this.crouch) * Math.min(1, dt * 7);
   }
+  low() { return this.help > 0 || (this.reT > 0 && !this.path); }
+  pace(left) { return this.sees && !this.fallen ? BOT.walk : left > 3.5 || this.fallen ? BOT.run : BOT.walk; }
   turn(dt) {
     let yaw = this.yaw, pitch = 0; if (this.foe && !this.foe.dead && this.sees) { const e = this.foe.eye(this.at), dx = e.x - this.eye.x, dz = e.z - this.eye.z; yaw = Math.atan2(-dx, -dz); pitch = Math.atan2(e.y - .25 - this.eye.y, Math.hypot(dx, dz)); } else if (this.path) yaw = Math.atan2(-this.hx || 0, -this.hz || 0); else if (this.foe && !this.foe.dead) yaw = Math.atan2(this.pos.x - this.foe.pos.x, this.pos.z - this.foe.pos.z);
     const d = wrap(yaw - this.yaw), m = 7 * dt; this.off = Math.abs(d); this.yaw = wrap(this.yaw + clamp(d, -m, m)); this.pitch += clamp(pitch - this.pitch, -4 * dt, 4 * dt);

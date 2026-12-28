@@ -32,7 +32,7 @@ class Room {
   /** 真人 */
   get people() { return [...this.players.values()].filter(p => !p.bot); }
   /** 補電腦隊友：房主要幾個就幾個，真人優先坐。電腦從最後一個座位往前坐，前面留給真人 */
-  fill() { const L = [...this.players.values()].filter(p => p.bot), n = this.mode !== 'duel' ? Math.min(this.bots, SEATS - this.people.length) : 0; while (L.length > n) this.drop(L.pop()); for (let i = L.length; i < n; i++) { let id = SEATS; while (this.players.has(id)) id--; const used = new Set(L.map(p => p.name)), b = new Extra(this, id, NAMES.find(t => !used.has(t))); L.push(b); this.players.set(id, b); } }
+  fill() { const L = [...this.players.values()].filter(p => p.bot), n = Math.min(this.bots, SEATS - this.people.length); while (L.length > n) this.drop(L.pop()); for (let i = L.length; i < n; i++) { let id = SEATS; while (this.players.has(id)) id--; const used = new Set(L.map(p => p.name)), b = new Extra(this, id, NAMES.find(t => !used.has(t))); L.push(b); this.players.set(id, b); } }
   drop(b) { this.players.delete(b.id); this.cast({ t: 'e', e: { k: 'gone', id: b.id, hard: true } }); }
   /** 已經進場、連著線的人 */
   active() { return [...this.players.values()].filter(p => p.loaded && p.ws); }
@@ -63,9 +63,9 @@ class Room {
     else if (k === 'rev') G.revive(p, num(e.id, 1, SEATS));
     else if (k === 'use') G.use?.(p, num(e.id, 0, 1e6));
     else if (k === 'nade') this.cast({ t: 'e', e: { k, by: p.id, n: num(e.n, 0, 1e6), o: vec(e.o), v: vec(e.v, 40) } }, p);
-    else if (k === 'boom') this.cast({ t: 'e', e: { k, by: p.id, n: num(e.n, 0, 1e6), p: vec(e.p) } }, p);
-    else if (k === 'hyd') { const t = Date.now(); if (t - (p.hyd ?? 0) < 8000) return; p.hyd = t; this.cast({ t: 'e', e: { k, by: p.id, p: vec(e.p), y: num(e.y, -7, 7), el: num(e.el, 0, 3) | 0 } }, p); }
-    else if (k === 'met') { const t = Date.now(); if (t - (p.met ?? 0) < 8000) return; p.met = t; this.cast({ t: 'e', e: { k, by: p.id, p: vec(e.p) } }, p); }
+    else if (k === 'boom') { G.blast?.(p, vec(e.p)); this.cast({ t: 'e', e: { k, by: p.id, n: num(e.n, 0, 1e6), p: vec(e.p) } }, p); }
+    else if (k === 'hyd') { const t = Date.now(); if (t - (p.hyd ?? 0) < 8000) return; p.hyd = t; G.spell?.(p, { k, p: vec(e.p), el: num(e.el, 0, 3) | 0 }); this.cast({ t: 'e', e: { k, by: p.id, p: vec(e.p), y: num(e.y, -7, 7), el: num(e.el, 0, 3) | 0 } }, p); }
+    else if (k === 'met') { const t = Date.now(); if (t - (p.met ?? 0) < 8000) return; p.met = t; G.spell?.(p, { k, p: vec(e.p) }); this.cast({ t: 'e', e: { k, by: p.id, p: vec(e.p) } }, p); }
     else if (k === 'gate') { if (this.sim.gates.has(e.n)) this.cast({ t: 'e', e: { k, by: p.id, n: e.n, d: num(e.d, 0, 460), p: e.p ? vec(e.p) : null, v: e.v ? vec(e.v, 1.01) : null } }); }
     else if (k === 'bar') { if (this.sim.gates.has(e.n)) this.sim.burst(e.n); }
     else if (k === 'act' && ['reload', 'melee', 'throw'].includes(e.a)) this.cast({ t: 'e', e: { k: 'pact', id: p.id, a: e.a } }, p);
