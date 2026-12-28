@@ -156,7 +156,12 @@ export default {
 
 只想看場景、不想玩，可以開 `http://127.0.0.1:6100/view.html?lv=demo&cam=0,1.6,6,0,0`，`cam` 是位置和角度。
 
-完成之後把 `ready` 改成 `true`，它就會照陣列的順序出現在章節選單。放在第四章後面，等於多了第五章，要一起處理的地方看[新增一章](ADD_STORY.md#新增一章)，請先跟主人討論。
+完成之後把 `ready` 改成 `true`，它就會照陣列的順序出現在章節選單。
+
+有兩種放法，請先跟主人討論：
+
+- **彩蛋小地圖**：多寫一行 `bonus: true`。它不算章節，一開始就能玩，也不影響主線進度。現成的例子是「地下月台」：`src/game/levels/e1.js` 和 `tools/level/e1.py`。
+- **第五章**：要一起處理的地方看[新增一章](ADD_STORY.md#新增一章)。
 
 新的單人章節不會自動出現在「任務合作」。那要另外處理兩個人的同步，並把代號加進 `src/net/proto.js` 的 `TEAM`。第一次做地圖，建議先不要碰。
 
@@ -182,21 +187,21 @@ blender -b --factory-startup -P tools/level/props.py -- barrel
 
 ## 做成多人地圖
 
-**現在只有一張多人地圖，也沒有選地圖的畫面。** 程式有好幾個地方直接寫死了 `m1`，要做第二張，得先把選地圖的功能補上。請先開議題討論。
+合作守點可以選地圖，現在有「手術教室」（`m1`）和「地下月台」（`e1`）。對戰固定用手術教室。要加守點地圖，請先開議題討論。
 
 會動到的地方：
 
 | 檔案 | 要做什麼 |
 |---|---|
-| `src/game/levels/<代號>.js` | 照 `m1.js` 寫，多了 `mp: true`，以及 `coop`、`spawns`、`entries`、`supply`、`core` 這些位置 |
+| `src/game/levels/<代號>.js` | 多了 `coop`（開場站位）、`entries`（敵人的入口）、`supply`（補給）、`core`（守點中心）。單人也能玩的照 `e1.js` 寫；只給多人用的照 `m1.js`，再加 `mp: true`。平常關著、守點時要打開的門寫在 `open` |
 | `src/game/levels/index.js` | 加進 `ARENAS` |
-| `server/hall.mjs` | 加進 `ARENA`；`Room` 裡有兩個地方把地圖寫死成 `'m1'` |
+| `server/hall.mjs` | 加進 `ARENA` |
 | `cloud/maps.js` | 雲端讀不到硬碟，要在這裡匯入新地圖的 `level.json` |
-| `src/net/net.js` | 大廳要多一個選地圖的地方；玩法說明寫了「手術教室」 |
-| `src/net/proto.js` | 改了連線訊息的格式，就把 `PROTO` 加一 |
-| `src/net/lines.js` | 開場的無線電台詞寫了「手術教室」 |
+| `src/net/net.js` | 不用改，選地圖的按鈕和說明會自己帶出地圖名稱 |
+| `src/net/proto.js` | 把代號加進 `HOLD`，並把 `PROTO` 加一，舊頁面才會被請去重新載入 |
+| `src/net/lines.js` | 開場的無線電台詞，加一句 `start_<代號>`；沒寫就會說「守住手術教室」 |
 
-位置擺好後，用 `node tools/test/mpmap.mjs <代號>` 檢查重生點和出兵口。
+位置擺好後，用 `node tools/test/mpmap.mjs <代號>` 檢查站位和入口，再用 `node tools/test/hold.mjs <代號>` 看敵人從每個入口進來走不走得到。改過地圖還沒建置時，前面要加 `COLD_DEV=1`。
 
 ## 只有倉庫主人能做的事
 

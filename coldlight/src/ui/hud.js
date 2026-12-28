@@ -74,7 +74,7 @@ export class Hud {
       if (!usable(e.code)) return note('這顆鍵瀏覽器或系統會用到，換一顆。按 ESC 取消。'); const r = assign(g.settings.keys, a, e.code); g.settings.keys = r.keys; g.applySettings(); this.keys(`「${t}」改成 ${g.input.key(a)}。${r.swapped ? `「${r.swapped}」跟它對調了。` : ''}`); back();
     }; addEventListener('keydown', this.cap, true);
   }
-  levels(L, save) { const o = this.g.saved(this.g.first()), n = this.g.first(), p = this.scr.menu.querySelector('[data-a=play]'); p.firstChild.textContent = o || n ? '繼續任務' : '開始任務'; p.lastChild.textContent = o || n ? `${L[n].chapter}　${L[n].title}${o ? '，' + L[n].stages[o.cp.stage].name : ''}` : ''; const b = this.scr.levels.querySelector('.lv'); b.innerHTML = L.map((l, i) => `<button data-a="level" data-v="${i}" ${i > save.unlocked ? 'disabled' : ''}><span>${l.chapter}</span><span>${l.title} <small>${l.place}</small></span><em>${save.grades[l.id] || ''}</em></button>`).join(''); }
+  levels(L, save) { const o = this.g.saved(this.g.first()), n = this.g.first(), p = this.scr.menu.querySelector('[data-a=play]'); p.firstChild.textContent = o || n ? '繼續任務' : '開始任務'; p.lastChild.textContent = o || n ? `${L[n].chapter}　${L[n].title}${o ? '，' + L[n].stages[o.cp.stage].name : ''}` : ''; const b = this.scr.levels.querySelector('.lv'); b.innerHTML = L.map((l, i) => `<button data-a="level" data-v="${i}" ${i > save.unlocked && !l.bonus ? 'disabled' : ''}><span>${l.chapter}</span><span>${l.title} <small>${l.place}</small></span><em>${save.grades[l.id] || ''}</em></button>`).join(''); }
   /** 過場：血條、彈藥、目標收起來，上下黑邊滑進來，只留字幕 */
   cine(on) { this.hud.classList.toggle('cine', on); this.g.touch?.el.classList.toggle('cine', on); }
   credits(html) { for (const s of [this.scr.credits, this.scr.ending]) s.querySelector('.crd').innerHTML = html; }

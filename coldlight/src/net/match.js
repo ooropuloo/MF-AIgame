@@ -26,8 +26,8 @@ export class NetDir extends Company(Director) {
 export class Match {
   constructor(g, net, m) {
     this.g = g; this.net = net; this.me = net.me; this.mode = m.mode; this.duel = m.mode === 'duel'; this.q = []; this.sent = 0; this.nades = 0; this.part = 'torso'; this.guard = 0; this.fell = null; this.helps = new Map(); this.mine = null; this.wave = null; this.board = null; this.said = new Set(); this.live = true; this.t0 = performance.now(); this.begin(m);
-    g.solo = g.dir; g.dir.clear(); this.dir = g.dir = this.director(); g.stats = g.newStats(); g.time = 0; g.taken = new Set(); this.refit(true); g.fx.clearDecals(); this.hud = new MatchHud(this); g.enter(this.place(m)); g.hud.chapter(net.modeName, g.def.title); for (const n of m.burnt || []) g.topple(n, 1, 0);
-    this.stock = (g.def.supply || []).map(([type, x, z]) => ({ type, x, z, it: null, t: 0 })); if (m.e) this.on(m.e); if (this.mode === 'coop') this.tell('start');
+    g.solo = g.dir; g.dir.clear(); this.dir = g.dir = this.director(); g.stats = g.newStats(); g.time = 0; g.taken = new Set(); this.refit(true); g.fx.clearDecals(); this.hud = new MatchHud(this); g.enter(this.place(m)); if (this.mode !== 'team') for (const [n, o] of Object.entries(g.def.open || {})) g.openGate(n, { ...o, sec: .01 }); g.hud.chapter(net.modeName, g.def.title); for (const n of m.burnt || []) g.topple(n, 1, 0);
+    this.stock = (g.def.supply || []).map(([type, x, z]) => ({ type, x, z, it: null, t: 0 })); if (m.e) this.on(m.e); if (this.mode === 'coop') this.tell(LINES['start_' + g.def.id] ? 'start_' + g.def.id : 'start');
   }
   // ------------------------------------------------------------ 每種玩法不同的地方（任務合作在 team.js）
   begin() {}

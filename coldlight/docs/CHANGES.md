@@ -164,3 +164,7 @@
 - 2026-12-27 `src/game/hydra.js`：**多頭蛇換成元素組成的身體**。火是火焰流束、毒是黏液、冰是冰晶、電是纏在一起的電流。頭是 `public/assets/fx/hydra_head.bin`（5,591 點、下顎可以開合），由 `tools/assets/hydra_head.py` 從圖轉 3D 的模型減面、切頸、標出眼睛和牙；四張貼圖是 `hydra_{fire,venom,ice,volt}.webp`。讀不到檔案時只剩脖子，遊戲照跑。進關前 `hydra.ready()` 會先等素材。
 - 2026-12-27 `src/game/hydra.js`、`fx.js`：**閃電加粗**，改成有轉折、紫光包白芯，打到人時會分岔，身上也一直竄。光束上限 72 條改 224 條。
 - 2026-12-27 測試：`tools/test/hydraclose.mjs` 拍臉部近照，`hydraperf.mjs` 量有蛇沒蛇的每格時間。連跑好幾輪多人測試會因為最多兩間房而開不了，隔二十秒再跑。
+- 2026-12-28 `src/game/levels/e1.js`（新）、`tools/level/e1.py`（新）、`index.js`、`main.js`、`hud.js`：**彩蛋小地圖「地下月台」**。`bonus: true` 的地圖不算章節：一開始就能玩，不寫存檔、不開放下一章；`LAST` 是主線最後一章的位置，片尾和解鎖都看它。
+- 2026-12-28 `proto.js`、`net.js`、`server/hall.mjs`、`sim.mjs`、`cloud/maps.js`：**合作守點可以選地圖**（`HOLD`），房間訊息多一個 `map`，`PROTO` 3 改 4。關卡檔的 `open` 是守點開場就打開的門。
+- 2026-12-28 測試：`tools/test/e1.mjs`（單人、存檔、守點）、`hold.mjs`（敵兵從每個入口走不走得到）、`duo.mjs --ch=e1`；`mpmap.mjs` 可以查沒有對戰重生點的地圖。
+- 2026-12-28 `tools/level/remote.sh`：烘焙時補上 WSL 的顯示卡函式庫路徑，不補的話可能默默改用 CPU。

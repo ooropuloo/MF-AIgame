@@ -41,7 +41,8 @@ export class NetDirector extends SquadDirector {
 }
 
 export class Sim {
-  static async open(id) { const s = new Sim(); s.phys = await initPhysics(); s.build(meta(id)); return s; }
+  /** ajar：一開場就打開的門（關卡檔的 open） */
+  static async open(id, ajar) { const s = new Sim(); s.phys = await initPhysics(); s.build(meta(id)); for (const n in ajar) { for (const c of s.gates.get(n) || []) s.phys.removeStatic(c); s.gates.delete(n); } s.phys.world.step(); return s; }
   build(m) {
     this.meta = m; this.gates = new Map(); for (const c of m.colliders) { const k = this.phys.addStaticBox({ c: c.c, h: c.h, q: c.q, surface: c.s }); if (c.t?.startsWith('gate:')) { const n = c.t.slice(5); this.gates.set(n, [...(this.gates.get(n) || []), k]); } } this.phys.world.step();
     this.nav = new Nav(m); this.world = new World({ meshes: [], meta: m }, this.phys);

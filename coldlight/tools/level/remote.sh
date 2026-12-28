@@ -9,7 +9,7 @@ case $cmd in
 start)
   ssh $H "mkdir -p $D/tmp $D/out && rm -f $D/ok $D/bake.log && ls $D/out | wc -l" && scp -q "$R/bake/$L/scene.blend" "$R/bake/$L/bake.json" "$R/tools/level/bake.py" $H:$D/ || exit 1
   a=$(cd "$R/bake/$L" && sha256sum scene.blend bake.json | tr -d '*' | awk '{print $1}'); b=$(ssh $H "cd $D && sha256sum scene.blend bake.json | awk '{print \$1}'"); [ "$a" = "$b" ] || { echo 上傳後雜湊不一致; exit 1; }
-  ssh $H "cd $D && printf '%s\n' '#!/bin/bash' 'exec 9>$W/lock; flock 9' 'cd $D; export TMPDIR=$D/tmp' '~/tools/blender-5.2.4-linux-x64/blender -b scene.blend -P bake.py -- out $SPP $P > bake.log 2>&1 && touch ok' > run.sh && (setsid nohup bash run.sh > /dev/null 2>&1 < /dev/null &) ; echo started" ;;
+  ssh $H "cd $D && printf '%s\n' '#!/bin/bash' 'exec 9>$W/lock; flock 9' 'cd $D; export TMPDIR=$D/tmp LD_LIBRARY_PATH=/usr/lib/wsl/lib' '~/tools/blender-5.2.4-linux-x64/blender -b scene.blend -P bake.py -- out $SPP $P > bake.log 2>&1 && touch ok' > run.sh && (setsid nohup bash run.sh > /dev/null 2>&1 < /dev/null &) ; echo started" ;;
 wait)
   T=$(( $(date +%s) + ${3:-540} )); while [ $(date +%s) -lt $T ]; do s=$(ssh $H "test -f $D/ok && echo DONE; grep -c BAKED $D/bake.log 2>/dev/null; pgrep -f '$D/out|bash run.sh' >/dev/null && echo RUN; tail -1 $D/bake.log 2>/dev/null | cut -c1-160"); case "$s" in DONE*) echo DONE; exit 0;; esac; sleep 20; done; echo "還沒好：$s"; exit 2 ;;
 fetch)

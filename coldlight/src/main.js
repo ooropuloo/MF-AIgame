@@ -20,7 +20,7 @@ import { loadTrooperKit, CLOTH } from './game/trooper.js';
 import { Combat, CARBINE } from './game/combat.js';
 import { Director, DIFF } from './game/ai.js';
 import { Mission } from './game/mission.js';
-import { LEVELS, START, PINNED } from './game/levels/index.js';
+import { LEVELS, START, PINNED, LAST } from './game/levels/index.js';
 import { Items } from './game/items.js';
 import { Tank, loadTankKit } from './game/tank.js';
 import { Launcher, loadLauncherKit } from './game/launcher.js';
@@ -39,7 +39,7 @@ const frame = () => new Promise(requestAnimationFrame);
 
 class Game {
   constructor() {
-    this.version = `冷光 ${__BUILD__}`; this.settings = { ...DEFAULTS, ...store.get('cold.settings') }; this.save = { unlocked: 0, grades: {}, ups: [], ...store.get('cold.save') }; if (Q.has('unlock')) this.save.unlocked = LEVELS.length - 1;
+    this.version = `冷光 ${__BUILD__}`; this.settings = { ...DEFAULTS, ...store.get('cold.settings') }; this.save = { unlocked: 0, grades: {}, ups: [], ...store.get('cold.save') }; if (Q.has('unlock')) this.save.unlocked = LAST;
     this.state = 'load'; this.timeScale = 1; this.hold = 0; this.goal = null; this.pulse = 0; this.fade = 0; this.fadeTo = 1; this.stats = this.newStats(); this.io = {}; this.zoneT = 0; this.fightT = 0; this.musicBase = null; this.step = 0; this.times = []; this.settle = 0; this.last = performance.now(); this.bot = null;
   }
   newStats() { return { shots: 0, hits: 0, kills: 0, heads: 0, nades: 0, deaths: 0, dmg: 0, intel: 0, score: 0 }; }
@@ -62,7 +62,7 @@ class Game {
   }
   async loadLevel(i, on = () => {}) {
     // 順序有意義：外觀、霧、積水要先設好，環境貼圖才會拍到這一關的樣子
-    const e = this.e, def = i.id ? i : LEVELS[i], no = def.mp ? def.title : `第 ${LEVELS.indexOf(def) + 1} 關`; if (this.level) { this.dir?.clear(); this.items?.clear(); this.boss?.dispose(); this.boss = null; this.mirror?.dispose(); this.mirror = null; this.fx.dispose(); this.level.dispose(); } this.def = def; this.index = LEVELS.indexOf(def); const L = this.level = await new Level(e, this.phys).load(def.id, k => on(k * .7)); e.scene.add(L.root); e.scene.updateMatrixWorld(true); Object.assign(e.look, this.look0 ??= { ...e.look }, L.meta.look, def.look); const F = def.fog || L.meta.fog || {}; e.S.uFogCol.value.set(...(F.col || [.012, .016, .019])); e.S.uFogUp.value.set(...(F.up || [1, 1, 1, 1])); e.S.uFogK.value = F.k ?? .012; e.S.uFogN.value = F.near || 0; e.setFogBox(F.box); e.S.uWater.value = def.water || 0; e.S.uBare.value = def.bare || 0; e.S.uSoil.value.set(...(def.soil || [.27, .255, .23])); e.S.uPond.value.set(...(L.meta.pond || [0, 0, 0, 0])); mark(`${no}陰影`); e.setSun(L.meta.sun, L.bounds, L.casters()); mark(`${no}著色器`); if (this.vm) this.vm.root.visible = false; for (const o of L.meshes) o.visible = true; await e.r.compileAsync(e.scene, e.cam).catch(() => {}); mark(`${no}環境反射`); L.captureEnv(); if (this.vm) this.vm.root.visible = true; mark(`${no}碰撞`); on(.75);
+    const e = this.e, def = i.id ? i : LEVELS[i], no = def.mp || def.bonus ? def.title : `第 ${LEVELS.indexOf(def) + 1} 關`; if (this.level) { this.dir?.clear(); this.items?.clear(); this.boss?.dispose(); this.boss = null; this.mirror?.dispose(); this.mirror = null; this.fx.dispose(); this.level.dispose(); } this.def = def; this.index = LEVELS.indexOf(def); const L = this.level = await new Level(e, this.phys).load(def.id, k => on(k * .7)); e.scene.add(L.root); e.scene.updateMatrixWorld(true); Object.assign(e.look, this.look0 ??= { ...e.look }, L.meta.look, def.look); const F = def.fog || L.meta.fog || {}; e.S.uFogCol.value.set(...(F.col || [.012, .016, .019])); e.S.uFogUp.value.set(...(F.up || [1, 1, 1, 1])); e.S.uFogK.value = F.k ?? .012; e.S.uFogN.value = F.near || 0; e.setFogBox(F.box); e.S.uWater.value = def.water || 0; e.S.uBare.value = def.bare || 0; e.S.uSoil.value.set(...(def.soil || [.27, .255, .23])); e.S.uPond.value.set(...(L.meta.pond || [0, 0, 0, 0])); mark(`${no}陰影`); e.setSun(L.meta.sun, L.bounds, L.casters()); mark(`${no}著色器`); if (this.vm) this.vm.root.visible = false; for (const o of L.meshes) o.visible = true; await e.r.compileAsync(e.scene, e.cam).catch(() => {}); mark(`${no}環境反射`); L.captureEnv(); if (this.vm) this.vm.root.visible = true; mark(`${no}碰撞`); on(.75);
     this.world = new World(L, this.phys); while (!this.world.prepare(14)) { on(.75 + .2 * this.world.list.filter(o => o.userData.bvh).length / this.world.list.length); await frame(); } this.nav = new Nav(L.meta, L.terrain); this.fx = new Fx(e, L, this.phys); this.fx.floorAt = (x, z) => this.nav.height(x, z); await e.tex.done(); if (this.player) this.player.world = this.world; else this.player = new Player(this.phys, this.world); this.player.minY = Math.min(...this.nav.rooms.map(r => r.minY ?? r.y ?? 0), 0) - 1.5; this.player.safeY = (x, z) => this.nav.height(x, z); this.phys.world.step();
     for (const q of this.foeMats) q.uniforms.uTint.value.copy(q.userData.tint0).multiplyScalar(def.foe ?? 1); this.evBase = def.exposure ?? 9; const a = L.ambient(V(...(def.exposureAt || [-15, 1.4, 5]))); this.amb0 = lum(a); if (def.boss) { this.bossKit ??= await loadTankKit(e); this.rpgKit ??= await loadLauncherKit(e); await e.tex.done(); this.boss = new Tank(this, this.bossKit); } on(1);
   }
@@ -96,7 +96,7 @@ class Game {
   /** 需要的話換一張地圖；載入畫面留著，由叫的人接著進場 */
   async bring(def) { this.hud.show('load'); this.hud.loading(0, def.place); this.wantMusic(null, 1); await frame(); await frame(); if (this.def !== def) { this.state = 'load'; await this.loadLevel(def, k => this.hud.loading(k)); this.wireLevel(); await this.warm(); } else this.dir.clear(); }
   async startLevel(i, cont = false) {
-    await this.bring(LEVELS[i]); if (this.gone) return; const o = cont ? this.saved(i) : null; this.stats = { ...this.newStats(), ...o?.stats }; this.time = o?.time || 0; this.taken = new Set(); this.combat.reset(applyUpgrades(CARBINE, this.save.ups, this.player)); this.fx.clearDecals(); this.save.next = i; if (!o) this.save.cp = null; store.set('cold.save', this.save); const st = +Q.get('stage') || 0; this.cp = o?.cp || { stage: st, c: this.combat.snapshot(), taken: [], intel: 0 }; this.begin(this.cp.stage, this.cp); this.hud.chapter(`${this.def.chapter}　${this.def.title}`, this.def.place);
+    await this.bring(LEVELS[i]); if (this.gone) return; const o = cont ? this.saved(i) : null; this.stats = { ...this.newStats(), ...o?.stats }; this.time = o?.time || 0; this.taken = new Set(); this.combat.reset(applyUpgrades(CARBINE, this.save.ups, this.player)); this.fx.clearDecals(); if (!this.def.bonus) { this.save.next = i; if (!o) this.save.cp = null; store.set('cold.save', this.save); } const st = +Q.get('stage') || 0; this.cp = o?.cp || { stage: st, c: this.combat.snapshot(), taken: [], intel: 0 }; this.begin(this.cp.stage, this.cp); this.hud.chapter(`${this.def.chapter}　${this.def.title}`, this.def.place);
   }
   /** 過場：fn(鏡頭, dt) 每格接手鏡頭，操作與介面先收起來；給 null 就還給玩家。 */
   setCine(fn) { this.cine = fn; this.hud.cine(!!fn); this.vm.root.visible = !fn; }
@@ -112,19 +112,19 @@ class Game {
   script(stage) {
     if (this.mission) { this.mission.gen++; this.mission.cancel(); } this.mission = new Mission(this, this.def); this.mission.run(stage).catch(err => { console.error('任務腳本出錯', err); this.lastError = String(err?.stack || err); });
   }
-  saveCheckpoint(i) { if (this.match) return this.match.checkpoint(i); this.cp = { stage: i, c: this.combat.snapshot(), taken: [...this.taken], intel: this.stats.intel }; if (i > 0) { this.save.cp = { id: this.def.id, cp: this.cp, stats: { ...this.stats }, time: this.time }; store.set('cold.save', this.save); this.audio.play('st_checkpoint'); this.hud.toast('進度已記錄', 1.8); } }
+  saveCheckpoint(i) { if (this.match) return this.match.checkpoint(i); this.cp = { stage: i, c: this.combat.snapshot(), taken: [...this.taken], intel: this.stats.intel }; if (i > 0 && this.def.bonus) { this.audio.play('st_checkpoint'); this.hud.toast('到達檢查點', 1.8); } else if (i > 0) { this.save.cp = { id: this.def.id, cp: this.cp, stats: { ...this.stats }, time: this.time }; store.set('cold.save', this.save); this.audio.play('st_checkpoint'); this.hud.toast('進度已記錄', 1.8); } }
   retry() { this.audio.setMuffle(0); if (this.state === 'pause') this.stats.deaths++; this.begin(this.cp?.stage || 0, this.cp); }
   pause() { if (this.state !== 'play' || this.over) return; if (this.match) this.over = true; else this.state = 'pause'; this.input.on = false; this.input.clear(); this.input.unlock(); this.touch.show(false); if (!this.over) this.audio.suspend(); this.hud.show('pause'); }
   resume() { if (this.state !== 'pause' && !this.over) return; this.over = false; this.input.clear(); this.audio.resume(); this.hud.show(null); this.state = 'play'; this.input.on = true; this.input.lock(); this.touch.show(this.input.device === 'touch'); this.last = performance.now(); this.settle = 1; }
   /** 破了第 i 關：開放下一關 */
-  unlock(i) { this.save.unlocked = Math.max(this.save.unlocked, Math.min(LEVELS.length - 1, i + 1)); store.set('cold.save', this.save); }
+  unlock(i) { if (LEVELS[i]?.bonus) return; this.save.unlocked = Math.max(this.save.unlocked, Math.min(LAST, i + 1)); store.set('cold.save', this.save); }
   complete() {
     if (this.match) return this.match.won();
     const s = this.stats, def = this.def, acc = s.shots ? s.hits / s.shots : 0, hr = s.kills ? s.heads / s.kills : 0, par = def.par || 420, pts = clamp(acc / .55, 0, 1) * 30 + clamp(hr / .5, 0, 1) * 20 + clamp(par / Math.max(1, this.time), 0, 1) * 25 + Math.max(0, 25 - s.deaths * 8), grade = pts > 88 ? 'S' : pts > 72 ? 'A' : pts > 52 ? 'B' : 'C';
-    this.state = 'result'; this.input.on = false; this.input.clear(); this.input.unlock(); this.touch.show(false); this.audio.play('st_win'); this.wantMusic(null, 3); this.fadeTo = .35; const i = this.index, rank = 'CBAS'; this.unlock(i); this.save.next = i + 1 < LEVELS.length ? i + 1 : 0; this.save.cp = null; if (!(rank.indexOf(this.save.grades[def.id]) >= rank.indexOf(grade))) this.save.grades[def.id] = grade; store.set('cold.save', this.save); const t = Math.round(this.time), n = (def.pickups || []).filter(p => p[0] === 'intel').length;
+    this.state = 'result'; this.input.on = false; this.input.clear(); this.input.unlock(); this.touch.show(false); this.audio.play('st_win'); this.wantMusic(null, 3); this.fadeTo = .35; const i = this.index, rank = 'CBAS'; this.unlock(i); if (!def.bonus) { this.save.next = i < LAST ? i + 1 : 0; this.save.cp = null; } if (!(rank.indexOf(this.save.grades[def.id]) >= rank.indexOf(grade))) this.save.grades[def.id] = grade; store.set('cold.save', this.save); const t = Math.round(this.time), n = (def.pickups || []).filter(p => p[0] === 'intel').length;
     setTimeout(() => this.hud.result({ title: `${def.title}　完成`, grade, rows: [['時間', `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}`], ['擊殺', s.kills], ['命中率', `${Math.round(acc * 100)}%`], ['爆頭', s.heads], ['陣亡', s.deaths], ['文件', `${s.intel} / ${n}`]] }), 1400);
   }
-  next() { if (this.index + 1 < LEVELS.length) { const o = offer(this.save.ups); if (o.length) this.hud.upgrade(o); else this.startLevel(this.index + 1); } else { this.hud.ending(); this.wantMusic('menu', 2); } }
+  next() { if (this.def.bonus) this.menu(); else if (this.index < LAST) { const o = offer(this.save.ups); if (o.length) this.hud.upgrade(o); else this.startLevel(this.index + 1); } else { this.hud.ending(); this.wantMusic('menu', 2); } }
   pick(id) { if (UPGRADES.some(u => u.id === id)) this.save.ups.push(id); store.set('cold.save', this.save); this.startLevel(this.index + 1); }
   // ------------------------------------------------------------ 遊戲事件
   setObjective(t, at) { this.hud.objective(t, this.def.title); this.goal = at ? V(at[0], at[2] ?? this.nav.height(at[0], at[1]) + 1.35, at[1]) : null; if (this.match) this.match.mark = this.goal; this.audio.play('st_objective', { gain: .7 }); }

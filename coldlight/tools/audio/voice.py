@@ -28,7 +28,7 @@ def args(s, i):
         j += 1
 def lines():
     out = {}
-    for f in sorted(glob.glob(R + '/src/game/levels/l[1-4].js')):
+    for f in sorted(glob.glob(R + '/src/game/levels/[le][1-9].js')):
         s = open(f, encoding='utf-8').read()
         for m in re.finditer(r'\b(say|cut)\(', s):
             a = args(s, m.end() - 1); L = re.findall(r"'((?:[^'\\]|\\.)*)'", a or ''); zh = [x for x in L if re.search('[\u4e00-\u9fff]', x)]
