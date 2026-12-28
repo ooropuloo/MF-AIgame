@@ -5,42 +5,47 @@ import { Hydra, magic } from './hydra.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), D = Math.PI / 180;
 /** 卡賓槍基準值；升級只改這份的副本。 */
 export const CARBINE = { mag: 30, reserve: 150, max: 210, rpm: 760, dmg: 34, head: 3.1, arm: .72, leg: .72, hip: 1.45, sight: .045, recoil: 1, reload: 1, adsTime: .19, pierce: 0, nades: 3, nadeMax: 4 };
+/** 拉栓狙擊槍：一次一發，打完拉一次槍機；plain＝沒有手榴彈和法術。傷害只在單獨試玩時有用，對戰由伺服器的 SNIPE 決定。sway：開鏡時準星晃動的度數（站著，蹲下剩三分之一）；zoom：鏡內放大後轉動要跟著變慢 */
+export const SNIPER = { ...CARBINE, id: 'snipe', snd: 'sniper', mag: 5, reserve: 25, max: 35, rpm: 48, dmg: 60, head: 3, arm: .9, leg: .9, hip: 4.6, sight: .004, recoil: 4.4, reload: .92, adsTime: .30, nades: 0, nadeMax: 0, bolt: true, plain: true, sway: .17, zoom: .46, aimSnd: 1 };
 
 export class Combat {
   constructor(g) { this.g = g; this.nades = []; this.meteor = new Meteor(g); this.hydra = new Hydra(g); this.reset(); this.nadeGeo = null; }
-  reset(s = CARBINE) { this.s = { ...s }; this.ammo = s.mag; this.reserve = s.reserve; this.grenades = s.nades; this.cool = 0; this.heat = 0; this.shots = 0; this.hits = 0; this.heads = 0; this.kills = 0; this.dryT = 0; for (const n of this.nades) this.dropNade(n); this.nades.length = 0; this.meteor.reset(); this.hydra.reset(); this.g.rpg?.reset(); }
+  reset(s = CARBINE) { this.s = { ...s }; this.rack = 0; if (this.g.vm?.node) this.g.vm.setWeapon(s.id || 'm4'); this.ammo = s.mag; this.reserve = s.reserve; this.grenades = s.nades; this.cool = 0; this.heat = 0; this.shots = 0; this.hits = 0; this.heads = 0; this.kills = 0; this.dryT = 0; for (const n of this.nades) this.dropNade(n); this.nades.length = 0; this.meteor.reset(); this.hydra.reset(); this.g.rpg?.reset(); }
   snapshot() { return { rpg: this.g.rpg?.snapshot(), ammo: Math.max(this.ammo, this.s.mag), reserve: Math.max(this.reserve, 90), grenades: Math.max(this.grenades, 1), s: { ...this.s } }; }
   restore(o) { this.s = { ...o.s }; this.ammo = o.ammo; this.reserve = o.reserve; this.grenades = o.grenades; this.cool = 0; for (const n of this.nades) this.dropNade(n); this.nades.length = 0; this.meteor.reset(); this.hydra.reset(); this.g.vm.stop(); this.g.rpg?.reset(o.rpg); }
   get reloading() { return !!this.g.vm.act?.name.startsWith('reload'); }
-  get busy() { const n = this.g.vm.act?.name; return !!n && n !== 'draw'; }
+  get busy() { const n = this.g.vm.act?.name; return !!n && n !== 'draw' && n !== 'bolt'; }
   /** 每格：扳機、換彈、投擲、近戰。io 是動作狀態。 */
   update(dt, io) {
     const { g, s } = this, { vm, player: p, audio } = g; this.cool -= dt; this.heat = Math.max(0, this.heat - dt * 5.5); this.dryT -= dt;
     if (!p.dead) {
       const R = g.rpg?.on ? g.rpg : null; if (io.swap || (io.w1 && R) || (io.w2 && !R)) g.rpg?.swap(); if (R) R.trigger(dt, io);
       if (!R && io.reload && !this.busy && this.ammo < s.mag + 1 && this.reserve > 0) this.reload();
-      if (io.nade && !this.busy) { if (this.grenades > 0) { vm.play('throw', 1.1); } else g.hud.toast('手榴彈用完了'); }
+      if (s.bolt && this.rack > 0 && (this.rack -= dt) <= 0 && !this.busy) vm.play('bolt', 1);
+      if (s.plain) io.nade = io.meteor = io.hydra = false; if (io.nade && !this.busy) { if (this.grenades > 0) { vm.play('throw', 1.1); } else g.hud.toast('手榴彈用完了'); }
       if (io.meteor && !this.busy) { if (this.meteor.cd > 0) { audio.play('ui_deny', { gain: .6 }); g.hud.toast(`隕石法陣還要 ${Math.ceil(this.meteor.cd)} 秒`, 1); } else { this.spell = this.meteor; vm.play('cast', 1.1); } }
       if (io.hydra && !this.busy) { if (this.hydra.cd > 0) { audio.play('ui_deny', { gain: .6 }); g.hud.toast(`多頭蛇還要 ${Math.ceil(this.hydra.cd)} 秒`, 1); } else { this.spell = this.hydra; vm.play('cast', 1.1); } }
-      if (io.melee && (!this.busy || this.reloading)) { vm.play('melee', 1.12); }
-      if (!R && io.fire && !this.busy && !p.running) { if (this.ammo > 0) { let n = 0; while (this.cool <= 0 && this.ammo > 0 && n++ < 3) { this.fire(); this.cool += 60 / s.rpm; } } else if (io.fireHit || this.dryT <= 0) { this.dryT = .45; audio.play('carbine_dry'); if (this.reserve > 0) this.reload(); } }
+      if (io.melee && vm.act?.name !== 'melee' && (!this.busy || this.reloading)) { vm.play('melee', 1.12); }
+      if (!R && io.fire && !this.busy && !p.running) { if (this.ammo > 0) { let n = 0; while (this.cool <= 0 && this.ammo > 0 && n++ < 3) { this.fire(); this.cool += 60 / s.rpm; } } else if (io.fireHit || this.dryT <= 0) { this.dryT = .45; audio.play(s.bolt ? 'sniper_dry' : 'carbine_dry'); if (this.reserve > 0) this.reload(); } }
       if (this.cool < 0) this.cool = 0; if (!R && this.ammo === 0 && !this.busy && this.reserve > 0 && !io.fire && this.heat < 2) this.reload();
     }
     for (let i = this.nades.length - 1; i >= 0; i--) this.stepNade(this.nades[i], dt, i); this.meteor.update(dt); this.hydra.update(dt);
   }
-  reload() { const e = this.ammo === 0; this.g.vm.play(e ? 'reload_empty' : 'reload', this.s.reload); }
+  reload() { const e = this.ammo === 0, b = this.s.bolt; if (b) { this.rack = 0; this.empty = e; } this.g.vm.play(e && !b ? 'reload_empty' : 'reload', this.s.reload); }
   /** 視圖模型的動作事件 */
   onAct(ev, name) {
-    const { g } = this, a = g.audio; if (ev === 'swap' || ev === 'rocket_in' || ev === 'rocket_full') { g.rpg?.onAct(ev); return; } if (ev === 'cloth') a.play('cloth', { gain: .7 }); else if (ev === 'mag_out') a.play('carbine_mag_out'); else if (ev === 'mag_in') a.play('carbine_mag_in'); else if (ev === 'bolt') { a.play('carbine_bolt'); g.vm.kick(.25); }
-    else if (ev === 'full') { const keep = this.ammo > 0 ? 1 : 0, need = this.s.mag + keep - this.ammo, n = Math.min(need, this.reserve); this.ammo += n; this.reserve -= n; }
+    const { g } = this, a = g.audio; if (ev === 'swap' || ev === 'rocket_in' || ev === 'rocket_full') { g.rpg?.onAct(ev); return; } if (ev === 'cloth') a.play('cloth', { gain: .7 }); else if (ev === 'mag_out') a.play(this.s.bolt ? 'sniper_mag_out' : 'carbine_mag_out'); else if (ev === 'mag_in') a.play(this.s.bolt ? 'sniper_mag_in' : 'carbine_mag_in'); else if (ev === 'bolt_open') a.play('sniper_bolt_open'); else if (ev === 'bolt_close') a.play('sniper_bolt_close'); else if (ev === 'bolt_shell') this.eject(); else if (ev === 'bolt') { a.play('carbine_bolt'); g.vm.kick(.25); }
+    else if (ev === 'full') { const keep = this.ammo > 0 ? 1 : 0, need = this.s.mag + keep - this.ammo, n = Math.min(need, this.reserve); this.ammo += n; this.reserve -= n; if (this.s.bolt && this.empty) { this.empty = false; this.rack = .55; this.cool = 1.5; } }
     else if (ev === 'swing') a.play('melee'); else if (ev === 'strike') this.melee(); else if (ev === 'pin') a.play('grenade_pin'); else if (ev === 'release') this.throwNade(); else if (ev === 'chant') a.play('eye_on', { gain: .8 }); else if (ev === 'cast') this.spell.cast();
   }
+  /** 彈殼從右側跳出來 */
+  eject() { const { g } = this, { vm, player: p, fx } = g, q = g.e.cam.quaternion; fx.shell(vm.port.getWorldPosition(V()).add(V(.03, -.01, .02).applyQuaternion(q)), V(rnd(1.7, 2.6), rnd(1.2, 2.0), rnd(-.2, .7)).applyQuaternion(q).add(V(p.vel.x, 0, p.vel.z))); }
   fire() {
     const { g, s } = this, { vm, player: p, e, fx, audio } = g, c = e.cam; this.ammo--; this.shots++; this.heat = Math.min(6, this.heat + 1); g.stats.shots++;
     const move = Math.min(1, p.speed / 3.4), a = p.ads, sp = ((s.hip * (1 + .75 * move + (p.ground ? 0 : 1.6)) * (p.crouch > .5 ? .75 : 1) + this.heat * .16) * (1 - a) + (s.sight + this.heat * .014) * a) * D, r = sp * Math.sqrt(Math.random()), t = rnd(6.283), d = V(Math.cos(t) * r, Math.sin(t) * r, -1).normalize().applyQuaternion(c.quaternion), o = p.cam.clone();
-    const mz = vm.muzzleWorld(c), raw = vm.muzzle.getWorldPosition(V()); fx.muzzle(raw, p.fwd, { self: true, big: 1 - .35 * a, ads: a }); audio.gun('carbine'); if (this.ammo <= 4) audio.play('gun_pistol_mech', { gain: .5, delay: .02 });
-    const res = this.shoot(o, d, { dmg: s.dmg, from: mz, tracer: this.shots % 2 === 0, mine: true, pierce: s.pierce }); vm.kick(1); const k = s.recoil * (1 - .30 * a) * (p.crouch > .5 ? .8 : 1), climb = Math.min(1, .55 + this.heat * .12); p.kick((.62 + rnd(-.08, .10)) * k * climb, rnd(-.34, .30) * k * climb);
-    const port = vm.port.getWorldPosition(V()), q = c.quaternion, v = V(rnd(1.7, 2.6), rnd(1.2, 2.0), rnd(-.2, .7)).applyQuaternion(q).add(V(p.vel.x, 0, p.vel.z)); port.add(V(.03, -.01, .02).applyQuaternion(q)); fx.shell(port, v); g.dir.noise(p.pos, 30); if (Math.random() < .25) g.pad?.(.1, .5); return res;
+    const mz = vm.muzzleWorld(c), raw = vm.muzzle.getWorldPosition(V()); fx.muzzle(raw, p.fwd, { self: true, big: (s.bolt ? 1.7 : 1) - .35 * a, ads: a }); audio.gun(s.snd || 'carbine'); if (s.bolt) this.rack = .24; else if (this.ammo <= 4) audio.play('gun_pistol_mech', { gain: .5, delay: .02 });
+    const res = this.shoot(o, d, { dmg: s.dmg, from: mz, tracer: s.bolt || this.shots % 2 === 0, mine: true, pierce: s.pierce }); vm.kick(s.bolt ? 2.2 : 1); const k = s.recoil * (1 - .30 * a) * (p.crouch > .5 ? .8 : 1), climb = Math.min(1, .55 + this.heat * .12); p.kick((.62 + rnd(-.08, .10)) * k * climb, rnd(-.34, .30) * k * climb);
+    if (!s.bolt) this.eject(); g.dir.noise(p.pos, 30); if (Math.random() < .25) g.pad?.(.1, .5); return res;
   }
   /** 一發子彈：先找敵兵命中點，再跟場景比誰近。 */
   shoot(o, d, { dmg, from, tracer, mine, pierce = 0 }) {

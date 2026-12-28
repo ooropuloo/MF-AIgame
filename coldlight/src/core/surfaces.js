@@ -149,6 +149,16 @@ in vec3 vD; out vec4 o; uniform sampler2D tFar, tGrunge; uniform vec3 uTree; uni
 void main() { vec3 d = normalize(vD); float el = degrees(asin(clamp(d.y, -1., 1.))); vec2 q = d.xz / (abs(d.y) + .30); vec3 c = fogAt(d.y) * mix(1., mix(.90, 1.10, textureLod(tGrunge, q * .045 + .1, 2.).g) * mix(.95, 1.05, textureLod(tGrunge, q * .16 + .4, 1.).b), smoothstep(.02, .30, d.y));
   float k = textureLod(tFar, vec2(atan(d.x, -d.z) / 6.2831853 + .5, clamp((el - uFarE.x) / (uFarE.y - uFarE.x), .002, .998)), 0.).r * .25; c = mix(c, uTree, k); c *= 1. + (ign(gl_FragCoord.xy) - .5) * .035; o = vec4(c, 1.); }`;
 
+/** 月夜：漸層夜空、月亮（在平行光的方向）、星星、薄雲，遠樹沿用同一張全景剪影。 */
+export const NIGHT_FS = /* glsl */`${HEAD}
+in vec3 vD; out vec4 o; uniform sampler2D tFar, tGrunge; uniform vec3 uTree, uSky, uSunL; uniform vec2 uFarE;
+void main() { vec3 d = normalize(vD); float el = degrees(asin(clamp(d.y, -1., 1.))), h = max(d.y, 0.); vec3 c = uSky * mix(vec3(1.35, 1.25, 1.1), vec3(.16, .20, .30), smoothstep(0., .62, sqrt(h)));
+  vec2 q = d.xz / (h + .55); float cl = .62 * smoothstep(.46, .86, textureLod(tGrunge, q * .055 + .13, 2.).g * .65 + textureLod(tGrunge, q * .17 + .4, 1.).b * .45) * smoothstep(.02, .22, h); float m = dot(d, uSunL), ang = degrees(acos(clamp(m, -1., 1.)));
+  vec3 s = d * 190., i = floor(s); float r = hash12(i.xy + i.z * 17.3), tw = smoothstep(.9965, 1., r); vec3 f = fract(s) - .5; c += tw * smoothstep(.42, .05, length(f)) * vec3(.9, .95, 1.1) * uSky.b * 26. * smoothstep(.05, .35, h) * (1. - cl) * smoothstep(3., 14., ang);
+  vec3 glow = uSky * (7. * exp(-ang * .55) + 1.8 * exp(-ang * .10)); c += glow * (.55 + 1.1 * cl) + uSky * cl * .55;
+  vec3 X = normalize(cross(vec3(0., 1., 0.), uSunL)), Y = cross(uSunL, X); vec2 mp = vec2(dot(d, X), dot(d, Y)) / .026; float md = smoothstep(1., .95, length(mp)) * step(0., m); float mar = textureLod(tGrunge, mp * .13 + .37, 1.).g * .6 + textureLod(tGrunge, mp * .31 + .1, 0.).r * .4; c = mix(c, vec3(1., .97, .90) * uSky.b * 150. * mix(.42, 1.15, smoothstep(.25, .70, mar)) * (1. - .25 * dot(mp, mp)), md * (1. - .35 * cl));
+  float k = textureLod(tFar, vec2(atan(d.x, -d.z) / 6.2831853 + .5, clamp((el - uFarE.x) / (uFarE.y - uFarE.x), .002, .998)), 0.).r; c = mix(c, uTree, clamp(k * 1.15, 0., 1.)); c = mix(c, uTree, smoothstep(-3.5, -9., el)); c *= 1. + (ign(gl_FragCoord.xy) - .5) * .05; o = vec4(c, 1.); }`;
+
 export const GLASS_FRAG = /* glsl */`${HEAD}${LIGHT}
 in vec3 vW; in vec3 vN; in vec2 vUv; in vec2 vLm; in vec4 vC; out vec4 o; uniform sampler2D tGrunge;
 void main() {

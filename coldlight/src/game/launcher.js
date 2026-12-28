@@ -19,7 +19,7 @@ export class Launcher {
   snapshot() { return { own: this.own, n: this.own ? Math.max(2, this.total) : 0 }; }
   get total() { return this.n + (this.loaded ? 1 : 0); }
   chamber() { if (!this.loaded && this.n > 0) { this.n--; this.loaded = true; } this.g.vm.round.visible = this.loaded; }
-  equip(on) { this.on = on; this.g.vm.setWeapon(on ? 'rpg' : 'm4'); }
+  equip(on) { this.on = on; this.g.vm.setWeapon(on ? 'rpg' : this.g.combat?.s?.id || 'm4'); }
   /** 拿到火箭筒，附 n 發，並且直接換到手上。 */
   give(n = 2) { this.own = true; this.add(n); this.chamber(); if (!this.on) this.swap(); }
   add(n) { const k = Math.min(n, MAX - this.total); this.n += Math.max(0, k); return Math.max(0, k); }

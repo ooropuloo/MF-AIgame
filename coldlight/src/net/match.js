@@ -1,7 +1,7 @@
 // 一場多人比賽在這支裝置上的流程：收伺服器的事件、演出別人、回報自己、倒地與救援、重生、補給。
 import * as THREE from 'three';
 import { Director } from '../game/ai.js';
-import { CARBINE } from '../game/combat.js';
+import { CARBINE, SNIPER } from '../game/combat.js';
 import { Ghost, Company, volley } from './bodies.js';
 import { MatchHud } from './hud.js';
 import { F, P, HZ, COOP, DUEL, TANK, ROCKET } from './proto.js';
@@ -36,7 +36,7 @@ export class Match {
   director() { return new NetDir(this.g, this); }
   place(m) { return m.at; }
   /** 裝備：進場是整套，重生也是 */
-  refit() { const g = this.g; g.combat.reset(CARBINE); g.player.mod = { speed: 1, regen: 1, dmg: 1 }; }
+  refit() { const g = this.g; g.combat.reset(g.def.rule === 'snipe' ? SNIPER : CARBINE); g.player.mod = { speed: 1, regen: 1, dmg: 1 }; }
   /** 附在位置回報後面的東西 */
   tail() { return []; }
   name(id) { return this.net.room?.list.find(p => p.id === id)?.name || `${id} 號`; }
@@ -96,7 +96,7 @@ const kick = (f, e) => { const d = V(...e.v).normalize(); f.t.hit(d, e.part, Mat
 const ON = {
   fire(m, e, late) { if (late) return; if (e.f) m.dir.byNid.get(e.f)?.fire(e); else if (m.g.boss) volley(m.dir, m.g.boss.coax(V()), e); },
   act(m, e, late) { const f = m.dir.byNid.get(e.f); if (!f || f.dead || late) return; const a = m.g.audio, o = { pos: f.eye() }; f.t.play(e.a); if (e.a === 'throw') { a.play('radio_combat', o); a.play('grenade_pin', { ...o, delay: .25 }); } else if (e.a === 'melee') a.play('melee', o); else if (e.a === 'reload') { a.play('carbine_mag_out', { ...o, delay: .4 }); a.play('carbine_mag_in', { ...o, delay: 1.4 }); } },
-  pact(m, e) { const q = m.dir.byId.get(e.id); if (!q || q.dead) return; const a = m.g.audio, o = { pos: q.eye() }; q.t.play(e.a); if (e.a === 'melee') a.play('melee', o); else if (e.a === 'throw') a.play('grenade_pin', o); else { a.play('carbine_mag_out', { ...o, delay: .4 }); a.play('carbine_mag_in', { ...o, delay: 1.4 }); } },
+  pact(m, e) { const q = m.dir.byId.get(e.id); if (!q || q.dead) return; const a = m.g.audio, o = { pos: q.eye() }; q.t.play(e.a); if (e.a === 'melee') a.play('melee', o); else if (e.a === 'throw') a.play('grenade_pin', o); else { const w = q.snipe ? 'sniper' : 'carbine'; a.play(w + '_mag_out', { ...o, delay: .4 }); a.play(w + '_mag_in', { ...o, delay: 1.4 }); } },
   hurt(m, e, late) { const f = m.dir.byNid.get(e.f); if (f && !f.dead && !late) { const d = kick(f, e); m.g.fx.hitBody(f.t.joint(e.part === 'head' ? 'head' : 'chest', V()), d, e.part); } },
   die(m, e) {
     if (!e.f) return m.g.boss?.slain(e.by);

@@ -8,7 +8,7 @@ export class Nav {
     this.terrain = terrain;
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const r of Object.values(meta.rooms)) { x0 = Math.min(x0, r.x0); z0 = Math.min(z0, r.z0); x1 = Math.max(x1, r.x1); z1 = Math.max(z1, r.z1); }
     this.x0 = x0 - .5; this.z0 = z0 - .5; this.w = Math.ceil((x1 - x0 + 1) / CELL); this.h = Math.ceil((z1 - z0 + 1) / CELL); const N = this.w * this.h;
-    this.free = new Uint8Array(N); this.near = new Uint8Array(N); this.g = new Float32Array(N); this.from = new Int32Array(N); this.stamp = new Int32Array(N); this.closed = new Int32Array(N); this.Y = new Float32Array(N); this.gen = 0; this.heap = []; this.meta = meta; this.rooms = Object.values(meta.rooms);
+    this.free = new Uint8Array(N); this.near = new Uint8Array(N); this.g = new Float32Array(N); this.from = new Int32Array(N); this.stamp = new Int32Array(N); this.closed = new Int32Array(N); this.Y = new Float32Array(N); this.gen = 0; this.heap = []; this.meta = meta; this.rooms = Object.values(meta.rooms).filter(r => !r.deco);
     this.steps = meta.colliders.filter(c => c.t === 'step');   // 射擊踏台：站得上去的矮平台，不是障礙
     const boxes = meta.colliders.filter(c => c.t !== 'glass' && c.t !== 'ramp' && c.t !== 'step' && !c.t?.startsWith('gate:')).map(c => {
       const [qx, qy, qz, qw] = c.q || [0, 0, 0, 1], m = [1 - 2 * (qy * qy + qz * qz), 2 * (qx * qy - qz * qw), 2 * (qx * qz + qy * qw), 2 * (qx * qy + qz * qw), 1 - 2 * (qx * qx + qz * qz), 2 * (qy * qz - qx * qw), 2 * (qx * qz - qy * qw), 2 * (qy * qz + qx * qw), 1 - 2 * (qx * qx + qy * qy)];

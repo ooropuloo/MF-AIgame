@@ -35,7 +35,7 @@ export class World {
   }
   /** 視線與腳步用碰撞盒就夠，比三角形便宜很多；預設看得穿玻璃。 */
   cast(o, d, max, skipGlass = true) {
-    const y = this.ray; y.origin.x = o.x; y.origin.y = o.y; y.origin.z = o.z; y.dir.x = d.x; y.dir.y = d.y; y.dir.z = d.z; const S = this.phys.surfaceOf; const h = this.phys.world.castRay(y, max, true, undefined, this.phys.GROUP.PLAYER, undefined, undefined, skipGlass ? c => S.get(c.handle) !== 'glass' : undefined); return h ? { dist: h.timeOfImpact ?? h.toi, surf: S.get(h.collider.handle) || 'concrete' } : null;
+    const y = this.ray; y.origin.x = o.x; y.origin.y = o.y; y.origin.z = o.z; y.dir.x = d.x; y.dir.y = d.y; y.dir.z = d.z; const S = this.phys.surfaceOf; const h = this.phys.world.castRay(y, max, true, undefined, this.phys.GROUP.PLAYER, undefined, undefined, skipGlass ? c => { const s = S.get(c.handle); return s !== 'glass' && s !== 'clear'; } : undefined); return h ? { dist: h.timeOfImpact ?? h.toi, surf: S.get(h.collider.handle) || 'concrete' } : null;
   }
   sees(a, b, slack = .05) { const d = this.dv ??= V(); d.subVectors(b, a); const L = d.length(); if (L < .05) return true; d.multiplyScalar(1 / L); return !this.cast(a, d, L - slack); }
 }

@@ -37,7 +37,7 @@ class Puppet extends Foe {
     const t = this.t; t.root.position.copy(p); t.root.rotation.y = yaw; t.update(dt, { vel: v, aim: this.look, aiming: aim, crouch: low, alert: this.awake ? 1 : 0 }); this.tread(dt);
   }
   /** 離我多遠、看不看得到：輔助瞄準和小地圖要用 */
-  watch(dt) { const p = this.g.player; this.d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z); if ((this.tick -= dt) <= 0) { this.tick = .1 + Math.random() * .04; this.los = !p.dead && this.d < 60 && this.g.world.sees(p.cam, this.eye(this.ev ??= V()), .2); } }
+  watch(dt) { const p = this.g.player; this.d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z); if ((this.tick -= dt) <= 0) { this.tick = .1 + Math.random() * .04; this.los = !p.dead && this.d < (this.g.level.meta.sight || 60) && this.g.world.sees(p.cam, this.eye(this.ev ??= V()), .2); } }
   rest(dt) { this.deadT += dt; if (!this.t.asleep) this.t.update(dt); this.d = Math.hypot(this.g.player.pos.x - this.pos.x, this.g.player.pos.z - this.pos.z); }
   nearMiss() {}
 }
@@ -56,7 +56,7 @@ export class Ghost extends Puppet {
 
 /** 真人玩家。對戰時打得到，合作時子彈直接穿過去。 */
 export class Mate extends Puppet {
-  constructor(dir, id, name, s) { super(dir, { kind: 'rifle', skin: 'mate' + id, x: s[P.x], y: s[P.y], z: s[P.z], yaw: 0, awake: true }); this.id = id; this.name = name; this.css = CSS[id - 1]; this.rgb = EYE[id - 1]; this.drop = false; this.due = []; this.shots = s[P.shots]; this.flags = s[P.flags]; this.hp = s[P.hp]; }
+  constructor(dir, id, name, s) { super(dir, { kind: 'rifle', skin: (dir.g.def.rule === 'snipe' ? 'snipe' : 'mate') + id, x: s[P.x], y: s[P.y], z: s[P.z], yaw: 0, awake: true }); this.id = id; this.name = name; this.snipe = dir.g.def.rule === 'snipe'; this.css = CSS[id - 1]; this.rgb = EYE[id - 1]; this.drop = false; this.due = []; this.shots = s[P.shots]; this.flags = s[P.flags]; this.hp = s[P.hp]; }
   read(n, s) {
     const yaw = s[P.yaw], c = Math.cos(s[P.pitch]), h = s[P.y] + 1.62 - .64 * s[P.crouch], fl = this.flags = s[P.flags]; this.hp = s[P.hp]; this.seen = n;
     this.push(n, [s[P.x], s[P.y], s[P.z], yaw + Math.PI, s[P.x] - Math.sin(yaw) * c * 14, h + Math.sin(s[P.pitch]) * 14, s[P.z] - Math.cos(yaw) * c * 14, fl & (F.RUN | F.RELOAD) ? .12 : 1, s[P.crouch], fl]); if (s[P.shots] !== this.shots) { const k = Math.min(4, s[P.shots] - this.shots); this.shots = s[P.shots]; for (let i = 0; i < k; i++) this.due.push(n + i * 45); }
@@ -70,7 +70,7 @@ export class Mate extends Puppet {
   beacon() { const g = this.g, i = g.e.S.uInvEv.value * (this.dir.m.duel ? .8 : 1.5), [r, G, b] = this.rgb, c = [r * i * 5, G * i * 5, b * i * 5], s = Math.sin(this.yaw), k = Math.cos(this.yaw), dot = (p, a, h, z) => g.fx.add({ x: p.x - s * a, y: p.y + h, z: p.z - k * a, life: .02, s0: z, s1: z, c, add: 1, f: 14, a: 1, soft: .02, hold: .99 }); dot(this.t.joint('head', this.jh ??= V()), .105, .10, .03); dot(this.t.joint('armL', this.ja ??= V()), .05, .04, .026); }
   shoot() {
     const g = this.g, e = this.eye(V()), d = V().copy(this.look).sub(e).normalize(); d.x += (Math.random() - .5) * .02; d.y += (Math.random() - .5) * .02; d.z += (Math.random() - .5) * .02; d.normalize(); const h = g.world.bullet(e, d, 90), end = e.clone().addScaledVector(d, h.hit ? h.hit.dist : 90), m = this.t.muzzle(V(), V()), q = end.sub(m), L = q.length(); q.multiplyScalar(1 / L);
-    this.t.fire(); this.shotAt = this.dir.time; if (this.dir.m.duel) this.dir.lastSeen = this.dir.time; g.fx.muzzle(m, q, { big: .9 }); g.audio.gun('carbine', { pos: m }); this.dir.graze(m, q, L, h.hit); this.dir.heard?.(e, d, L);
+    this.t.fire(); this.shotAt = this.dir.time; if (this.dir.m.duel) this.dir.lastSeen = this.dir.time; g.fx.muzzle(m, q, { big: .9 }); g.audio.gun(this.snipe ? 'sniper' : 'carbine', { pos: m }); if (this.snipe) g.fx.tracer(m, end.clone().copy(m).addScaledVector(q, L), 260, false); this.dir.graze(m, q, L, h.hit); this.dir.heard?.(e, d, L);
   }
   damage(n, part, dir, impulse, mine, blast) { if (this.dead || !mine) return false; const club = blast === 170; if (blast && !club) return false; this.t.hit(dir, part, Math.min(3, n / 34)); this.dir.m.send({ k: 'hit', to: this.id, d: r2(n), part, v: dir.toArray().map(r3), b: club ? 1 : 0 }); return false; }   // 手榴彈傷害由被炸的人自己算
   /** 倒在哪裡：救援的提示、名牌、目標都看這裡。屍體偶爾會被旁邊的架子彈開幾公尺，伺服器認的是倒下的位置，太遠就用那個 */

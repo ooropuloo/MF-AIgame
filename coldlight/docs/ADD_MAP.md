@@ -187,7 +187,7 @@ blender -b --factory-startup -P tools/level/props.py -- barrel
 
 ## 做成多人地圖
 
-合作守點可以選地圖，現在有「手術教室」（`m1`）和「地下月台」（`e1`）。對戰固定用手術教室。要加守點地圖，請先開議題討論。
+合作守點可以選地圖，現在有「手術教室」（`m1`）和「地下月台」（`e1`）。對戰可以選「手術教室」或「月下屋頂」（`s1`）。要加守點地圖，請先開議題討論。
 
 會動到的地方：
 
@@ -198,7 +198,7 @@ blender -b --factory-startup -P tools/level/props.py -- barrel
 | `server/hall.mjs` | 加進 `ARENA` |
 | `cloud/maps.js` | 雲端讀不到硬碟，要在這裡匯入新地圖的 `level.json` |
 | `src/net/net.js` | 不用改，選地圖的按鈕和說明會自己帶出地圖名稱 |
-| `src/net/proto.js` | 把代號加進 `HOLD`，並把 `PROTO` 加一，舊頁面才會被請去重新載入 |
+| `src/net/proto.js` | 把代號加進 `HOLD`（對戰地圖是 `DUELS`），並把 `PROTO` 加一，舊頁面才會被請去重新載入 |
 | `src/net/lines.js` | 開場的無線電台詞，加一句 `start_<代號>`；沒寫就會說「守住手術教室」 |
 
 位置擺好後，用 `node tools/test/mpmap.mjs <代號>` 檢查站位和入口，再用 `node tools/test/hold.mjs <代號>` 看敵人從每個入口進來走不走得到。改過地圖還沒建置時，前面要加 `COLD_DEV=1`。

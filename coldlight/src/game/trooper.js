@@ -19,7 +19,7 @@ export const VARIANTS = {
   sniper: { gun: 'sniper', scale: 0.99, tint: [0.96, 1.05, 0.98], eye: [0.05, 0.62, 1.1], girth: 0.97, carry: 0 },
 };
 // 真人玩家：同一副骨架與裝備，布料淺一階，眼睛是各自的座位顏色
-EYE.forEach((eye, i) => { VARIANTS['mate' + (i + 1)] = { ...VARIANTS.rifle, eye, tint: [1.75, 1.6, 1.3], base: 'rifle', skin: 'mate' }; });
+EYE.forEach((eye, i) => { VARIANTS['mate' + (i + 1)] = { ...VARIANTS.rifle, eye, tint: [1.75, 1.6, 1.3], base: 'rifle', skin: 'mate' }; VARIANTS['snipe' + (i + 1)] = { ...VARIANTS.sniper, eye, tint: [1.75, 1.6, 1.3], base: 'sniper', skin: 'mate' }; });
 /** 動作長度與關鍵時刻（秒）：hit 出傷害、release 手榴彈離手、out／in 彈匣離槍與插回。 */
 export const ACTIONS = { reload: { dur: 2.3, out: 0.42, in: 1.46 }, throw: { dur: 1.45, release: 0.74 }, melee: { dur: 0.95, hit: 0.4 }, stagger: { dur: 1.15 } };
 

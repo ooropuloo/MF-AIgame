@@ -24,7 +24,7 @@ export class MatchHud {
   /** 頭上的名字。隊友隔著牆也看得到；對戰時只有準星附近、而且真的看得見才顯示。 */
   name(q) {
     let e = this.tag.get(q.id); if (!e) { e = h(`<div class="tg"><b></b><span class="mi">${icon('mic')}</span><i><u></u></i></div>`); e.style.setProperty('--c', q.css); e.children[0].textContent = q.name; this.tags.append(e); this.tag.set(q.id, e); }
-    const g = this.g, c = g.e.cam, v = this.v, low = q.dead && !this.m.duel; if (low) q.lies(v).y += .5; else v.set(q.pos.x, q.pos.y + (q.crouch > .5 ? 1.42 : 2.02), q.pos.z); v.project(c); const x = v.x, y = v.y, on = v.z < 1 && Math.abs(x) < 1 && Math.abs(y) < 1 && (this.m.duel ? !q.dead && q.los && Math.hypot(x * c.aspect, y) < .34 : !(q.flags & F.OUT)); if (e.hidden === on) e.hidden = !on; if (!on) return;
+    const g = this.g, c = g.e.cam, v = this.v, low = q.dead && !this.m.duel; if (low) q.lies(v).y += .5; else v.set(q.pos.x, q.pos.y + (q.crouch > .5 ? 1.42 : 2.02), q.pos.z); v.project(c); const x = v.x, y = v.y, on = v.z < 1 && Math.abs(x) < 1 && Math.abs(y) < 1 && (this.m.duel ? !q.dead && q.los && !(q.snipe && q.d > 20) && Math.hypot(x * c.aspect, y) < .34 : !(q.flags & F.OUT)); if (e.hidden === on) e.hidden = !on; if (!on) return;
     e.style.transform = `translate(${((x * .5 + .5) * innerWidth) | 0}px, ${((-y * .5 + .5) * innerHeight) | 0}px) translate(-50%, -100%)`; e.style.opacity = this.m.duel ? 1 : q.los || low ? .95 : .5; const tk = !!this.talk(q.id); if (e.tk !== tk) { e.tk = tk; e.classList.toggle('talk', tk); } if (e.hp !== q.hp) { e.hp = q.hp; e.querySelector('u').style.transform = `scaleX(${Math.min(1, q.hp / 100)})`; } if (e.low !== low) { e.low = low; e.classList.toggle('low', low); e.children[0].textContent = low ? `${q.name}　倒地` : q.name; }
   }
   /** 名單的一列：顏色、名字、講話時的麥克風、右邊的字、血條 */

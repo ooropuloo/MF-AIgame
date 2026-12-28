@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { STATIC_VS, STATIC_VS_PV } from './glsl.js';
-import { surfaceFrag, GLASS_FRAG, SKY_FRAG, DOME_VS, DOME_FS } from './surfaces.js';
+import { surfaceFrag, GLASS_FRAG, SKY_FRAG, DOME_VS, DOME_FS, NIGHT_FS } from './surfaces.js';
 import { Trees } from './trees.js';
 import { fetchBin } from './textures.js';
 
@@ -89,7 +89,7 @@ export class Level {
       this.root.add(o); this.meshes.push(o);
     }
     // 窗外：陰天亮霧＋枯樹剪影，亮度跟烘焙用的天光一致。戶外關卡改用圓頂：顏色就是霧色，遠樹畫在上面
-    const dome = m.sky.dome, sky = dome ? new THREE.Mesh(new THREE.SphereGeometry(10, 40, 24), new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthWrite: false, uniforms: { ...S, ...this.farFog, tFar: { value: T.get(dome.far, { srgb: false, mips: false }) }, tGrunge: { value: T.get('grunge') }, uTree: { value: new THREE.Vector3(...dome.tree) }, uFarE: { value: new THREE.Vector2(-6, 50) } }, vertexShader: DOME_VS, fragmentShader: DOME_FS })) : new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(46, -30), new THREE.Vector2(46, 30), new THREE.Vector2(0, 30)], 48), new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthWrite: false, uniforms: { ...S, uSky: { value: new THREE.Vector3(...m.sky.color).multiplyScalar(m.sky.strength) } }, vertexShader: 'precision highp float; in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }', fragmentShader: SKY_FRAG }));
+    const dome = m.sky.dome, sky = dome ? new THREE.Mesh(new THREE.SphereGeometry(10, 40, 24), new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthWrite: false, uniforms: { ...S, ...this.farFog, tFar: { value: T.get(dome.far, { srgb: false, mips: false }) }, tGrunge: { value: T.get('grunge') }, uTree: { value: new THREE.Vector3(...dome.tree) }, uSky: { value: new THREE.Vector3(...(dome.sky || [0, 0, 0])) }, uFarE: { value: new THREE.Vector2(...(dome.el || [-6, 50])) } }, vertexShader: DOME_VS, fragmentShader: dome.sky ? NIGHT_FS : DOME_FS })) : new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(46, -30), new THREE.Vector2(46, 30), new THREE.Vector2(0, 30)], 48), new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthWrite: false, uniforms: { ...S, uSky: { value: new THREE.Vector3(...m.sky.color).multiplyScalar(m.sky.strength) } }, vertexShader: 'precision highp float; in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }', fragmentShader: SKY_FRAG }));
     sky.frustumCulled = false; sky.renderOrder = 40; if (!dome) sky.position.y = 8; sky.updateMatrix(); this.root.add(sky); this.sky = sky; e.solid = this.root;
     this.bounds = new THREE.Box3(); for (const o of this.meshes) this.bounds.union(o.userData.box);
   }

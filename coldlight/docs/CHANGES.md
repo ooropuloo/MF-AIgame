@@ -168,3 +168,8 @@
 - 2026-12-28 `proto.js`、`net.js`、`server/hall.mjs`、`sim.mjs`、`cloud/maps.js`：**合作守點可以選地圖**（`HOLD`），房間訊息多一個 `map`，`PROTO` 3 改 4。關卡檔的 `open` 是守點開場就打開的門。
 - 2026-12-28 測試：`tools/test/e1.mjs`（單人、存檔、守點）、`hold.mjs`（敵兵從每個入口走不走得到）、`duo.mjs --ch=e1`；`mpmap.mjs` 可以查沒有對戰重生點的地圖。
 - 2026-12-28 `tools/level/remote.sh`：烘焙時補上 WSL 的顯示卡函式庫路徑，不補的話可能默默改用 CPU。
+- 2026-12-28 `tools/level/s1.py`、`src/game/levels/s1.js`、`public/assets/levels/s1/`：**狙擊對戰地圖「月下屋頂」**。南北兩棟樓的屋頂隔著中庭，東西各一條空橋，180 度對稱；十二個重生點。關卡用 `rule: 'snipe'` 選規則，數字在 `proto.js` 的 `SNIPE`
+- 2026-12-28 `tools/weapon/sniper.py`、`viewmodel.js`、`combat.js`：拉栓狙擊槍（自製模型，跟卡賓槍共用瞄準鏡）。打一槍拉一次槍機，右手也有反向運動學；開鏡會晃，蹲下剩三分之一
+- 2026-12-28 `proto.js`、`net.js`、`hall.mjs`、`duel.mjs`：對戰可以選地圖（`DUELS`，房間訊息多一個 `pit`），`PROTO` 4 改 5，網頁和房間伺服器要一起更新
+- 2026-12-28 `world.js`：碰撞表面 `clear` 是擋人但不擋視線的隱形牆。先前屋頂邊緣的防墜牆記成 `metal`，隔著中庭全部判成看不見
+- 2026-12-28 曝光的方向：關卡的 `exposure` 越大畫面越亮
