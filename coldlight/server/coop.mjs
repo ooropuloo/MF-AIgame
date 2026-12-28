@@ -17,7 +17,7 @@ export class Coop extends Squad {
   show(p) { p.s = p.ai.row(); p.seat.put(p.s, performance.now()); }
   /** 敵兵這一格打中電腦的，在這裡算；真人的由他自己的裝置算 */
   bots(dt, L) {
-    const B = L.filter(p => p.bot && p.ai); if (!B.length) return; const S = this.sim, all = L.filter(p => !p.away).map(p => ({ id: p.id, pos: p.seat.pos, dead: p.dead, out: p.out, bot: !!p.bot, helps: p.ai?.helps }));
+    const B = L.filter(p => p.bot && p.ai); if (!B.length) return; const S = this.sim, all = L.filter(p => !p.away).map(p => ({ id: p.id, pos: p.seat.pos, yaw: p.s?.[3], dead: p.dead, out: p.out, bot: !!p.bot, helps: p.ai?.helps }));
     for (let i = this.seen ?? 0; i < S.out.length; i++) { const e = S.out[i], p = (e.k === 'ow' || e.k === 'fire') && e.d && B.find(p => p.id === e.to); if (p && !p.dead) p.ai.hurt(e.d); }
     for (const p of B) if (!p.dead) { p.ai.step(dt, S.dir.list, all.filter(q => q.id !== p.id)); this.show(p); } else p.s = p.ai.row(); this.seen = 0;
   }

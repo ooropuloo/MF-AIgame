@@ -26,37 +26,40 @@ class Extra extends Player { constructor(room, id, name) { super(room, id, name)
 
 class Room {
   constructor(code, mode) { this.code = code; this.mode = mode; this.pub = true; this.diff = 'normal'; this.ch = TEAM[0]; this.arena = this.map = HOLD[0]; this.pit = DUELS[0]; this.bots = 0; this.players = new Map(); this.owner = this.host = 1; this.phase = 'lobby'; this.game = null; this.sim = null; this.acc = 0; this.snap = 0; this.idle = 0; this.end = Date.now() + MAX.wait; }
+  /** 最多幾個真人；座位一律四個，剩下的電腦可以坐 */
   get cap() { return ROOM[this.mode]; }
   get here() { return this.people.filter(p => p.ws).length; }
   /** 真人 */
   get people() { return [...this.players.values()].filter(p => !p.bot); }
   /** 補電腦隊友：房主要幾個就幾個，真人優先坐。電腦從最後一個座位往前坐，前面留給真人 */
-  fill() { const L = [...this.players.values()].filter(p => p.bot), n = this.mode === 'coop' ? Math.min(this.bots, this.cap - this.people.length) : 0; while (L.length > n) this.drop(L.pop()); for (let i = L.length; i < n; i++) { let id = this.cap; while (this.players.has(id)) id--; const used = new Set(L.map(p => p.name)), b = new Extra(this, id, NAMES.find(t => !used.has(t))); L.push(b); this.players.set(id, b); } }
+  fill() { const L = [...this.players.values()].filter(p => p.bot), n = this.mode !== 'duel' ? Math.min(this.bots, SEATS - this.people.length) : 0; while (L.length > n) this.drop(L.pop()); for (let i = L.length; i < n; i++) { let id = SEATS; while (this.players.has(id)) id--; const used = new Set(L.map(p => p.name)), b = new Extra(this, id, NAMES.find(t => !used.has(t))); L.push(b); this.players.set(id, b); } }
   drop(b) { this.players.delete(b.id); this.cast({ t: 'e', e: { k: 'gone', id: b.id, hard: true } }); }
   /** 已經進場、連著線的人 */
   active() { return [...this.players.values()].filter(p => p.loaded && p.ws); }
   cast(o, not) { const s = typeof o === 'string' || Buffer.isBuffer(o) ? o : JSON.stringify(o); for (const p of this.players.values()) if (p !== not) p.send(s); }
   /** 房主暫時斷線時由別人代理，回來就還給他；真的離開才換人 */
   tell() { if (this.phase === 'lobby') this.fill(); const P = this.people, on = P.find(p => p.ws); if (!P.some(p => p.id === this.owner)) this.owner = (on ?? P[0])?.id ?? 0; this.host = this.players.get(this.owner)?.ws ? this.owner : on?.id ?? this.owner; const o = { t: 'room', code: this.code, mode: this.mode, ch: this.ch, map: this.map, pit: this.pit, diff: this.diff, bots: this.bots, pub: this.pub, host: this.host, phase: this.phase, left: Math.max(0, this.end - Date.now()), list: [...this.players.values()].map(p => ({ id: p.id, name: p.name, on: !!p.ws, ready: p.loaded, ...(p.bot && { bot: true }) })) }; for (const p of this.players.values()) p.send({ ...o, you: p.id }); tally(); }
-  add(ws, name) { if (this.people.length >= this.cap) return null; if (this.players.size >= this.cap) this.drop([...this.players.values()].findLast(p => p.bot)); let id = 1; while (this.players.has(id)) id++; const p = new Player(this, id, name); if (this.players.size) { this.met = true; this.end = Math.max(this.end, Date.now() + MAX.join); } this.players.set(id, p); this.bind(p, ws); return p; }
+  add(ws, name) { if (this.people.length >= this.cap) return null; if (this.players.size >= SEATS) this.drop([...this.players.values()].findLast(p => p.bot)); let id = 1; while (this.players.has(id)) id++; const p = new Player(this, id, name); if (this.players.size) { this.met = true; this.end = Math.max(this.end, Date.now() + MAX.join); } this.players.set(id, p); this.bind(p, ws); return p; }
   bind(p, ws) { if (p.ws && p.ws !== ws) { p.ws.who = null; p.ws.close(4001, '在別處連上'); } p.ws = ws; p.gone = 0; p.loaded = false; ws.who = p; p.send({ t: 'in', code: this.code, key: p.key, you: p.id }); this.tell(); if (this.phase !== 'lobby') p.send({ t: 'load', arena: this.arena, mode: this.mode }); }
   leave(p, hard, shut = false) { p.ws = null; p.gone = Date.now(); p.shut = shut; p.loaded = false; if (hard) this.players.delete(p.id); this.cast({ t: 'e', e: { k: 'gone', id: p.id, hard: !!hard } }); this.tell(); }
   /** 斷線的人座位留多久。在房間等人時，全部的人都斷線就留到房間自己關（房主開了房、切去傳邀請，朋友可能先到） */
   hold(p) { return this.phase !== 'lobby' ? 60e3 : p.shut ? MAX.shut : this.here ? MAX.away : Infinity; }
   /** 等太久：關掉房間，裡面的人回大廳 */
   expire() { const why = this.met ? 'idle' : 'alone'; for (const p of this.players.values()) { p.send({ t: 'no', why }); if (p.ws) p.ws.who = null; } this.players.clear(); log(`房間 ${this.code} 等太久沒有開始`); }
-  start() { if (this.phase !== 'lobby' || this.here < NEED[this.mode]) return; this.phase = 'load'; this.arena = this.mode === 'team' ? this.ch : this.mode === 'coop' ? this.map : this.pit; this.t0 = Date.now(); for (const p of this.players.values()) { p.loaded = !!p.bot; p.score = null; } this.tell(); this.cast({ t: 'load', arena: this.arena, mode: this.mode }); log(`房間 ${this.code} 開始載入：${this.mode} ${this.people.length} 人${this.players.size > this.people.length ? `＋電腦 ${this.players.size - this.people.length}` : ''}`); }
+  start() { if (this.phase !== 'lobby' || this.active().length + this.people.filter(p => p.ws && !p.loaded).length < NEED[this.mode]) return; this.phase = 'load'; this.arena = this.mode === 'team' ? this.ch : this.mode === 'coop' ? this.map : this.pit; this.t0 = Date.now(); for (const p of this.players.values()) { p.loaded = !!p.bot; p.score = null; } this.tell(); this.cast({ t: 'load', arena: this.arena, mode: this.mode }); log(`房間 ${this.code} 開始載入：${this.mode} ${this.people.length} 人${this.players.size > this.people.length ? `＋電腦 ${this.players.size - this.people.length}` : ''}`); }
   async loaded(p) {
     p.loaded = true; if (this.phase === 'play') { this.enter(p); return; } this.tell(); if (this.phase !== 'load' || this.opening || [...this.players.values()].some(q => q.ws && !q.loaded) && Date.now() - this.t0 < 45e3) return;
     this.opening = true; try { const team = this.mode === 'team', def = ARENA[this.arena], sim = team ? new Relay() : await Sim.open(this.arena, def.open); if (this.phase !== 'load') { sim.close(); return; } this.sim = sim; this.game = team ? new Team(this, sim, MAX.away / 1000) : new (this.mode === 'duel' ? Duel : Coop)(this, sim, def); this.phase = 'play'; this.last = performance.now(); this.tell(); for (const q of this.active()) this.enter(q); log(`房間 ${this.code} 開打`); } finally { this.opening = false; }
   }
   enter(p) { const o = this.game.join(p); if (o.at) p.seat.last.set(o.at[0], 0, o.at[1]); p.s = null; p.send({ t: 'go', mode: this.mode, at: o.at, e: o.wave, now: performance.now(), burnt: this.sim.burnt, ...o.go }); this.cast({ t: 'e', e: { k: 'came', id: p.id } }, p); }
   put(p, at) { p.dead = p.out = false; p.ai?.reset(at); this.sim.emit({ k: 'spawn', id: p.id, at }); }
-  state(p, m, now) { const s = [num(m[1], -60, 60), num(m[2], -20, 20), num(m[3], -60, 60), num(m[4], -99, 99), num(m[5], -1.6, 1.6), num(m[6], 0, 1), num(m[7], 0, 255) | 0, num(m[8], 0, 1e9) | 0, num(m[9], 0, 200) | 0]; p.s = s; p.away = false; p.heard = now; p.seat.put(s, now); if (m.length > 10 && p.id === this.game?.lead) this.game.feed(m[10], m[11], m[12]); }
+  state(p, m, now) { const s = this.pose(m); p.s = s; p.away = false; p.heard = now; p.seat.put(s, now); if (m.length > 10 && p.id === this.game?.lead) { this.game.feed(m[10], m[11], m[12]); if (Array.isArray(m[13])) for (const r of m[13].slice(0, SEATS)) { const b = Array.isArray(r) && this.game.extra(p, r[0]); if (b) { b.s = this.pose(r); b.seat.put(b.s, now); } } } }
+  pose(m) { return [num(m[1], -60, 60), num(m[2], -20, 20), num(m[3], -60, 60), num(m[4], -99, 99), num(m[5], -1.6, 1.6), num(m[6], 0, 1), num(m[7], 0, 255) | 0, num(m[8], 0, 1e9) | 0, num(m[9], 0, 200) | 0]; }
   event(p, e) {
     const G = this.game; if (this.phase !== 'play' || !G || !p.loaded) return; const k = e?.k; if ((k === 'nade' || k === 'boom' || k === 'hyd' || k === 'met') && ARENA[this.arena]?.rule === 'snipe' && this.mode === 'duel') return;   // 狙擊對戰只有槍和近戰
     if (k === 'hit') G.hit(p, { f: num(e.f ?? 0, 0, 1e9), to: num(e.to ?? 0, 0, 9), d: num(e.d, 0, 460), part: PART.has(e.part) ? e.part : 'torso', v: vec(e.v, 1.01), i: num(e.i ?? 78, 0, 400), b: e.b ? num(e.b, 0, 400) : 0 });
     else if (k === 'down') { G.down(p, { by: num(e.by ?? 0, 0, 9), part: PART.has(e.part) ? e.part : 'torso' }); p.seat.dead = true; }
+    else if (k === 'bot') { const b = G.extra?.(p, e.id); if (b && ['down', 'rev', 'act'].includes(e.e?.k)) this.event(b, e.e); }
     else if (k === 'rev') G.revive(p, num(e.id, 1, SEATS));
     else if (k === 'use') G.use?.(p, num(e.id, 0, 1e6));
     else if (k === 'nade') this.cast({ t: 'e', e: { k, by: p.id, n: num(e.n, 0, 1e6), o: vec(e.o), v: vec(e.v, 40) } }, p);

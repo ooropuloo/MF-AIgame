@@ -4,12 +4,12 @@ import { ARENAS, LEVELS } from '../game/levels/index.js';
 import { Link } from './link.js';
 import { Match } from './match.js'; import { Team } from './team.js';
 import { Voice } from './voice.js';
-import { MODES, TEAM, HOLD, DUELS, ROOM, NEED, CSS, CALL, DUEL, SNIPE } from './proto.js';
+import { MODES, TEAM, HOLD, DUELS, ROOM, NEED, CSS, CALL, DUEL, SNIPE, SEATS } from './proto.js';
 const WHY = { version: '遊戲更新過了，請重新整理頁面。', alone: '一直沒有人進來，房間已經關閉。', idle: '一直沒有開始，房間已經關閉。', none: '沒有這個房號。', full: '這個房間滿了。', lost: __CLOUD__ ? '連不上房間。如果一直連不上，可能是今天的免費額度用完了，早上八點恢復。單人可以照常玩。' : '連不上伺服器。', elsewhere: '這個座位在另一個視窗連上了。', seat: '離開太久，座位已經收回。' };
 const FEW = n => '零一兩三四五六七八九十'[n] ?? n, busy = n => `最多開${FEW(n)}間房，現在都開滿了。可以加入公開的房間，或跟朋友要房號。`;
 const DIFF = { easy: '新兵', normal: '老兵', hard: '冷光' };
 const map = id => ARENAS[id] || LEVELS.find(l => l.id === id), chap = id => { const l = map(id); return l.bonus ? '彩蛋<br>小地圖' : `${l.chapter}<br>${l.title}`; };
-const RULE = { team: '兩個人一起打單人的章節。隊友倒地，靠過去就能救；兩個人都倒下就回到檢查點。房主離開，任務就結束。', coop: r => `一到四人守住${map(r.map).title}，共八波。隊友倒地，靠過去就能救。人不夠可以加電腦隊友，朋友進來時電腦會讓位。`, duel: r => map(r.pit).rule === 'snipe' ? `二到四人各自為戰，只有狙擊槍和近戰：爆頭一槍、身體兩槍。先拿 ${SNIPE.score} 分的人贏，時間六分鐘。` : `二到四人各自為戰，先拿 ${DUEL.score} 分的人贏，時間六分鐘。` };
+const RULE = { team: '最多四人一起打單人的章節，人不夠可以加電腦。倒地靠過去就能救，全倒回檢查點。房主離開就結束。', coop: r => `一到四人守住${map(r.map).title}，共八波。隊友倒地，靠過去就能救。人不夠可以加電腦隊友，坐滿時朋友進來，電腦會讓位。`, duel: r => map(r.pit).rule === 'snipe' ? `二到四人各自為戰，只有狙擊槍和近戰：爆頭一槍、身體兩槍。先拿 ${SNIPE.score} 分的人贏，時間六分鐘。` : `二到四人各自為戰，先拿 ${DUEL.score} 分的人贏，時間六分鐘。` };
 const seg = (k, O) => `<div class="seg" data-k="${k}">${O.map(([v, t]) => `<button data-a="n:${k}" data-v="${v}">${t}</button>`).join('')}</div>`, clock = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`;
 
 export class Net {
@@ -78,12 +78,12 @@ export class Net {
   }
   lobby() { this.draw(); this.g.hud.show(this.room ? 'room' : 'net'); }
   draw() {
-    const r = this.room; if (!r) return; const p = this.p2, $ = s => p.querySelector(s), me = this.host, need = r.list.filter(q => q.on && !q.bot).length < NEED[r.mode], men = r.list.filter(q => !q.bot).length, full = men; $('.rh b').textContent = r.code; this.seats = Array.from({ length: Math.max(ROOM[r.mode], ...r.list.map(q => q.id)) }, (_, i) => { const q = r.list.find(q => q.id === i + 1), e = h(`<p><i></i><b></b><span class="mi">${icon('mic')}</span><em></em></p>`); e.style.setProperty('--c', CSS[i]); e.className = q ? '' : 'no'; e.children[1].textContent = q ? q.name : '空位'; e.children[3].textContent = q ? q.bot ? '電腦' : !q.on ? '暫離' : q.id === this.me ? '你' : q.id === r.host ? '房主' : CALL[i] : ''; return e; }); $('.ps').replaceChildren(...this.seats);
-    for (const b of p.querySelectorAll('.seg button')) { const k = b.parentNode.dataset.k; b.classList.toggle('on', b.dataset.v === (k === 'pub' ? String(+r.pub) : String(r[k] ?? 0))); b.disabled = !me || (k === 'mode' && full > ROOM[b.dataset.v]) || (k === 'ch' && !this.may(b.dataset.v)) || (k === 'bots' && +b.dataset.v > ROOM[r.mode] - men); } $('.df').hidden = r.mode === 'duel'; $('.cs').hidden = r.mode !== 'team'; $('.ms').hidden = r.mode !== 'coop'; $('.ps2').hidden = r.mode !== 'duel'; $('.bt').hidden = r.mode !== 'coop'; const ru = RULE[r.mode]; $('.ru').textContent = (typeof ru === 'function' ? ru(r) : ru) + (r.pub ? '' : '不公開：要有房號或邀請連結。'); const go = $('[data-a="n:go"]'); go.disabled = !me || need; go.textContent = need ? '等另一位玩家加入' : me ? '開始' : '等房主開始'; this.voice.paint(); this.beat();
+    const r = this.room; if (!r) return; const p = this.p2, $ = s => p.querySelector(s), me = this.host, need = r.list.filter(q => q.on).length < NEED[r.mode], men = r.list.filter(q => !q.bot).length, full = men; let open = ROOM[r.mode] - men; $('.rh b').textContent = r.code; this.seats = Array.from({ length: SEATS }, (_, i) => { const q = r.list.find(q => q.id === i + 1), e = h(`<p><i></i><b></b><span class="mi">${icon('mic')}</span><em></em></p>`); e.style.setProperty('--c', CSS[i]); e.no = i + 1; if (!q && open-- <= 0) return null; e.className = q ? '' : 'no'; e.children[1].textContent = q ? q.name : '空位'; e.children[3].textContent = q ? q.bot ? '電腦' : !q.on ? '暫離' : q.id === this.me ? '你' : q.id === r.host ? '房主' : CALL[i] : ''; return e; }).filter(Boolean); $('.ps').replaceChildren(...this.seats);
+    for (const b of p.querySelectorAll('.seg button')) { const k = b.parentNode.dataset.k; b.classList.toggle('on', b.dataset.v === (k === 'pub' ? String(+r.pub) : k === 'bots' ? String(Math.min(r.bots ?? 0, SEATS - men)) : String(r[k] ?? 0))); b.disabled = !me || (k === 'mode' && full > ROOM[b.dataset.v]) || (k === 'ch' && !this.may(b.dataset.v)) || (k === 'bots' && +b.dataset.v > SEATS - men); } $('.df').hidden = r.mode === 'duel'; $('.cs').hidden = r.mode !== 'team'; $('.ms').hidden = r.mode !== 'coop'; $('.ps2').hidden = r.mode !== 'duel'; $('.bt').hidden = r.mode === 'duel'; const ru = RULE[r.mode]; $('.ru').textContent = (typeof ru === 'function' ? ru(r) : ru) + (r.pub ? '' : '不公開：要有房號或邀請連結。'); const go = $('[data-a="n:go"]'); go.disabled = !me || need; go.textContent = need ? r.mode === 'team' ? '等玩家加入，或加電腦' : '等另一位玩家加入' : me ? '開始' : '等房主開始'; this.voice.paint(); this.beat();
   }
   /** 在房間等人時：誰在講話，還有多久房間會關。最後一分鐘變明顯，可以按「再等一下」 */
   beat() {
-    const r = this.room; if (r?.phase !== 'lobby') return; this.seats.forEach((e, i) => e.classList.toggle('talk', this.voice.heard(i + 1))); const s = Math.max(0, Math.ceil((this.due - Date.now()) / 1000));
+    const r = this.room; if (r?.phase !== 'lobby') return; this.seats.forEach(e => e.classList.toggle('talk', this.voice.heard(e.no))); const s = Math.max(0, Math.ceil((this.due - Date.now()) / 1000));
     for (const p of [this.p2, this.p3]) { const e = p.querySelector('.cw'); e.classList.toggle('hot', s <= 60); e.classList.toggle('last', s <= 10); e.children[0].textContent = r.list.filter(q => !q.bot).length > 1 ? '等待開始' : '等人加入'; e.children[1].textContent = clock(s); }
   }
   // ------------------------------------------------------------ 結束與離開

@@ -1,8 +1,8 @@
 // 連線協定：伺服器（server/）和瀏覽器（src/net/）共用同一份。改了訊息格式就把 PROTO 加一，舊頁面會被請去重新載入。
-export const PROTO = 5, SEATS = 4, HZ = 20;
+export const PROTO = 6, SEATS = 4, HZ = 20;
 export const MODES = { team: '任務合作', coop: '合作守點', duel: '對戰' };
 /** 任務合作可以玩的章節、守點和對戰可以選的地圖、每種玩法最多幾個人、最少幾個人才能開始 */
-export const TEAM = ['l1', 'l2', 'l3', 'l4', 'e1'], HOLD = ['m1', 'e1'], DUELS = ['m1', 's1'], ROOM = { team: 2, coop: 4, duel: 4 }, NEED = { team: 2, coop: 1, duel: 2 };
+export const TEAM = ['l1', 'l2', 'l3', 'l4', 'e1'], HOLD = ['m1', 'e1'], DUELS = ['m1', 's1'], ROOM = { team: 4, coop: 4, duel: 4 }, NEED = { team: 2, coop: 1, duel: 2 };
 export const CALL = ['一號', '二號', '三號', '四號'];
 /** 座位顏色：介面用 CSS，眼睛用線性 HDR。綠色留給敵人。 */
 export const CSS = ['#ffb52e', '#58b8ff', '#ff6aa5', '#f3f7f6'];

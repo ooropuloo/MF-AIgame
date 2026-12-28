@@ -1,4 +1,4 @@
-// 任務合作的房主這一邊：敵兵的腦袋在這裡，跟單人模式同一份，只是同時看得到兩位玩家；發生的事經 m.emit 告訴隊友。
+// 任務合作的房主這一邊：敵兵的腦袋在這裡，跟單人模式同一份，只是同時看得到每一位玩家；發生的事經 m.emit 告訴隊友。
 import * as THREE from 'three';
 import { Foe, DIFF } from '../game/ai.js';
 import { Seat, SquadDirector } from './squad.js';
@@ -20,15 +20,18 @@ export class LeadDir extends Company(SquadDirector) {
   constructor(g, m) { super(g, g.solo.kit); this.m = m; this.sight = g.solo.sight; this.me = new Seat(m.me); this.seats = new Map(); this.up = [this.me]; this.debt = 0; this.runT = 0; if (g.input.device === 'touch') this.maxBodies = 4; }
   get bodies() { return this.solo ? this.list : [...this.list, ...this.mates]; }
   /** 任務腳本問「有沒有人走到」時看的人 */
-  get party() { return this.up; }
+  get party() { return this.m.aides.size ? this.up.filter(s => !this.m.aides.has(s.id)) : this.up; }
   snap(n, ps) { this.company(n, ps); const now = performance.now(); for (const [id, ...s] of ps) { if (id === this.m.me) continue; const q = this.seats.get(id) || this.seats.set(id, new Seat(id)).get(id); q.put(s, now); q.dead = !!(s[P.flags] & F.DOWN); q.away = !!(s[P.flags] & F.AWAY); } }
   lose(id) { super.lose(id); this.seats.delete(id); }
-  /** 兩個人玩：多半數的敵兵、王的血加五成、可以同時開火的多一隻 */
-  get pair() { return this.m.net.room.list.length > 1; }
-  spawn(o) { const f = new LeadFoe(this, o); f.nid = ++this.m.nid; if (this.pair && f.kind === 'heavy') f.hp = f.max *= 1.5; this.list.push(f); this.pick(f); return f; }
-  /** 每兩隻多派一隻，站在原本那隻旁邊；巡邏的、王、狙擊手和寫了 only 的不加 */
+  /** 怪要多派幾成：真人隊友五成，電腦一位兩成五。電腦不算兩個人（pair）：腳本不等它，也不因為它提早觸發 */
+  get load() { return .5 * (this.men - 1) + .25 * this.m.aides.size; }
+  get men() { return Math.max(1, this.m.net.room.list.filter(p => !p.bot).length); }
+  /** 不只一位真人：腳本會等人到齊、門關上前把落後的人帶過來 */
+  get pair() { return this.men > 1; }
+  spawn(o) { const f = new LeadFoe(this, o); f.nid = ++this.m.nid; if (f.kind === 'heavy') f.hp = f.max *= 1 + this.load; this.list.push(f); this.pick(f); return f; }
+  /** 照 load 多派，最多加倍（手機畫得動），站在原本那隻旁邊；巡邏的、王、狙擊手和寫了 only 的不加 */
   bolster(L) {
-    if (!this.pair) return; for (const o of L) { if (o.kind === 'heavy' || o.kind === 'sniper' || o.patrol || o.only || o.y !== undefined) continue; this.debt += .5; if (this.debt < 1) continue; const at = this.near(o.x, o.z); if (!at) continue; this.debt--; this.spawn({ ...o, x: at[0], z: at[1], ...(o.post && { post: this.near(...o.post) || o.post }) }); }
+    const k = Math.min(1, this.load); if (!k) return; for (const o of L) { if (o.kind === 'heavy' || o.kind === 'sniper' || o.patrol || o.only || o.y !== undefined) continue; this.debt += k; if (this.debt < 1) continue; const at = this.near(o.x, o.z); if (!at) continue; this.debt--; this.spawn({ ...o, x: at[0], z: at[1], ...(o.post && { post: this.near(...o.post) || o.post }) }); }
   }
   near(x, z, r = 1.25) { const N = this.g.nav; for (let i = 0; i < 8; i++) { const a = i * 2.356, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (N.walkable(X, Z) && N.clear(x, z, X, Z)) return [X, Z]; } return null; }
   alert(group, by) { const on = this.list.some(f => !f.dead && !f.awake && f.group === group); super.alert(group, by); if (on) for (const p of this.up) p.last.copy(p.pos); }
@@ -42,7 +45,8 @@ export class LeadDir extends Company(SquadDirector) {
   heard(o, d, max) { this.noise(o, 30); for (const f of this.list) if (!f.dead) f.nearMiss(o, d, max); }
   update(dt) {
     const p = this.g.player, q = this.me, D = DIFF[this.m.net.room.diff] || DIFF.normal; q.pos.copy(p.pos); q.cam.copy(p.cam); q.h = p.h; q.crouch = p.crouch; q.speed = p.speed; q.running = p.running; q.dead = p.dead;
-    this.up = [q, ...(this.time < this.hush ? [] : this.seats.values())].filter(s => !s.dead && !s.away); this.diff = this.up.length > 1 ? { ...D, tokens: D.tokens + 1 } : D; this.tend(dt); if ((this.runT -= dt) <= 0) { this.runT = .4; for (const s of this.up) if (s !== q && s.running) this.noise(s.pos, 8); }
+    this.up = [q, ...(this.time < this.hush ? [] : this.seats.values())].filter(s => !s.dead && !s.away); this.diff = { ...D, tokens: D.tokens + (this.up.length - !this.pair >> 1) };   // 可以同時開火的：兩三位多一隻，四位多兩隻
+    this.tend(dt); if ((this.runT -= dt) <= 0) { this.runT = .4; for (const s of this.up) if (s !== q && s.running) this.noise(s.pos, 8); }
     for (const f of this.list) { f.aimK = 0; f.sweep = null; } for (const f of this.mates) f.update(dt); super.update(dt);
   }
   clear() { super.clear(); this.debt = 0; this.seats.clear(); this.up = [this.me]; }
