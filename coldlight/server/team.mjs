@@ -13,7 +13,8 @@ export class Team extends Squad {
   join(p) { p.dead = p.away = p.out = false; p.score ??= { k: 0, h: 0, d: 0, r: 0 }; if (p.id === this.lead) { if (this.ran && !p.live) this.wipe(p.id); this.ran = true; } return { go: { lead: this.lead, ep: this.ep, stage: this.stage } }; }
   step(dt) {
     const R = this.room, L = R.active(), h = R.players.get(this.lead); if (!h) return this.over({ left: true }); const off = !h.ws || !h.loaded || h.away; if (off !== this.held) { this.held = off; this.sim.emit({ k: 'held', on: off }); } if (off) { if ((this.off += dt) > this.patience) this.over({ left: true }); return; }
-    this.off = 0; this.time += dt; for (const p of L) if (p.dead && !p.out && (p.bleed -= dt) <= 0) this.bleed(p); if (L.some(p => !p.dead && !p.away)) this.lost = 0; else if ((this.lost += dt) > 2.5) this.wipe();
+    this.off = 0; this.time += dt; for (const p of L) if (p.dead && !p.out && (p.bleed -= dt) <= 0) this.bleed(p); if (L.some(p => !p.dead && !p.away && !p.bot) || (L.some(p => p.bot && !p.dead) && L.some(p => !p.bot && !p.out && !p.away))) this.lost = 0;   // 電腦救得到人才算還沒輸
+     else if ((this.lost += dt) > 2.5) this.wipe();
   }
   /** 清場重來。編號加一，房主還沒清掉之前送來的就不收 */
   wipe(not) { this.ep++; this.lost = 0; this.sim.list = []; for (const p of this.room.players.values()) p.dead = p.out = false; this.sim.emit({ k: 'wipe', ep: this.ep, i: this.stage, not }); }
@@ -23,6 +24,8 @@ export class Team extends Squad {
     if (e?.k === 'win') return this.over({ win: true }); if (e?.k === 'cp') { const i = e.i | 0, up = i > this.stage; if (i < 0 || i > 99) return; this.stage = i; this.sim.emit({ k: 'cp', i, not: this.lead }); if (up) for (const p of this.room.players.values()) if (p.dead) this.room.put(p); return; }
     if (!KEEP.has(e?.k)) return; if (e.k === 'die') { const q = this.room.players.get(e.by); if (q?.score) { q.score.k++; if (e.part === 'head') q.score.h++; } } this.sim.emit({ ...e, not: this.lead });
   }
+  /** 電腦隊友的位置和動作都由房主的裝置代報 */
+  extra(p, id) { const q = p.id === this.lead && this.room.players.get(id); return q?.bot ? q : null; }
   tellLead(e) { if (!this.held) this.room.players.get(this.lead)?.send({ t: 'e', e }); }
   hit(p, m) { if (p.id !== this.lead) this.tellLead({ k: 'hit', by: p.id, ...m }); }
   use(p, id) { if (p.id !== this.lead) this.tellLead({ k: 'use', id }); }

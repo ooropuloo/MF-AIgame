@@ -1,10 +1,11 @@
-// 任務合作：兩個人打單人的章節。房主的裝置跑任務腳本和敵兵（lead.js），隊友照著演；倒地、救援、回檢查點由伺服器（server/team.mjs）管。
+// 任務合作：最多四個人打單人的章節。房主的裝置跑任務腳本和敵兵（lead.js），隊友照著演；倒地、救援、回檢查點由伺服器（server/team.mjs）管。
 import { applyUpgrades } from '../game/upgrades.js';
 import { CARBINE } from '../game/combat.js';
 import { Mission } from '../game/mission.js';
 import { Match } from './match.js';
 import { LeadDir } from './lead.js';
 import { ROCKET } from './proto.js';
+import { Aide } from './aide.js';
 const FAR = 18;   // 換檢查點時，離新的檢查點超過這麼遠（要走的公尺數）就直接帶過去
 
 /** 送出去佔多少位元組（中文一個字三個）；伺服器一封只收 4096 */
@@ -12,20 +13,22 @@ const r3 = v => Math.round(v * 1000) / 1000, bytes = o => JSON.stringify(o).repl
 
 export class Team extends Match {
   /** 房主斷線又接回來時不會重建，走 resume */
-  begin(m) { this.lead = m.lead === this.me; this.ep = m.ep; this.stage = m.stage; this.nid = 0; this.uid = 0; this.out = []; this.book = new Map(); this.temp = new Set(); this.played = new Set(); this.replay = false; this.bar0 = null; this.pin0 = null; this.points = new Map(); this.held = false; this.mark = null; this.fin = false; }
+  begin(m) { this.lead = m.lead === this.me; this.ep = m.ep; this.stage = m.stage; this.aides = new Map(); this.nid = 0; this.uid = 0; this.out = []; this.book = new Map(); this.temp = new Set(); this.played = new Set(); this.replay = false; this.bar0 = null; this.pin0 = null; this.points = new Map(); this.held = false; this.mark = null; this.fin = false; }
   director() { return this.lead ? new LeadDir(this.g, this) : super.director(); }
   place() { return this.beside(this.g.def.stages[this.stage].spawn); }
   refit(first) { const g = this.g, c = g.combat; if (first) c.reset(applyUpgrades(CARBINE, g.save.ups, g.player)); else c.restore(c.snapshot()); }
   start() { this.keep(); this.play0(this.stage); }
   /** 房主跑任務腳本；隊友只要一個空的任務，演畫面時等時間、收尾用得到 */
   play0(i) { const g = this.g; if (this.lead) { this.dir.settle(); return g.script(i); } g.mission = new Mission(g, g.def); g.mission.stage = i; }
-  /** 兩個人不要站在同一點 */
-  beside([x, z, yaw]) { const N = this.g.nav, a = yaw * Math.PI / 180; if (!this.lead) for (const [s, b] of [[.8, 0], [-.8, 0], [0, .9], [.6, .7], [-.6, .7]]) { const X = x + Math.cos(a) * s + Math.sin(a) * b, Z = z - Math.sin(a) * s + Math.cos(a) * b; if (N.walkable(X, Z) && N.clear(x, z, X, Z)) return [X, Z, yaw]; } return [x, z, yaw]; }
+  /** 大家不要站在同一點：每個人從不同的位置開始找 */
+  beside([x, z, yaw], apart = !this.lead) { const N = this.g.nav, a = yaw * Math.PI / 180; if (apart) { const L = [[.8, 0], [-.8, 0], [0, .9], [.6, .7], [-.6, .7]], k = Math.max(0, this.me - 2); for (const [s, b] of [...L.slice(k), ...L.slice(0, k)]) { const X = x + Math.cos(a) * s + Math.sin(a) * b, Z = z - Math.sin(a) * s + Math.cos(a) * b; if (N.walkable(X, Z) && N.clear(x, z, X, Z)) return [X, Z, yaw]; } } return [x, z, yaw]; }
   keep() { const g = this.g; this.cp = { c: g.combat.snapshot(), taken: [...g.taken], intel: g.stats.intel }; }
   // ------------------------------------------------------------ 房主 → 隊友
-  emit(e) { this.out.push(e); }
+  emit(e) { if (e.d && e.to) this.aides.get(e.to)?.hurt(e.d); this.out.push(e); }
+  /** 電腦隊友跟著名單來去：座位坐滿時真人加入，就有一位讓位 */
+  tick(dt, real) { if (this.live && this.lead) { const L = (this.net.room?.list ?? []).filter(q => q.bot).map(q => q.id); for (const id of this.aides.keys()) if (!L.includes(id)) this.aides.delete(id); for (const id of L) { if (!this.aides.has(id)) this.aides.set(id, new Aide(this, id)); this.aides.get(id).step(Math.min(dt, .05)); } } super.tick(dt, real); }
   /** 跟著自己的位置一起送：這一局的編號、敵兵、發生的事。一封裝不下的留到下一封 */
-  tail() { if (!this.lead) return []; const rows = this.dir.rows(), ev = []; let n = rows.length * 78; while (this.out.length && ((n += bytes(this.out[0])) < 3400 || !ev.length)) ev.push(this.out.shift()); return [this.ep, rows, ev]; }
+  tail() { if (!this.lead) return []; const rows = this.dir.rows(), ev = []; let n = rows.length * 78; while (this.out.length && ((n += bytes(this.out[0])) < 3400 || !ev.length)) ev.push(this.out.shift()); return [this.ep, rows, ev, ...(this.aides.size ? [[...this.aides.values()].map(a => a.row())] : [])]; }
   /** 腳本做的事，隊友那邊也做一次。會留在畫面上的（目標、音樂、互動點）另外記著，給中途接回來的人補；temp：只記到下一個檢查點 */
   share(f, a, key, temp) { if (!this.lead) return; const x = [f, JSON.parse(JSON.stringify(a))]; if (key) { this.book.delete(key); this.book.set(key, x); if (temp) this.temp.add(key); else this.temp.delete(key); if (key === 'goal') this.forget('mark'); } this.emit({ k: 'do', a: [x] }); }
   forget(key) { this.book.delete(key); this.temp.delete(key); if (key === 'mark') this.pin0 = null; }
@@ -45,7 +48,7 @@ export class Team extends Match {
   /** 補給接回來的人。分成幾封送，n 是第幾封，end 是最後一封 */
   sync() { let a = [], n = 0, size = 0; const put = end => { this.emit({ k: 'sync', i: this.stage, n: n++, end, a }); a = []; size = 0; }; const down = (this.g.level.trees?.t ?? []).flatMap((t, i) => t.down ? [[i, ...t.dir.map(v => Math.round(v * 100) / 100)]] : []), L = [...this.book.values()]; if (down.length) L.unshift(['trees', [down]]); for (const x of L) { const s = bytes(x); if (a.length && size + s > 1500) put(false); a.push(x); size += s; } put(true); }
   on(e, late) {
-    if (e.k !== 'sync') return super.on(e, late); if (this.lead) return; if (!e.n) { for (const it of [...this.points.values()]) it.off(); this.points.clear(); this.reach(e.i); }
+    this.aides.get(e.id)?.hear(e); if (e.k !== 'sync') return super.on(e, late); if (this.lead) return; if (!e.n) { for (const it of [...this.points.values()]) it.off(); this.points.clear(); this.reach(e.i); }
     this.replay = true; super.on({ k: 'do', a: e.a }); this.replay = false; if (e.end && !this.met) { this.met = true; const g = this.g, p = g.player, at = g.def.stages[this.stage].spawn; if (!p.dead && this.away(at)) p.spawn(...this.beside(at)); }   // 出生點可能被腳本改過
   }
   burst(n) { super.burst(n); if (this.lead) this.book.set('burnt' + n, ['burnt', [n]]); }
@@ -68,9 +71,9 @@ export class Team extends Match {
   }
   away(at) { const p = this.g.player.pos, q = this.g.nav.path(p.x, p.z, at[0], at[1]); return (q ? q.length_ : 99) > FAR; }
   spawn() { super.spawn(this.beside(this.g.def.stages[this.stage].spawn)); }
-  /** 兩個人都倒了，或房主重新整理：清場，回到檢查點。房主重新整理後演出的編號從頭算，演過的紀錄也要清掉 */
+  /** 全部的人都倒了，或房主重新整理：清場，回到檢查點。房主重新整理後演出的編號從頭算，演過的紀錄也要清掉 */
   wipe(e) {
-    const g = this.g; this.fin = this.dir.solo = false; this.ep = e.ep; this.stage = e.i; if (g.mission) { g.mission.gen++; g.mission.cancel(); } this.out.length = 0; this.book.clear(); this.temp.clear(); this.played.clear(); this.bar0 = this.pin0 = null; this.points.clear(); this.helps.clear(); this.mark = null; this.fell = null; this.free(); g.enter(this.place(), this.cp); this.hud.fallen(false); this.hud.banner('回到檢查點', g.def.stages[e.i].name); this.play0(e.i);
+    const g = this.g; this.fin = this.dir.solo = false; this.ep = e.ep; this.stage = e.i; if (g.mission) { g.mission.gen++; g.mission.cancel(); } this.aides.clear(); this.out.length = 0; this.book.clear(); this.temp.clear(); this.played.clear(); this.bar0 = this.pin0 = null; this.points.clear(); this.helps.clear(); this.mark = null; this.fell = null; this.free(); g.enter(this.place(), this.cp); this.hud.fallen(false); this.hud.banner('回到檢查點', g.def.stages[e.i].name); this.play0(e.i);
   }
   close() { this.fin = this.dir.solo = false; const M = this.g.mission; if (M) { M.gen++; M.cancel(); this.g.mission = null; } super.close(); }
 }

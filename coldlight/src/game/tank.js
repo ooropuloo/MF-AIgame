@@ -231,7 +231,7 @@ export class Tank {
   stun(sec) { this.state = 'stun'; this.t = 0; this.stunT = sec; this.stunCd = sec + 3.2; this.want = 0; this.charge = 0; this.g.audio.play('eye_off', { pos: this.pos }); this.g.audio.play('spark', { pos: this.pos }); }
   /** 兩個人玩時血加五成 */
   harm(n, stun, by) {
-    const was = this.phase; this.hp = Math.max(0, this.hp - (this.g.dir.pair ? n / 1.5 : n)); this.g.hud.boss(NAME, this.hp); if (this.hp <= 0) { this.die(by); return; } this.smoulder(); if (this.phase > was) this.onPhase?.(this.phase); if (stun && this.stunCd <= 0) this.stun(stun === 1 ? 2.7 : 1.5);
+    const was = this.phase; this.hp = Math.max(0, this.hp - n / (1 + .5 * ((this.g.dir.men ?? 1) - 1))); this.g.hud.boss(NAME, this.hp); if (this.hp <= 0) { this.die(by); return; } this.smoulder(); if (this.phase > was) this.onPhase?.(this.phase); if (stun && this.stunCd <= 0) this.stun(stun === 1 ? 2.7 : 1.5);
   }
   /** 血掉到三分之二、三分之一：冒煙、起火，開得更快 */
   smoulder() { const k = this.hp < .34 ? 2 : this.hp < .67 ? 1 : 0; if (k <= this.phase) return; this.phase = k; this.cruise = 2.7 + k * .45; this.em.push(this.g.fx.emit('smoke', this.pos, { r: .4 + k * .15, k: .6 + k * .25, at: [k > 1 ? .35 : -.3, 1.55, -1.9] })); if (k > 1) this.em.push(this.g.fx.emit('fire', this.pos, { r: .26, k: .7, at: [.4, 1.5, -2.0] })); }
