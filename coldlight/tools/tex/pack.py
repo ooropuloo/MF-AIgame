@@ -6,8 +6,8 @@ import sys, os, gzip, struct, time, glob, json, hashlib, numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'assets', 'tex')).replace('\\', '/')
-SRGB = {'brick', 'floor_tile', 'floor_conc', 'debris', 'rust', 'rubble'}; SKIP = {'l4_far'}; FINE = {'fx', 'decal'};   # 粒子與彈孔漸層多，手機版用最細的 4x4 格
-COLOR = lambda n: n in SRGB or (n[:3] in ('l3_', 'l4_') and not n.endswith('_n'))
+SRGB = {'brick', 'floor_tile', 'floor_conc', 'debris', 'rust', 'rubble'}; SKIP = {'l4_far', 'l5_sky'}; FINE = {'fx', 'decal'};   # 粒子與彈孔漸層多，手機版用最細的 4x4 格
+COLOR = lambda n: n in SRGB or (n[:3] in ('l3_', 'l4_', 'l5_') and not n.endswith('_n'))
 L = lambda x: np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4)
 G = lambda x: np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
 half = lambda a: a[:a.shape[0] // 2 * 2, :a.shape[1] // 2 * 2].reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2, 4).mean((1, 3)) if min(a.shape[:2]) > 1 else a[:max(1, a.shape[0] // 2), :max(1, a.shape[1] // 2)]

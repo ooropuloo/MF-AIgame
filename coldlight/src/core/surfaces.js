@@ -74,7 +74,7 @@ export const FRAG = {
   ceil: `${WALL_FN} void main() {
     Surf s = wallSurf(vC.rgb, vC.rgb, -9.); vec4 g = texture(tGrunge, vW.xz * .061 + .3), h = texture(tGrunge, vW.xz * .21); float st = smoothstep(.42, .62, g.r + (h.g - .5) * .3) * (1. - smoothstep(.62, .95, g.r + (h.g - .5) * .3) * .7);
     s.alb = mix(s.alb, s.alb * vec3(.62, .50, .34), st * .8); emit(s); }`,
-  floor: `uniform float uScale; uniform float uTileK; void main() {
+  floor: `uniform float uScale; uniform float uTileK; /*招牌倒影宣告*/ void main() {
     vec3 Ng = vec3(0., 1., 0.); vec2 w = vW.xz; vec2 uv = w / uScale; vec4 a = texture(tFloor, uv), n = texture(tFloorN, uv), g = texture(tGrunge, w * .17), g2 = texture(tGrunge, w * .043 + .2);
     vec4 d = texture(tDebris, w * .5 + .3), dn = texture(tDebrisN, w * .5 + .3); vec4 mc = texture(tGrunge, w * .9);
     vec3 alb = a.rgb * mix(.75, 1.2, g.g) * mix(1., .62, smoothstep(.3, .9, g.r) * .8);
@@ -92,7 +92,7 @@ export const FRAG = {
       for (int k = 0; k < 2; k++) { vec2 q = w * (.55 + .23 * float(k)) + float(k) * 7.3, c = floor(q), f = q - c - .5; float hs = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453), t = fract(uTime * (.22 + .13 * hs) + hs * 7.); f -= (vec2(hs, fract(hs * 57.3)) - .5) * .3; float l = length(f) + 1e-4, x = l - t * .42; rp += f / l * sin(x * 74.) * exp(-abs(x) * 24.) * (1. - t) * (1. - t) * .085 * step(.35, hs); }
       nn += rp * pud; }
     vec3 N = normalize(vec3(nn.x, sqrt(max(1. - dot(nn, nn), .05)), nn.y));
-    emit(Surf(alb, N, Ng, rough, 0., ao, 1., vec3(0.))); }`,
+    vec3 glow = vec3(0.); /*招牌倒影*/ emit(Surf(alb, N, Ng, rough, 0., ao, 1., glow)); }`,
   wood: `void main() {
     vec3 Ng = normalize(vN); vec2 uv = vUv / .762; vec4 a = texture(tWoodA, uv), n = texture(tWoodN, uv), g = texture(tGrunge, vUv * .7 + .1), g2 = texture(tGrunge, vW.xz * .4 + vW.y * .37);
     float th = mix(1.02, .42, vC.a) + (g.g - .5) * .45, bare = smoothstep(th - .03, th + .03, a.r); float dirt = smoothstep(.35, .95, g2.r + .25 * smoothstep(.5, .0, vW.y));
@@ -111,6 +111,8 @@ export const FRAG = {
   prop: `uniform vec3 uPropK; void main() { vec3 Ng = normalize(vN); vec4 c = texture(tC, vUv), n = texture(tN, vUv), g = texture(tGrunge, vW.xz * .35 + vW.y * .31); if (!gl_FrontFacing) Ng = -Ng; float dust = smoothstep(.3, 1., Ng.y) * (.35 + .5 * g.g); vec3 a = c.rgb * vC.rgb * uPropK * (1. - .35 * g.r); a = mix(a, uSoil, dust * .5);   // 積在上面的東西：室內是灰泥粉，戶外是泥土（def.soil）
     emit(Surf(a, nmap(tbn(Ng, vW, vUv), nxy(n.rg)), Ng, mix(max(n.b, .22), .92, dust * .7), n.a * (1. - dust), 1., 1., vec3(0.))); }`,
   emissive: `uniform vec3 uEmi; void main() { vec3 Ng = normalize(vN); emit(Surf(vec3(.55, .56, .54), Ng, Ng, .25, 0., 1., 1., uEmi)); }`,
+  sign: `uniform vec3 uEmi; uniform sampler2D tSign; void main() { vec3 Ng = normalize(vN); vec3 t = texture(tSign, vUv).rgb; float s = floor(vC.a * 255. + .5), f = s < 254. ? step(.16, hash12(vec2(floor(uTime * 13.), s))) * (.82 + .18 * sin(uTime * 61. + s)) * step(.10, fract(uTime * .11 + s * .37)) : 1.;   // 頂點 alpha 小於 1＝接觸不良，數值當亂數種子
+    emit(Surf(vec3(.030), Ng, Ng, .22, 0., 1., 1., t * vC.rgb * uEmi * f)); }`,
   ember: `uniform vec3 uEmi; uniform float uInvEv; void main() { vec3 Ng = normalize(vN); vec2 p = vUv * 1.15; vec4 d = texture(tDebris, p), l = texture(tPlaster, p * 1.7 + .3), g = texture(tGrunge, p * .55 + vec2(0., uTime * .006)); float lump = smoothstep(.12, .78, d.a * .8 + (l.a - .5) * .7), ash = smoothstep(.35, .8, g.g), hot = pow(1. - lump, 1.6) * (.45 + 1.1 * g.b) * (.80 + .20 * sin(uTime * 1.7 + g.r * 11.) * sin(uTime * .9 + g.g * 17.)); vec3 e = uEmi * (hot * 1.25 + .045 * (1. - ash)) + uEmi.x * vec3(.55, .30, .06) * pow(hot, 3.); e *= uInvEv;   // 發光值是「畫面上的亮度」，不跟著曝光變，暗房裡才不會燒成一片白
     emit(Surf(mix(vec3(.002), vec3(.007), ash * lump), nmap(tbn(Ng, vW, vUv), nxy(texture(tDebrisN, p).rg) * 1.4), Ng, .95, 0., 1., 1., e)); }`,
   exit: `void main() { vec3 Ng = normalize(vN); vec2 q = vC.b > .5 ? vW.xy - vec2(15., 2.62) : (vC.xy - .5) * vec2(.52, .20); float b = step(abs(q.x), .245) * step(abs(q.y), .085); float man = step(length(q - vec2(-.11, .045)), .017) + step(abs(q.x + .11 + (q.y) * .35), .017) * step(abs(q.y + .005), .035) + step(abs(q.x - .06), .10) * step(abs(q.y - .0), .012) + step(abs(q.x - .06 - .07 + abs(q.y) * 1.), .02) * step(abs(q.y), .05); vec3 e = mix(vec3(3.4, .10, .05), vec3(3.2, 1.9, 1.7), sat(man)) * b * (.92 + .08 * sin(uTime * 47.)); emit(Surf(vec3(.1), Ng, Ng, .4, 0., 1., 1., e)); }`,
@@ -140,6 +142,14 @@ Object.assign(FRAG, {
     c = mix(mud, c, smoothstep(.50, .97, edge));   // 岸邊先是濕泥，再過渡到水
     if (edge < .5 * (1. + .5 * (hash12(gl_FragCoord.xy) - .5))) discard; o = vec4(c, 1.); }`,
 });
+/** 濕地上的招牌倒影：反射方向直接跟每面招牌的平面求交點，查同一張圖集。水窪清楚，濕柏油拉成一條一條。
+ *  uSgC＝中心與所屬群組，uSgR＝右方向 xz 與半寬半高，uSgU＝圖集範圍（底、左、寬、高），uSgF＝閃爍種子與雙面。 */
+FRAG.floorsign = FRAG.floor.replace('/*招牌倒影宣告*/', 'uniform sampler2D tSign; uniform vec4 uSgC[8], uSgR[8], uSgU[8]; uniform vec2 uSgF[8]; uniform int uSgN; uniform vec3 uSgE;').replace('/*招牌倒影*/', `{
+      vec3 V = normalize(vW - uCam); float m = max(wet * .85, pud); vec2 jt = (nxy(n.rg) * .30 + (vec2(mc.r, mc.b) - .5) * .20) * (1. - pud * .97); vec3 Nr = normalize(vec3(jt.x, 1., jt.y)), R = reflect(V, Nr); R.y = abs(R.y) + .001; float fr = .025 + .975 * pow(1. - clamp(dot(-V, Nr), 0., 1.), 5.), rr = mix(.16, .006, pud);
+      if (m > .02) for (int i = 0; i < uSgN; i++) { vec4 c = uSgC[i], r = uSgR[i], q = uSgU[i]; vec3 X = vec3(r.x, 0., r.y), Z = vec3(-r.y, 0., r.x); float dn_ = dot(R, Z), s = dot(vW - c.xyz, Z); if (s < 0. && uSgF[i].y < .5) continue; float t = -s / dn_; if (!(t > 0.)) continue;
+        vec3 h_ = vW + R * t - c.xyz; vec2 p = vec2(dot(h_, X) / r.z * sign(s), h_.y / r.w); float b = rr * t; vec2 e = vec2(b * .55 / r.z, b * 1.9 / r.w) + .015; vec2 k = smoothstep(1. + e, 1. - e, abs(p)); float a_ = k.x * k.y; if (a_ < .004) continue;
+        vec2 u_ = q.xy + q.zw * (clamp(p, -.97, .97) * .5 + .5); float f_ = uSgF[i].x < 254. ? step(.16, hash12(vec2(floor(uTime * 13.), uSgF[i].x))) * (.82 + .18 * sin(uTime * 61. + uSgF[i].x)) * step(.10, fract(uTime * .11 + uSgF[i].x * .37)) : 1.;
+        glow += textureLod(tSign, u_, clamp(log2(1. + b * q.z * 2048. / r.z * .7), 0., 6.)).rgb * a_ / (1. + b * 1.2 / r.w) * f_ * (c.w < .5 ? uSgE.x : c.w < 1.5 ? uSgE.y : uSgE.z) * fr * m; } }`);
 export const surfaceFrag = (k, pv) => (pv ? BASE.replace(LM, LM_PV) : BASE) + FRAG[k];
 
 /** 戶外的天空：顏色就是霧色（同一個函式），加上畫在遠處的樹林；永遠在最遠處，跟著鏡頭走。 */
@@ -158,6 +168,14 @@ void main() { vec3 d = normalize(vD); float el = degrees(asin(clamp(d.y, -1., 1.
   vec3 glow = uSky * (7. * exp(-ang * .55) + 1.8 * exp(-ang * .10)); c += glow * (.55 + 1.1 * cl) + uSky * cl * .55;
   vec3 X = normalize(cross(vec3(0., 1., 0.), uSunL)), Y = cross(uSunL, X); vec2 mp = vec2(dot(d, X), dot(d, Y)) / .026; float md = smoothstep(1., .95, length(mp)) * step(0., m); float mar = textureLod(tGrunge, mp * .13 + .37, 1.).g * .6 + textureLod(tGrunge, mp * .31 + .1, 0.).r * .4; c = mix(c, vec3(1., .97, .90) * uSky.b * 150. * mix(.42, 1.15, smoothstep(.25, .70, mar)) * (1. - .25 * dot(mp, mp)), md * (1. - .35 * cl));
   float k = textureLod(tFar, vec2(atan(d.x, -d.z) / 6.2831853 + .5, clamp((el - uFarE.x) / (uFarE.y - uFarE.x), .002, .998)), 0.).r; c = mix(c, uTree, clamp(k * 1.15, 0., 1.)); c = mix(c, uTree, smoothstep(-3.5, -9., el)); c *= 1. + (ign(gl_FragCoord.xy) - .5) * .05; o = vec4(c, 1.); }`;
+
+/** 城市夜空：低雲被城裡的燈映亮，遠處三層高樓。圖的 R＝暖窗、G＝冷燈、B＝樓的剪影；uCity＝（雲的亮度、窗的亮度、冷燈的亮度），停電時全部歸零。 */
+export const CITY_FS = /* glsl */`${HEAD}
+in vec3 vD; out vec4 o; uniform sampler2D tFar, tGrunge; uniform vec3 uTree, uSky, uCity; uniform vec2 uFarE; uniform float uTime;
+void main() { vec3 d = normalize(vD); float el = degrees(asin(clamp(d.y, -1., 1.))), h = max(d.y, 0.); vec2 q = d.xz / (h + .35); float cl = textureLod(tGrunge, q * .060 + uTime * .0006, 2.).g * .6 + textureLod(tGrunge, q * .19 + .4, 1.).b * .4;
+  vec3 glow = mix(vec3(1.25, .62, 1.05), vec3(.30, .46, .85), smoothstep(.0, .55, h)), c = uSky * (.10 + uCity.x * glow * mix(.45, 1.5, smoothstep(.3, .75, cl)) * mix(1., .16, smoothstep(0., .75, h)));
+  vec3 k = textureLod(tFar, vec2(atan(d.x, -d.z) / 6.2831853 + .5, clamp((el - uFarE.x) / (uFarE.y - uFarE.x), .002, .998)), 0.).rgb; vec3 body = mix(c * .42, uTree, k.b * .75); c = mix(c, body, smoothstep(.05, .30, k.b));
+  c += k.r * vec3(1., .62, .28) * uCity.y + k.g * vec3(.25, .85, 1.) * uCity.z; c = mix(c, uTree, smoothstep(-2., -10., el)); c *= 1. + (ign(gl_FragCoord.xy) - .5) * .05; o = vec4(c, 1.); }`;
 
 export const GLASS_FRAG = /* glsl */`${HEAD}${LIGHT}
 in vec3 vW; in vec3 vN; in vec2 vUv; in vec2 vLm; in vec4 vC; out vec4 o; uniform sampler2D tGrunge;

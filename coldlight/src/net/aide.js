@@ -17,7 +17,7 @@ export class Aide {
   place() { const p = this.m.g.player, q = this.spot() ?? this.m.beside([p.pos.x, p.pos.z, 0], true); this.ai.reset([q[0], q[1], p.yaw * 57.2958]); }
   /** 玩家背後站得住、玩家看得到、又沒有別人的點 */
   spot() {
-    const m = this.m, g = m.g, p = g.player, N = g.nav, from = V(p.pos.x, p.pos.y + 1.2, p.pos.z); for (let i = 0; i < 20; i++) { const a = p.yaw + (Math.random() - .5) * 2.2, r = 1.4 + Math.random() * 2.8, x = p.pos.x + Math.sin(a) * r, z = p.pos.z + Math.cos(a) * r; if (N.walkable(x, z) && N.area[N.id(x, z)] === N.main && ![...m.aides.values()].some(o => o !== this && flat(o.ai.pos, { x, z }) < 1.1) && g.world.sees(from, V(x, N.height(x, z) + 1.2, z))) return [x, z]; } return null;
+    const m = this.m, g = m.g, p = g.player, N = g.nav, from = V(p.pos.x, p.pos.y + 1.2, p.pos.z); for (let i = 0; i < 20; i++) { const a = p.yaw + (Math.random() - .5) * 2.2, r = 1.4 + Math.random() * 2.8, x = p.pos.x + Math.sin(a) * r, z = p.pos.z + Math.cos(a) * r; if (N.walkable(x, z) && N.mains.has(N.area[N.id(x, z)]) && ![...m.aides.values()].some(o => o !== this && flat(o.ai.pos, { x, z }) < 1.1) && g.world.sees(from, V(x, N.height(x, z) + 1.2, z))) return [x, z]; } return null;
   }
   /** 跟丟了：帶到玩家背後，血和彈匣照舊 */
   bring() { const A = this.ai, { hp, ammo } = A; this.lost = 0; this.place(); A.hp = hp; A.ammo = ammo; }

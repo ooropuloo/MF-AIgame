@@ -17,7 +17,7 @@ export class MiniMap {
     this.level = level; this.range = wild ? 24 : 13; this.x0 = N.x0 - 1; this.z0 = N.z0 - 1; P.width = Math.ceil((N.w * .25 + 2) * K); P.height = Math.ceil((N.h * .25 + 2) * K); x.setTransform(K, 0, 0, K, -this.x0 * K, -this.z0 * K);
     const box = c => { const { u, v, w } = axes(c), [px, , pz] = c.c; for (const [s, t] of [[u, w], [u, v], [v, w]]) { x.beginPath(); for (const [i, j] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) x.lineTo(px + s[0] * i + t[0] * j, pz + s[1] * i + t[1] * j); x.fill(); } };
     if (wild) {   // 戶外沒有房間：走得到的地方就是地板
-      const m = document.createElement('canvas'); m.width = N.w; m.height = N.h; const d = new ImageData(N.w, N.h); for (let k = 0; k < N.free.length; k++) if (N.free[k] && N.area[k] === N.main) d.data.set([238, 243, 242, 46], k * 4); m.getContext('2d').putImageData(d, 0, 0); x.imageSmoothingQuality = 'high'; x.drawImage(m, N.x0, N.z0, N.w * .25, N.h * .25);
+      const m = document.createElement('canvas'); m.width = N.w; m.height = N.h; const d = new ImageData(N.w, N.h); for (let k = 0; k < N.free.length; k++) if (N.free[k] && N.mains.has(N.area[k])) d.data.set([238, 243, 242, 46], k * 4); m.getContext('2d').putImageData(d, 0, 0); x.imageSmoothingQuality = 'high'; x.drawImage(m, N.x0, N.z0, N.w * .25, N.h * .25);
       if (M.pond) { x.fillStyle = 'rgba(150, 178, 186, .34)'; x.beginPath(); x.arc(M.pond[0], M.pond[1], M.pond[2], 0, TAU); x.fill(); }
       x.fillStyle = txt(.22); for (const c of M.colliders) if (c.t?.startsWith('tree:')) { x.beginPath(); x.arc(c.c[0], c.c[2], .3, 0, TAU); x.fill(); }
     } else {

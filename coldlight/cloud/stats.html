@@ -35,7 +35,7 @@ section { background: var(--card); border-radius: 10px; padding: 16px 18px; marg
   <section><p class="say" id="how"></p><p class="say" id="me"></p></section>
 </main>
 <script>
-const $ = i => document.getElementById(i), el = (t, x = '', c = '') => { const e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; }, KEY = 'cold.stats', ID = 'cold.id', PLACE = ['剛打開', '選單', '第一章', '第二章', '第三章', '第四章', '破關'], z = n => String(n).padStart(2, '0');
+const $ = i => document.getElementById(i), el = (t, x = '', c = '') => { const e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; }, KEY = 'cold.stats', ID = 'cold.id', PLACE = ['剛打開', '選單', '第一章', '第二章', '第三章', '第四章', '第五章', '破關'], z = n => String(n).padStart(2, '0');
 const keep = { get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* 不能存就算了 */ } } };
 const key = decodeURIComponent(location.hash.slice(1)) || keep.get(KEY), ask = (q = '', o = {}) => fetch('/stats.json' + q, { ...o, headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
 const mins = s => s < 60 ? [Math.round(s), '秒'] : s < 5940 ? [Math.round(s / 60), '分'] : [(s / 3600).toFixed(1), '小時'], num = n => typeof n === 'number' ? n.toLocaleString('en-US') : String(n), put = (e, n, u) => e.replaceChildren(num(n), el('small', u)), tw = t => new Date(t + 288e5), date = t => tw(t).toISOString().slice(0, 10), hm = t => `${z(tw(t).getUTCHours())}:${z(tw(t).getUTCMinutes())}`, md = d => `${+d.slice(5, 7)}/${+d.slice(8)}`, week = d => '日一二三四五六'[new Date(d + 'T00:00Z').getUTCDay()];

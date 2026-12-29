@@ -73,9 +73,9 @@ class Arch:
                     if B.rng.random() < .82: B.box(cell, 'woodpaint', (L - .004, .11, .018), Matrix.Translation(W(x + L / 2, fl + .055, sg * (th / 2 + .009))) @ fr0(axis), .004, (.16, .17, .16, B.rng.uniform(.3, .7)), .5)
                     x += L
                 e = b
-    def portal(s, a, b, axis, at, u, w, h, y0=0):
-        """兩個房間之間沒有牆（挑空大廳接平台、樓梯接走道）時，登記一個開口，遊戲才知道彼此看得到。"""
-        s.doors.append(dict(c=[u, y0 + h / 2, at] if axis == 'x' else [at, y0 + h / 2, u], w=w, h=h, a=a, b=b, ax=axis, y0=y0, kind='open'))
+    def portal(s, a, b, axis, at, u, w, h, y0=0, only=None):
+        """兩個房間之間沒有牆（挑空大廳接平台、樓梯接走道）時，登記一個開口，遊戲才知道彼此看得到。only＝只有從這一間才看得過去。"""
+        s.doors.append(dict(c=[u, y0 + h / 2, at] if axis == 'x' else [at, y0 + h / 2, u], w=w, h=h, a=a, b=b, ax=axis, y0=y0, kind='open', **(dict(only=only) if only else {})))
     def exit_sign(s, cell, axis, at, u, y, sg):
         """出口燈：貼在 axis 方向、座標 at 的牆上，sg 是面朝的正負方向。用電池，停電也亮。"""
         B = s.B; W = (lambda a, b, n: (a, b, at + n)) if axis == 'x' else (lambda a, b, n: (at + n, b, a)); k = sg if axis == 'x' else -sg
@@ -182,7 +182,7 @@ class Arch:
         return R['x0'] - q['x0'], R['x1'] + q['x1'], R['z0'] - q['z0'], R['z1'] + q['z1']
     def slab(s, name, floorc, step=.5):
         R = s.rooms[name]; B = s.B; us, vs = cuts(R['x0'], R['x1'], [], step), cuts(R['z0'], R['z1'], [], step)
-        B.grid(name, R['floor'], lambda u, v: (u, R['y'], v), us, vs, (0, 1, 0), lambda p: floorc(p, R), floor=name); top = R['y'] + R['H']
+        B.grid(name, R['floor'], lambda u, v: (u, R['y'], v), us, vs, (0, 1, 0), lambda p: floorc(p, R), lm=R.get('flm', 1.0), floor=name); top = R['y'] + R['H']
         if R['ceil']: B.grid(name, 'ceil', lambda u, v: (u, top, v), cuts(R['x0'], R['x1'], [], 1), cuts(R['z0'], R['z1'], [], 1), (0, -1, 0), lambda p: (.42, .43, .42, s.dmg(Vector(p), .16)), lm=R.get('clm', 1.0))
         cx, cz, hx, hz = (R['x0'] + R['x1']) / 2, (R['z0'] + R['z1']) / 2, (R['x1'] - R['x0']) / 2, (R['z1'] - R['z0']) / 2
         s.slabs[name] = len(B.col); B.collide((cx, R['y'] - .1, cz), (hx + .2, .1, hz + .2), 'tile' if 'tile' in R['floor'] else 'concrete', 'floor')

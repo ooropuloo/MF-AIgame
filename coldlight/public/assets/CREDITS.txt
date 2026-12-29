@@ -67,36 +67,48 @@ Poly Haven 模型（CC0）
 - Barrel_01，Jorge Camacho，https://polyhaven.com/a/Barrel_01
 - Cardboard Box 01，Rahul Chaudhary，https://polyhaven.com/a/cardboard_box_01
 - Chandelier 03，Kirill Sannikov，https://polyhaven.com/a/Chandelier_03
+- Concrete Road Barrier 02，Amal Kumar，https://polyhaven.com/a/concrete_road_barrier_02
+- Covered Car，MP，https://polyhaven.com/a/covered_car
 - Dead Tree Trunk 02，Jenelle van Heerden、Rico Cilliers，https://polyhaven.com/a/dead_tree_trunk_02
 - Dry Branches Medium 01，Rico Cilliers，https://polyhaven.com/a/dry_branches_medium_01
 - Medical Box，Ulan Cabanilla，https://polyhaven.com/a/medical_box
 - Metal Jerrycan Green，Ulan Cabanilla，https://polyhaven.com/a/metal_jerrycan_green
 - Metal Office Desk，Ulan Cabanilla，https://polyhaven.com/a/metal_office_desk
+- Metal Trash Can，GurJas Studios，https://polyhaven.com/a/metal_trash_can
 - Old Military Crate，Jack Mavar，https://polyhaven.com/a/old_military_crate
 - Painted Wooden Bench，Kirill Sannikov，https://polyhaven.com/a/painted_wooden_bench
 - Painted Wooden Cabinet，Kirill Sannikov，https://polyhaven.com/a/painted_wooden_cabinet
 - Painted Wooden Cabinet 02，Kirill Sannikov，https://polyhaven.com/a/painted_wooden_cabinet_02
 - Painted Wooden Chair 01，Kuutti Siitonen，https://polyhaven.com/a/painted_wooden_chair_01
 - Painted Wooden Sofa，Kirill Sannikov，https://polyhaven.com/a/painted_wooden_sofa
+- Plastic Crate 02，Fabi_G，https://polyhaven.com/a/plastic_crate_02
+- Plastic Monobloc Chair 01，Kuutti Siitonen，https://polyhaven.com/a/plastic_monobloc_chair_01
 - Rock Moss Set 01，Kless Gyzen，https://polyhaven.com/a/rock_moss_set_01
 - Root Cluster 01，Jenelle van Heerden、Rico Cilliers，https://polyhaven.com/a/root_cluster_01
 - School Chair 01，Ethan Place，https://polyhaven.com/a/SchoolChair_01
+- Security Camera 01，Alexander Otterbeck、Yann Kervran，https://polyhaven.com/a/security_camera_01
 - Steel Frame Shelves 01，James Ray Cock，https://polyhaven.com/a/steel_frame_shelves_01
+- Street Lamp 02，Josh Dean，https://polyhaven.com/a/street_lamp_02
+- Trashbag，Benny Weimer，https://polyhaven.com/a/trashbag
 - Tree Stump 01，Rob Tuytel，https://polyhaven.com/a/tree_stump_01
 - Tree Stump 02，Rob Tuytel，https://polyhaven.com/a/tree_stump_02
+- Utility Box 02，James Ray Cock，https://polyhaven.com/a/utility_box_02
 - Vintage Grandfather Clock 01，Yann Kervran、James Ray Cock，https://polyhaven.com/a/vintage_grandfather_clock_01
 - Vintage Radio Transceiver，Mateusz Sadek，https://polyhaven.com/a/vintage_radio_transceiver
 - Vintage Suitcase，Maximilian Schuster，https://polyhaven.com/a/vintage_suitcase
+- Water Manhole Cover，Raunox，https://polyhaven.com/a/water_manhole_cover
 - Wooden Bookshelf Worn，Ulan Cabanilla，https://polyhaven.com/a/wooden_bookshelf_worn
 - Wooden Military Crate，Prabhjinder Singh，https://polyhaven.com/a/wooden_military_crate
 
 Poly Haven 掃描材質（CC0）
+- Asphalt 02，Rob Tuytel，https://polyhaven.com/a/asphalt_02
 - Bark Brown 02，Rob Tuytel，https://polyhaven.com/a/bark_brown_02
 - Blue Plaster Weathered，Amal Kumar，https://polyhaven.com/a/blue_plaster_weathered
 - Brown Mud 02，Rob Tuytel，https://polyhaven.com/a/brown_mud_02
 - Brown Mud 03，Rob Tuytel，https://polyhaven.com/a/brown_mud_03
 - Concrete Debris，Amal Kumar，https://polyhaven.com/a/concrete_debris
 - Concrete Floor Damaged 01，Rob Tuytel，https://polyhaven.com/a/concrete_floor_damaged_01
+- Concrete Pavement，Charlotte Baglioni，https://polyhaven.com/a/concrete_pavement
 - Concrete Wall 006，Dario Barresi、Charlotte Baglioni，https://polyhaven.com/a/concrete_wall_006
 - Damaged Plaster，Amal Kumar，https://polyhaven.com/a/damaged_plaster
 - Dirty Concrete，Rob Tuytel，https://polyhaven.com/a/dirty_concrete
@@ -105,7 +117,9 @@ Poly Haven 掃描材質（CC0）
 - Hessian 230，colormass、Rico Cilliers，https://polyhaven.com/a/hessian_230
 - Leaves Forest Ground，Dario Barresi、Dimitrios Savva，https://polyhaven.com/a/leaves_forest_ground
 - Mud Forest，eye-candy.xyz，https://polyhaven.com/a/mud_forest
+- Painted Metal Shutter，Dario Barresi、Rico Cilliers、Charlotte Baglioni，https://polyhaven.com/a/painted_metal_shutter
 - Peeling Painted Wall，Dimitrios Savva，https://polyhaven.com/a/peeling_painted_wall
+- Rectangular Facade Tiles，Charlotte Baglioni，https://polyhaven.com/a/rectangular_facade_tiles
 - Rough Wood，Rob Tuytel，https://polyhaven.com/a/rough_wood
 - Rubble，Amal Kumar，https://polyhaven.com/a/rubble
 - Rust Coarse 01，Dimitrios Savva、Rico Cilliers，https://polyhaven.com/a/rust_coarse_01

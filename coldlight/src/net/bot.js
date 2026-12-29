@@ -39,7 +39,7 @@ export class Bot {
   }
   /** 在 c 附近找一個站得住、沒有別人的點，分數最高的走過去 */
   spot(c, r0, r1, score, mates = []) {
-    const N = this.W.nav; let b = null, bs = -1e9; for (let i = 0; i < 9; i++) { const a = rnd(0, 6.283), r = rnd(r0, r1), q = { x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r }; if (!N.walkable(q.x, q.z) || N.area[N.id(q.x, q.z)] !== N.main || mates.some(o => flat(o.pos, q) < 1.5)) continue; const s = score(q) - .3 * flat(q, this.pos) + Math.random() - .5 * N.near[N.id(q.x, q.z)] - (this.front(c, q) ? 2 : 0); if (s > bs && this.W.world.sees(this.ea.set(c.x, N.height(c.x, c.z) + 1.2, c.z), this.eb.set(q.x, N.height(q.x, q.z) + 1.2, q.z))) { bs = s; b = q; } }
+    const N = this.W.nav; let b = null, bs = -1e9; for (let i = 0; i < 9; i++) { const a = rnd(0, 6.283), r = rnd(r0, r1), q = { x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r }; if (!N.walkable(q.x, q.z) || !N.mains.has(N.area[N.id(q.x, q.z)]) || mates.some(o => flat(o.pos, q) < 1.5)) continue; const s = score(q) - .3 * flat(q, this.pos) + Math.random() - .5 * N.near[N.id(q.x, q.z)] - (this.front(c, q) ? 2 : 0); if (s > bs && this.W.world.sees(this.ea.set(c.x, N.height(c.x, c.z) + 1.2, c.z), this.eb.set(q.x, N.height(q.x, q.z) + 1.2, q.z))) { bs = s; b = q; } }
     if (b) this.go(b.x, b.z, .3); else if (flat(c, this.pos) > BOT.leash) this.go(c.x, c.z, 1.8); else this.goal ??= { x: c.x, z: c.z };
   }
   /** 站在真人正前方會擋住視線；靠牆、門口的格子（nav.near）也少站 */

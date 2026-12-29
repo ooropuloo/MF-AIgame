@@ -327,19 +327,18 @@ M4A1、AK-47、兩支瞄具與 BAMEN 骨架取自 [IRONLINE](https://github.com/
 
 <!-- scene:start 由 tools/assets/credits.py 產生，請勿手改 -->
 
-隨遊戲發佈的是 `public/assets/CREDITS.txt` 與 `LICENSES.txt`，遊戲內看「素材來源」。這一節是從四關與多人地圖實際匯出的檔案反查出來的。
+隨遊戲發佈的是 `public/assets/CREDITS.txt` 與 `LICENSES.txt`，遊戲內看「素材來源」。這一節是從五關與多人地圖實際匯出的檔案反查出來的。
 
 ### 武器與戰車
 
 | 素材 | 作者 | 授權 | 用在 | 修改 |
 |---|---|---|---|---|
-| [M4A1](https://sketchfab.com/3d-models/m4a1-40d8ef818c7549a896371cbb1f64fec6) | Firewarden | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 玩家的步槍 | 移除原手臂、重排零件、調整貼圖亮度 |
-| [Service Pistol](https://polyhaven.com/a/service_pistol) | Mateusz Sadek（Poly Haven） | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 玩家的手槍 | 減面、貼圖縮小、把滑套和彈匣拆成會動的零件（`tools/weapon/pistol.py`） |
+| [M4A1](https://sketchfab.com/3d-models/m4a1-40d8ef818c7549a896371cbb1f64fec6) | Firewarden | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 玩家的卡賓槍 | 移除原手臂、重排零件、調整貼圖亮度 |
 | [Fps arms](https://sketchfab.com/3d-models/fps-arms-9452ce4cddde4110a4fd73e555a8e412) | bumstrum（DJMaesen） | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 玩家的手臂與手套 | 重新擺姿勢、貼圖壓暗 |
 | [RPG-7](https://sketchfab.com/3d-models/01c0fa7bb9e0439cac27264b3119a3fd) | Tactical_Beard | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 火箭筒 | 減面、貼圖重新打包、拆出彈頭 |
 | [T-34 85 Tank](https://sketchfab.com/3d-models/ca24cc254922473a91ec213aebd83292) | julianrijken | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 第四章的戰車與燒毀殘骸 | 拆成車體、砲塔、砲管與履帶，重新上迷彩與泥、烘焙貼圖，加上感測眼 |
 
-瞄準鏡（`scope.glb`）是 `tools/weapon/scope.py` 自製的，狙擊槍（`sniper.glb`）是 `tools/weapon/sniper.py` 自製的，火焰槍（`flamer.glb`）是 `tools/weapon/flamer.py` 自製的遊戲道具，不仿任何實物。M4A1 與手臂的檔案取自 [IRONLINE](https://github.com/gokerabidine-gif/3d-fps) 整理過的 GLB；動作是程式算的，沒有用它從 Fab 範本取得的動作。
+瞄準鏡（`scope.glb`）是 `tools/weapon/scope.py` 自製的，狙擊槍（`sniper.glb`）是 `tools/weapon/sniper.py` 自製的。M4A1 與手臂的檔案取自 [IRONLINE](https://github.com/gokerabidine-gif/3d-fps) 整理過的 GLB；動作是程式算的，沒有用它從 Fab 範本取得的動作。
 
 ### 場景模型：CC BY 4.0（必須標示作者；修改：減面、貼圖縮小並重新打包、統一法線方向、重排光照貼圖座標）
 
@@ -354,8 +353,8 @@ M4A1、AK-47、兩支瞄具與 BAMEN 骨架取自 [IRONLINE](https://github.com/
 | [Hospital Bed](https://sketchfab.com/3d-models/f8c13a19e84343e7b644c19f7b9488d3) | loxfear | 第一、三章、多人地圖 |
 | [Hospital Stretcher](https://sketchfab.com/3d-models/a74239ec0dfe454a906c339071855d87) | gunnarcorrea | 第一、二章 |
 | [Industrial Work Light](https://sketchfab.com/3d-models/ff0abe17dc64498191bb41c905d00ab0) | denis_cliofas | 第三章 |
-| [Laboratory / Hospital Troly](https://sketchfab.com/3d-models/7a520914b8cd429fb5972b01ee219814) | ferofluid | 第一、二、三章、多人地圖 |
-| [Locker](https://sketchfab.com/3d-models/ed00cf5ea92741eab1d9ce1371681618) | loichuet1 | 第一、三章、多人地圖 |
+| [Laboratory / Hospital Troly](https://sketchfab.com/3d-models/7a520914b8cd429fb5972b01ee219814) | ferofluid | 第一、二、三、五章、多人地圖 |
+| [Locker](https://sketchfab.com/3d-models/ed00cf5ea92741eab1d9ce1371681618) | loichuet1 | 第一、三、五章、多人地圖 |
 | [Log Pile (Game Ready / 2K PBR)](https://sketchfab.com/3d-models/3f4205a30a7d4adda50c775fb8cce06c) | meerschaumdigital | 第四章 |
 | [Military box with ammunition PG-7V](https://sketchfab.com/3d-models/d3049e1b629b4af2a0cc62025cd7eee0) | vanidza | 第四章 |
 | [old boiler](https://sketchfab.com/3d-models/376cab2e7b9c4434b047e5d2b7a77116) | Lulaa | 第三章 |
@@ -363,57 +362,69 @@ M4A1、AK-47、兩支瞄具與 BAMEN 骨架取自 [IRONLINE](https://github.com/
 | [Old Pipe Valve](https://sketchfab.com/3d-models/9883eac239314cb6abb1583e0e200c29) | lpfeffer | 第三章 |
 | [Old Radiator](https://sketchfab.com/3d-models/8a1a2e0263aa401591c1e87d824a79ef) | thethieme | 第一、二章、多人地圖 |
 | [Old Sink](https://sketchfab.com/3d-models/4e8ce1e067b6426494cf724dbe4e0f71) | shedmon | 第一、二、三章、多人地圖 |
-| [Old Soviet Transformer Low-Poly](https://sketchfab.com/3d-models/13124cf4ef264a2eabe79b92679d6d49) | MrUnityCreations | 第三章、多人地圖 |
+| [Old Soviet Transformer Low-Poly](https://sketchfab.com/3d-models/13124cf4ef264a2eabe79b92679d6d49) | MrUnityCreations | 第三、五章、多人地圖 |
 | [Operating Table](https://sketchfab.com/3d-models/e3a4512227d34b098e2ef0d11c8a80fd) | shashkinv1ad | 第一章、多人地圖 |
 | [PE-77-D Generator](https://sketchfab.com/3d-models/05cb0187751541f195d8b7cf3c4736ef) | krambulini | 第三章 |
 | [Rusty Filing Cabinet](https://sketchfab.com/3d-models/619484b78fbe449ea5c0cdb68e8f2bd6) | pamikoe | 第一、三章 |
 | [Rusty Wheelbarrow](https://sketchfab.com/3d-models/2be2971dbfa742c292bfff11451d5bb8) | MrM0lten | 第三章 |
-| [Stretcher](https://sketchfab.com/3d-models/bd69f5a963714cb2b2c08ee098a03aab) | Odlab | 第一、二、三章、多人地圖 |
+| [Stretcher](https://sketchfab.com/3d-models/bd69f5a963714cb2b2c08ee098a03aab) | Odlab | 第一、二、三、五章、多人地圖 |
 | [Tank Trap](https://sketchfab.com/3d-models/483a5b9634b541c18180936ef434a522) | Killian_Delias | 第四章 |
-| [Wheelchair](https://sketchfab.com/3d-models/54911b7d81a44991804c87c6fc58c4df) | maxencerouillet | 第一、二、三章、多人地圖 |
+| [Wheelchair](https://sketchfab.com/3d-models/54911b7d81a44991804c87c6fc58c4df) | maxencerouillet | 第一、二、三、五章、多人地圖 |
 
 ### 場景模型：Poly Haven（CC0）
 
 | 素材 | 作者 | 出現在 |
 |---|---|---|
-| [Ammo Box](https://polyhaven.com/a/ammo_box) | DanKit | 第四章 |
+| [Ammo Box](https://polyhaven.com/a/ammo_box) | DanKit | 第四、五章 |
 | [Arm Chair 01](https://polyhaven.com/a/ArmChair_01) | Kirill Sannikov | 第二章 |
-| [Barrel_01](https://polyhaven.com/a/Barrel_01) | Jorge Camacho | 第一、二、三、四章、多人地圖 |
-| [Cardboard Box 01](https://polyhaven.com/a/cardboard_box_01) | Rahul Chaudhary | 第一、二、三章 |
+| [Barrel_01](https://polyhaven.com/a/Barrel_01) | Jorge Camacho | 第一、二、三、四、五章、多人地圖 |
+| [Cardboard Box 01](https://polyhaven.com/a/cardboard_box_01) | Rahul Chaudhary | 第一、二、三、五章 |
 | [Chandelier 03](https://polyhaven.com/a/Chandelier_03) | Kirill Sannikov | 第二章 |
+| [Concrete Road Barrier 02](https://polyhaven.com/a/concrete_road_barrier_02) | Amal Kumar | 第五章 |
+| [Covered Car](https://polyhaven.com/a/covered_car) | MP | 第五章 |
 | [Dead Tree Trunk 02](https://polyhaven.com/a/dead_tree_trunk_02) | Jenelle van Heerden、Rico Cilliers | 第四章 |
 | [Dry Branches Medium 01](https://polyhaven.com/a/dry_branches_medium_01) | Rico Cilliers | 第四章 |
-| [Medical Box](https://polyhaven.com/a/medical_box) | Ulan Cabanilla | 第一、二、三章 |
+| [Medical Box](https://polyhaven.com/a/medical_box) | Ulan Cabanilla | 第一、二、三、五章 |
 | [Metal Jerrycan Green](https://polyhaven.com/a/metal_jerrycan_green) | Ulan Cabanilla | 第四章 |
 | [Metal Office Desk](https://polyhaven.com/a/metal_office_desk) | Ulan Cabanilla | 第一、二、三章、多人地圖 |
+| [Metal Trash Can](https://polyhaven.com/a/metal_trash_can) | GurJas Studios | 第五章 |
 | [Old Military Crate](https://polyhaven.com/a/old_military_crate) | Jack Mavar | 第四章 |
 | [Painted Wooden Bench](https://polyhaven.com/a/painted_wooden_bench) | Kirill Sannikov | 第二章、多人地圖 |
 | [Painted Wooden Cabinet](https://polyhaven.com/a/painted_wooden_cabinet) | Kirill Sannikov | 第一、二、三章、多人地圖 |
 | [Painted Wooden Cabinet 02](https://polyhaven.com/a/painted_wooden_cabinet_02) | Kirill Sannikov | 第一章、多人地圖 |
 | [Painted Wooden Chair 01](https://polyhaven.com/a/painted_wooden_chair_01) | Kuutti Siitonen | 第一、二、三章 |
 | [Painted Wooden Sofa](https://polyhaven.com/a/painted_wooden_sofa) | Kirill Sannikov | 第二章 |
+| [Plastic Crate 02](https://polyhaven.com/a/plastic_crate_02) | Fabi_G | 第五章 |
+| [Plastic Monobloc Chair 01](https://polyhaven.com/a/plastic_monobloc_chair_01) | Kuutti Siitonen | 第五章 |
 | [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen | 第四章 |
 | [Root Cluster 01](https://polyhaven.com/a/root_cluster_01) | Jenelle van Heerden、Rico Cilliers | 第四章 |
 | [School Chair 01](https://polyhaven.com/a/SchoolChair_01) | Ethan Place | 第一、二、四章 |
-| [Steel Frame Shelves 01](https://polyhaven.com/a/steel_frame_shelves_01) | James Ray Cock | 第一、二、三章 |
+| [Security Camera 01](https://polyhaven.com/a/security_camera_01) | Alexander Otterbeck、Yann Kervran | 第五章 |
+| [Steel Frame Shelves 01](https://polyhaven.com/a/steel_frame_shelves_01) | James Ray Cock | 第一、二、三、五章 |
+| [Street Lamp 02](https://polyhaven.com/a/street_lamp_02) | Josh Dean | 第五章 |
+| [Trashbag](https://polyhaven.com/a/trashbag) | Benny Weimer | 第五章 |
 | [Tree Stump 01](https://polyhaven.com/a/tree_stump_01) | Rob Tuytel | 第四章 |
 | [Tree Stump 02](https://polyhaven.com/a/tree_stump_02) | Rob Tuytel | 第四章 |
+| [Utility Box 02](https://polyhaven.com/a/utility_box_02) | James Ray Cock | 第五章 |
 | [Vintage Grandfather Clock 01](https://polyhaven.com/a/vintage_grandfather_clock_01) | Yann Kervran、James Ray Cock | 第二章 |
 | [Vintage Radio Transceiver](https://polyhaven.com/a/vintage_radio_transceiver) | Mateusz Sadek | 第二章 |
-| [Vintage Suitcase](https://polyhaven.com/a/vintage_suitcase) | Maximilian Schuster | 第二章 |
-| [Wooden Bookshelf Worn](https://polyhaven.com/a/wooden_bookshelf_worn) | Ulan Cabanilla | 第二章 |
-| [Wooden Military Crate](https://polyhaven.com/a/wooden_military_crate) | Prabhjinder Singh | 第一、二、三、四章、多人地圖 |
+| [Vintage Suitcase](https://polyhaven.com/a/vintage_suitcase) | Maximilian Schuster | 第二、五章 |
+| [Water Manhole Cover](https://polyhaven.com/a/water_manhole_cover) | Raunox | 第五章 |
+| [Wooden Bookshelf Worn](https://polyhaven.com/a/wooden_bookshelf_worn) | Ulan Cabanilla | 第二、五章 |
+| [Wooden Military Crate](https://polyhaven.com/a/wooden_military_crate) | Prabhjinder Singh | 第一、二、三、四、五章、多人地圖 |
 
 ### 掃描材質：Poly Haven（CC0）
 
 | 素材 | 作者 | 用在 |
 |---|---|---|
+| [Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | 第五章的柏油路 |
 | [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | Rob Tuytel | 樹皮 |
 | [Blue Plaster Weathered](https://polyhaven.com/a/blue_plaster_weathered) | Amal Kumar | 牆面 |
 | [Brown Mud 02](https://polyhaven.com/a/brown_mud_02) | Rob Tuytel | 戰車的泥 |
 | [Brown Mud 03](https://polyhaven.com/a/brown_mud_03) | Rob Tuytel | 泥地、戰車的泥 |
 | [Concrete Debris](https://polyhaven.com/a/concrete_debris) | Amal Kumar | 碎料 |
 | [Concrete Floor Damaged 01](https://polyhaven.com/a/concrete_floor_damaged_01) | Rob Tuytel | 水泥地 |
+| [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) | Charlotte Baglioni | 第五章的人行道與屋頂 |
 | [Concrete Wall 006](https://polyhaven.com/a/concrete_wall_006) | Dario Barresi、Charlotte Baglioni | 碉堡水泥 |
 | [Damaged Plaster](https://polyhaven.com/a/damaged_plaster) | Amal Kumar | 牆面 |
 | [Dirty Concrete](https://polyhaven.com/a/dirty_concrete) | Rob Tuytel | 水泥、戰車的雨痕 |
@@ -422,7 +433,9 @@ M4A1、AK-47、兩支瞄具與 BAMEN 骨架取自 [IRONLINE](https://github.com/
 | [Hessian 230](https://polyhaven.com/a/hessian_230) | colormass、Rico Cilliers | 沙包 |
 | [Leaves Forest Ground](https://polyhaven.com/a/leaves_forest_ground) | Dario Barresi、Dimitrios Savva | 落葉地 |
 | [Mud Forest](https://polyhaven.com/a/mud_forest) | eye-candy.xyz | 林地土 |
+| [Painted Metal Shutter](https://polyhaven.com/a/painted_metal_shutter) | Dario Barresi、Rico Cilliers、Charlotte Baglioni | 第五章的鐵捲門 |
 | [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) | Dimitrios Savva | 牆面剝漆 |
+| [Rectangular Facade Tiles](https://polyhaven.com/a/rectangular_facade_tiles) | Charlotte Baglioni | 第五章的外牆磁磚 |
 | [Rough Wood](https://polyhaven.com/a/rough_wood) | Rob Tuytel | 壕溝原木 |
 | [Rubble](https://polyhaven.com/a/rubble) | Amal Kumar | 瓦礫 |
 | [Rust Coarse 01](https://polyhaven.com/a/rust_coarse_01) | Dimitrios Savva、Rico Cilliers | 鏽、戰車的鏽 |

@@ -19,6 +19,7 @@ const ZONES = {
   corridor: { size: [2.8, 3.2, 34], rt: [1.5, 1.45, 1.1, 0.5], refl: 0.86, early: 0.22, wet: -8, amb: 'amb_corridor' },
   hall: { size: [18, 8, 26], rt: [2.8, 2.5, 1.8, 0.8], refl: 0.84, early: 0.20, wet: -7.5, amb: 'amb_corridor', ambRate: 0.88 },
   basement: { size: [12, 3, 16], rt: [1.9, 1.6, 0.95, 0.4], refl: 0.82, early: 0.13, wet: -8, amb: 'amb_basement' },
+  city: { size: null, rt: [2.2, 2.0, 1.3, 0.6], refl: 0, early: 0.8, wet: -10, amb: 'amb_corridor', ambRate: 0.74 },
   outdoor: { size: null, rt: [1.5, 1.3, 0.8, 0.35], refl: 0, early: 0.7, wet: -12, amb: 'amb_forest' },
 };
 
@@ -28,6 +29,7 @@ const AMBIENT = {
   corridor: [['drip', 6, 15, 4, 14, -1.4, -1], ['groan_metal', 28, 60, 12, 26, 0, 2], ['pipe_knock', 18, 45, 8, 22, 1, 2], ['creak_wood', 24, 50, 6, 16, -1, 1]],
   hall: [['drip', 5, 14, 4, 14, -1.4, -1], ['wind_gust', 14, 34, 8, 16, 2, 6], ['groan_metal', 30, 70, 10, 24, 2, 6], ['creak_wood', 18, 40, 6, 16, 0, 4]],
   basement: [['drip', 2, 7, 3, 10, -1.4, -1], ['pipe_knock', 8, 22, 5, 16, 0, 2], ['steam_burst', 14, 36, 5, 14, 0, 2], ['groan_metal', 30, 70, 8, 18, 0, 2]],
+  city: [['drip', 2, 6, 3, 10, -1.4, 1], ['spark', 14, 38, 6, 16, 2, 5], ['groan_metal', 30, 70, 14, 30, 3, 9], ['wind_gust', 10, 26, 8, 18, 3, 8], ['rumble_far', 20, 50, 35, 60, 0, 6]],
   outdoor: [['branch', 9, 24, 6, 18, -1, 5], ['wind_gust', 9, 22, 8, 18, 2, 6], ['crow', 28, 75, 18, 40, 6, 14], ['owl', 50, 110, 18, 36, 5, 10], ['rumble_far', 35, 90, 35, 60, 0, 6]],
 };
 
@@ -506,7 +508,7 @@ export class AudioEngine {
     if (id === 'tank') return this._shot('tank_fire', 'tank_fire_far', pos ?? this.pos, 45, 110, { gain });
     const n = suppressed ? 'gun_sup' : `gun_${id}`;
     if (!self) return suppressed ? this.play('gun_sup_near', { pos, gain, delay: Math.min(0.3, dist(V(pos), this.pos) / 343) }) : this._shot(`${n}_near`, `${n}_far`, pos, 12, 45, { gain });
-    const out = this.zone === 'outdoor' && !suppressed;
+    const out = (this.zone === 'outdoor' || this.zone === 'city') && !suppressed;
     this._selfShot?.stop(0.09);        // 連發時前一槍的低頻尾巴疊起來會糊成一片
     this._selfShot = this.play(`${n}_self`, { gain: out ? gain * 1.3 : gain });       // 戶外少了牆面反射，補回份量
     this.play(`gun_${id}_mech`, { delay: 0.012, pan: 0.16, gain: gain * 1.5 });

@@ -25,4 +25,5 @@ def make(out,i,sz=1024,sat=.6,mean=None,flat=.55,tint=(1,1,1),con=1.,rot=False):
     wr(out,np.dstack([srgb(np.clip(c,0,1)),norm01(h)]),90); wr(out+'_n',np.dstack([n[...,0],n[...,1],a[...,1],a[...,0]]),91); print('  平均反照率',np.round(c.reshape(-1,3).mean(0),3))
 J=dict(l4_soil=lambda n:make(n,'mud_forest',sat=.30,mean=.085,tint=(1.02,1,.95)), l4_leaf=lambda n:make(n,'leaves_forest_ground',sat=.26,mean=.140,tint=(1.03,1,.92),con=1.08), l4_mud=lambda n:make(n,'brown_mud_03',sat=.45,mean=.095,tint=(1.02,1,.95)),
   l4_log=lambda n:make(n,'rough_wood',sat=.80,mean=.185,flat=.35,tint=(1.10,1,.80),con=1.15), l4_bark=lambda n:make(n,'bark_brown_02',sat=.28,mean=.085,flat=.5,con=1.1), l4_conc=lambda n:make(n,'concrete_wall_006',sat=.5,mean=.20,flat=.3), l4_sack=lambda n:make(n,'hessian_230',sat=.42,mean=.150,flat=.5,tint=(1.04,1,.86),con=1.1))
-for k in sys.argv[1:] or J: J[k](k)
+if __name__=='__main__':
+  for k in sys.argv[1:] or J: J[k](k)

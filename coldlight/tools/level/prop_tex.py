@@ -1,5 +1,5 @@
-"""道具貼圖 png → webp（1024 / 512）。"""
-import cv2,glob,os
+"""道具貼圖 png → webp（1024 / 512）。後面加名稱就只轉那幾件。"""
+import cv2,glob,os,sys
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 R=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
@@ -24,5 +24,5 @@ def f(p):
     # 道具的 V 向下（貼圖不翻轉），著色器要的是「影像往下為 +y」；外部模型兩種慣例都有，逐張檢定後統一
     if p.endswith('_n.png') and sum(np.sign(corr(cv2.resize(a,None,fx=1/k,fy=1/k,interpolation=cv2.INTER_AREA)) if k>1 else corr(a)) for k in (1,2,4))>0: a[...,1]=255-a[...,1]
     o=f'{R}/public/assets/tex/props/{os.path.basename(p)[:-4]}.webp'; cv2.imwrite(o,a[...,:3] if p.endswith('_c.png') else a,[cv2.IMWRITE_WEBP_QUALITY,88 if p.endswith('_c.png') else 86]); return os.path.getsize(o)
-with ThreadPoolExecutor(8) as ex: s=list(ex.map(f,glob.glob(R+'/bake/props/*.png')))
+with ThreadPoolExecutor(8) as ex: s=list(ex.map(f,[p for p in glob.glob(R+'/bake/props/*.png') if not sys.argv[1:] or os.path.basename(p)[:-6] in sys.argv[1:]]))
 print(len(s),'files',sum(s)//1024,'KB')
