@@ -1,0 +1,11 @@
+// 會不會跳出地圖、跳過還沒打開的門：讓玩家在每一關亂跑亂跳，記下站到了哪些「導航到不了」的地方。
+// 用法：node tools/test/escape.mjs [關卡 …] [--min=40] [--mod=../../src/game/player.js]
+import { Sim } from '../../server/sim.mjs'; import fs from 'node:fs';
+const A = process.argv.slice(2), opt = (k, d) => A.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, ids = A.filter(a => !a.startsWith('--')), MIN = +opt('min', 40), { Player } = await import(opt('mod', '../../src/game/player.js')); let fail = 0;
+let a = 7; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const D = fs.readdirSync(new URL('../../public/assets/levels/', import.meta.url)).filter(d => d.length === 2);
+for (const id of ids.length ? ids : D) {
+  const s = await Sim.open(id), N = s.nav, W = s.phys.world, p = new Player(s.phys, s.world), H = s.meta.terrain || s.meta.hf, main = []; for (let k = 0; k < N.free.length; k++) if (N.free[k] && N.area[k] === N.main) main.push(k); p.safeY = (x, z) => N.height(x, z); p.inside = (x, z) => N.floor(x, z) !== null; p.minY = -50; const out = new Map(), other = new Map();
+  for (let r = 0; r < MIN * 2; r++) { const k = main[R() * main.length | 0]; p.spawn(N.cx(k % N.w), N.cz(Math.floor(k / N.w)), R() * 360); const x0 = p.pos.x, z0 = p.pos.z; let turn = 0; const I = { x: 0, y: 1, lx: 0, ly: 0, run: true }, io = {}; for (let t = 0; t < 30 * 60; t++) { if (--turn < 0) { turn = 30 + R() * 150; p.yaw = R() * 6.283; I.x = R() < .3 ? R() * 2 - 1 : 0; } io.jumpPressed = p.speed < 1.5 ? R() < .2 : R() < .01; p.update(1 / 60, I, io); if (!(t % 60)) W.step(); if (!p.ground || t % 6) continue; const f = N.floor(p.pos.x, p.pos.z), key = `${Math.round(p.pos.x)},${Math.round(p.pos.z)}`, L = f === null || p.pos.y < f - .6 ? out : (() => { const c = N.id(p.pos.x, p.pos.z); return N.free[c] && N.area[c] !== N.main && Math.abs(p.pos.y - N.Y[c]) < .25 && N.areaSize[N.area[c]] > 24 ? other : null; })(); if (L && !L.has(key)) L.set(key, `${p.pos.y.toFixed(1)}`); if (p.pos.y < -5) break; } }
+  console.log(`${id}　範圍外 ${out.size} 處　隔開的區域 ${other.size} 處`, [...out].slice(0, 14).map(q => q.join(':')).join(' '), '｜', [...other].slice(0, 14).map(q => q.join(':')).join(' ')); s.close();
+}

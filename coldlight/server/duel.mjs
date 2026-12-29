@@ -1,6 +1,6 @@
 // 對戰：各自為戰，先到分數或時間到就結束。命中由開槍的人判定，傷害表由這裡決定。
 import * as THREE from 'three';
-import { ruleOf, DUEL } from '../src/net/proto.js'; import { Rival } from '../src/net/rival.js'; import { METEOR } from '../src/game/meteor.js'; import { HYDRA, KIND } from '../src/game/hydra.js';
+import { ruleOf, DUEL, SIDEARM } from '../src/net/proto.js'; import { Rival } from '../src/net/rival.js'; import { METEOR } from '../src/game/meteor.js'; import { HYDRA, KIND } from '../src/game/hydra.js';
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export class Duel {
   constructor(room, sim, def) { this.room = room; this.sim = sim; this.def = def; this.R = ruleOf(def); this.t = this.R.sec; this.wait = 4; this.used = []; this.time = 0; this.spells = []; this.watch = def.spawns.map(q => [q[0], q[1]]); }
@@ -42,7 +42,7 @@ export class Duel {
     this.time += dt; if (this.wait > 0) { this.wait -= dt; if (this.wait <= 0) this.sim.emit(this.info()); } else this.t -= dt; this.sim.dir.time += dt; for (const p of this.room.active()) { p.guard = Math.max(0, (p.guard || 0) - dt); if (p.dead && (p.bleed -= dt) <= 0) { p.dead = false; p.guard = this.R.guard; this.room.put(p, this.place(p)); if (p.ai) this.show(p); } } this.bots(dt, this.room.active());
     if (this.t <= 0 || [...this.room.players.values()].some(p => p.score?.k >= this.R.score)) this.done = { time: Math.round(this.time) };
   }
-  hit(p, m) { const q = this.room.players.get(m.to); if (this.wait > 0 || !q || q === p || q.dead || p.dead || q.guard > 0 || q.away) return; const d = m.b ? this.R.melee : this.R.dmg[m.part] || this.R.dmg.torso; this.sim.emit({ k: 'ow', to: q.id, by: p.id, d, part: m.part, p: [p.seat.pos.x, p.seat.cam.y, p.seat.pos.z], w: m.b ? 'melee' : 'bullet' }); if (q.ai) { q.ai.hurt(d, p.mark, m.part || 'torso'); } }
+  hit(p, m) { const q = this.room.players.get(m.to); if (this.wait > 0 || !q || q === p || q.dead || p.dead || q.guard > 0 || q.away) return; const T = (this.def.rule !== 'snipe' && SIDEARM[m.w]) || this.R.dmg, d = m.b ? this.R.melee : T[m.part] || T.torso; this.sim.emit({ k: 'ow', to: q.id, by: p.id, d, part: m.part, p: [p.seat.pos.x, p.seat.cam.y, p.seat.pos.z], w: m.b ? 'melee' : m.w === 2 && T !== this.R.dmg ? 'fire' : 'bullet' }); if (q.ai) { q.ai.hurt(d, p.mark, m.part || 'torso'); } }
   down(p, m) { if (p.dead) return; p.dead = true; p.bleed = this.R.back; p.score.d++; const q = this.room.players.get(m.by); if (q && q !== p) { q.score.k++; if (m.part === 'head') q.score.h++; } this.sim.emit({ k: 'frag', id: p.id, by: q ? q.id : 0, part: m.part, sec: this.R.back }); this.sim.emit(this.info()); }
   revive() {}
 }

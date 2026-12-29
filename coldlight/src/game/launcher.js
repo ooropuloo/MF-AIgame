@@ -19,21 +19,17 @@ export class Launcher {
   snapshot() { return { own: this.own, n: this.own ? Math.max(2, this.total) : 0 }; }
   get total() { return this.n + (this.loaded ? 1 : 0); }
   chamber() { if (!this.loaded && this.n > 0) { this.n--; this.loaded = true; } this.g.vm.round.visible = this.loaded; }
-  equip(on) { this.on = on; this.g.vm.setWeapon(on ? 'rpg' : this.g.combat?.s?.id || 'm4'); }
+  equip(on) { this.on = on; this.g.vm.setWeapon(on ? 'rpg' : this.g.combat?.model || 'm4'); }
   /** 拿到火箭筒，附 n 發，並且直接換到手上。 */
-  give(n = 2) { this.own = true; this.add(n); this.chamber(); if (!this.on) this.swap(); }
+  give(n = 2) { this.own = true; this.add(n); this.chamber(); if (!this.on) this.g.combat.want('rpg'); }
   add(n) { const k = Math.min(n, MAX - this.total); this.n += Math.max(0, k); return Math.max(0, k); }
-  swap() {
-    const { g } = this; if (!this.own || g.combat.busy) return; if (!this.on && !this.total) { g.hud.toast('沒有火箭彈'); g.audio.play('ui_deny'); return; } g.vm.play('holster'); g.audio.play('cloth', { gain: .7 });
-  }
   onAct(ev) {
-    const { g } = this; if (ev === 'swap') { this.equip(!this.on); if (this.on) this.chamber(); g.vm.play('draw'); g.audio.play('weapon_draw', { gain: .8 }); }
-    else if (ev === 'rocket_in') g.audio.play('sniper_bolt_open', { gain: .7 }); else if (ev === 'rocket_full') { this.chamber(); g.audio.play('lmg_mag_in', { gain: .9 }); }
+    const { g } = this; if (ev === 'rocket_in') g.audio.play('sniper_bolt_open', { gain: .7 }); else if (ev === 'rocket_full') { this.chamber(); g.audio.play('lmg_mag_in', { gain: .9 }); }
   }
-  /** 拿在手上時每格呼叫：扣扳機、自動裝填，全打完就換回卡賓槍。 */
+  /** 拿在手上時每格呼叫：扣扳機、自動裝填，全打完就換回原本那一把。 */
   trigger(dt, io) {
-    const { g } = this, busy = g.combat.busy; if (busy) return; if (io.fireHit && !g.player.running) { if (this.loaded) { this.fire(); return; } if (!this.n) { g.audio.play('carbine_dry'); g.hud.toast('火箭彈用完了'); this.swap(); return; } }
-    if (!this.loaded && (this.wait -= dt) <= 0) { if (this.n) g.vm.play('rpg_reload', g.combat.s.reload); else this.swap(); }
+    const { g } = this, busy = g.combat.busy; if (busy) return; if (io.fireHit && !g.player.running) { if (this.loaded) { this.fire(); return; } if (!this.n) { g.audio.play('carbine_dry'); g.hud.toast('火箭彈用完了'); g.combat.want(g.combat.cur); return; } }
+    if (!this.loaded && (this.wait -= dt) <= 0) { if (this.n) g.vm.play('rpg_reload', g.combat.s.reload); else g.combat.want(g.combat.cur); }
   }
   fire() {
     const { g } = this, { vm, player: p, audio, e } = g, q = e.cam.quaternion; this.loaded = false; this.wait = .55; vm.round.visible = false; g.stats.shots++;
