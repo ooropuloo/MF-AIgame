@@ -30,7 +30,7 @@ export class Items {
       it.t += dt; if (it.type === 'intel' || Math.hypot(it.p.x - p.pos.x, it.p.z - p.pos.z) > 1.15 || Math.abs(it.p.y - p.pos.y) > 1.5) continue;
       if (it.type === 'rocket') { if (!g.rpg?.own) continue; const n = g.rpg.add(it.n || 2); if (!n) { this.full('火箭彈已滿'); continue; } g.hud.toast(`火箭彈 +${n}`); g.audio.play('pickup_ammo'); }
       else if (it.type === 'nade') { if (c.grenades >= c.s.nadeMax) { this.full('手榴彈已滿'); continue; } const n = Math.min(2, c.s.nadeMax - c.grenades); c.grenades += n; g.hud.toast(`手榴彈 +${n}`); g.audio.play('pickup_item'); }
-      else { if (c.reserve >= c.s.max) { this.full('彈藥已滿'); continue; } const n = Math.min(it.type === 'ammo' ? 90 : it.n || 30, c.s.max - c.reserve); c.reserve += n; g.hud.toast(`彈藥 +${n}`); g.audio.play('pickup_ammo'); }
+      else { if (!c.supply(it.type === 'ammo' ? 90 : it.n || 30)) { this.full('彈藥已滿'); continue; } g.hud.toast(c.lastGain ? `${c.s.jet ? '燃料' : '彈藥'} +${c.lastGain}` : '補了其他武器的彈藥'); g.audio.play('pickup_ammo'); }
       this.take(it);
     }
     let best = null, bd = .62; for (const u of this.uses) { d.subVectors(u.p, p.cam); const L = Math.hypot(d.x, d.z); if (L > u.r) continue; const near = u.near && Math.abs(d.y) < (u.near === true ? 9 : u.near), k = Math.max(d.normalize().dot(p.fwd), near ? .63 : -1); if (k > bd) { bd = k; best = u; } }

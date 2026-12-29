@@ -1,19 +1,19 @@
 import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = THREE.MathUtils.clamp, damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), smooth = t => t * t * (3 - 2 * t);
-const R = .29, HS = 1.74, HC = 1.12, EYE_S = 1.62, EYE_C = .98;
+const R = .29, REACH = 1.28, HS = 1.74, HC = 1.12, EYE_S = 1.62, EYE_C = .98;
 
 export class Player {
   constructor(phys, world) {
     this.phys = phys; this.world = world; const { RAPIER: K } = phys; this.pos = V(); this.vel = V(); this.yaw = 0; this.pitch = 0; this.recoil = V(); this.recoilV = V(); this.punch = V(); this.punchV = V(); this.h = HS; this.eye = EYE_S; this.crouch = 0; this.crouching = false; this.ground = true; this.air = 0; this.ads = 0; this.sprint = 0; this.step = 0; this.dip = 0; this.dipV = 0; this.fov = 62; this.trauma = 0; this.t = 0; this.look = [0, 0];
     this.maxHp = 100; this.hp = 100; this.regenWait = 0; this.mod = { speed: 1, regen: 1, dmg: 1 }; this.dead = false; this.body = phys.world.createRigidBody(K.RigidBodyDesc.kinematicPositionBased()); this.col = phys.world.createCollider(K.ColliderDesc.capsule(HS / 2 - R, R).setCollisionGroups(phys.GROUP.PLAYER), this.body); this.cc = phys.world.createCharacterController(.02); this.cc.enableSnapToGround(.28); this.cc.setMaxSlopeClimbAngle(50 * D); this.cc.setSlideEnabled(true); this.cam = V(0, EYE_S, 0); this.fwd = V(0, 0, -1); this.speed = 0; this.running = false; this.bobY = 0; this.lift = 0;
   }
-  /** 掉出地板時的保底；換關時由主程式指定 */
-  minY = -.5; safeY = () => 0;
+  /** 掉出地板時的保底；inside：這個位置在不在關卡範圍內（不准翻到場外）。換關時由主程式指定 */
+  minY = -.5; safeY = () => 0; inside = () => true;
   /** 上坡補償（0 不補、1 補滿）：碰撞修正會把上坡的水平速度吃掉三分之二，大樓梯在火線下的關卡由任務腳本打開。 */
-  climb = 0; rise = 0; tryT = 0; tryN = 0; hop = 0;
+  climb = 0; rise = 0; tryT = 0; tryN = 0; hop = 0; from = 0; over = null;
   /** 倒下時鏡頭歪幾度；peek：多人連線倒在地上等人救的時候還能轉頭看 */
-  tilt = 52; peek = false; chill = 0;
-  spawn(x, z, yaw = 0) { this.pos.set(x, this.safeY(x, z) + .02, z); this.vel.set(0, 0, 0); this.yaw = yaw * D; this.pitch = 0; this.hp = this.maxHp; this.dead = false; this.chill = 0; this.crouching = false; this.crouch = 0; this.trauma = 0; this.recoil.set(0, 0, 0); this.recoilV.set(0, 0, 0); this.punch.set(0, 0, 0); this.punchV.set(0, 0, 0); this.ads = 0; this.sprint = 0; this.regenWait = 0; this.speed = 0; this.running = false; this.bobY = 0; this.dip = this.dipV = 0; this.fall = 0; this.air = 0; this.lift = 0; this.sync(); }
+  tilt = 52; peek = false; chill = 0; gear = 1;
+  spawn(x, z, yaw = 0) { this.pos.set(x, this.safeY(x, z) + .02, z); this.vel.set(0, 0, 0); this.yaw = yaw * D; this.pitch = 0; this.hp = this.maxHp; this.dead = false; this.chill = 0; this.crouching = false; this.crouch = 0; this.trauma = 0; this.recoil.set(0, 0, 0); this.recoilV.set(0, 0, 0); this.punch.set(0, 0, 0); this.punchV.set(0, 0, 0); this.ads = 0; this.sprint = 0; this.regenWait = 0; this.speed = 0; this.running = false; this.bobY = 0; this.dip = this.dipV = 0; this.fall = 0; this.air = 0; this.lift = 0; this.over = null; this.hop = 0; this.sync(); }
   sync() { const c = { x: this.pos.x, y: this.pos.y + this.h / 2, z: this.pos.z }; this.body.setTranslation(c, true); this.body.setNextKinematicTranslation(c); this.col.setTranslation(c); }
   /** 站起來前先看頭上有沒有空間。 */
   canStand() { return !this.world.cast(V(this.pos.x, this.pos.y + this.h - .1, this.pos.z), V(0, 1, 0), HS - this.h + .16, false); }
@@ -23,19 +23,28 @@ export class Player {
     const top = y0 - r.timeOfImpact, up = top - p.y; if (up < .05 || up > .35 || r.normal.y < .7) return 0; const cast = (y, d, L) => W.castShape({ x: p.x, y: y + h / 2, z: p.z }, I, d, this.col.shape, 0, L, false, undefined, g, this.col);
     if (cast(p.y + .03, { x: 0, y: 1, z: 0 }, up)) return 0; const f = cast(top + .04, { x: dx, y: 0, z: dz }, .14); return f && f.normal1.x * dx + f.normal1.z * dz < -.5 ? 0 : top;   // 只是側面擦到牆或橫木不算擋住
   }
+  /** 跳起來碰到前面的東西：起跳處往上 REACH 公尺以內、上面站得住也有空間，就撐上去。回傳上緣高度，撐不到回傳 0。 */
+  grab(dx, dz) {
+    const { pos: p, h } = this, { world: W, RAPIER: K, GROUP: { PLAYER: g } } = this.phys, I = { x: 0, y: 0, z: 0, w: 1 }, y0 = this.from + REACH + .25, cast = (y, d, L) => W.castShape({ x: p.x, y: y + h / 2, z: p.z }, I, d, this.col.shape, 0, L, false, undefined, g, this.col); let top = -1e9; if (![.5, .8, 1.1].some(q => this.inside(p.x + dx * q, p.z + dz * q))) return 0;
+    for (const q of [.32, .36, .41, .47]) { const r = W.castRayAndGetNormal(new K.Ray({ x: p.x + dx * q, y: y0, z: p.z + dz * q }, { x: 0, y: -1, z: 0 }), REACH + .25, true, undefined, g, this.col); if (r && r.normal.y > .7 && r.timeOfImpact > .01) top = Math.max(top, y0 - r.timeOfImpact); }   // 欄杆只有幾公分寬，要密一點找
+    if (top - p.y < .05 || top - this.from > REACH || cast(p.y + .02, { x: 0, y: 1, z: 0 }, top + .05 - p.y)) return 0; const f = cast(top + .05, { x: dx, y: 0, z: dz }, .22); return f && f.normal1.x * dx + f.normal1.z * dz < -.5 ? 0 : top;
+  }
   update(dt, I, io) {
     this.t += dt; const m = this.dead ? { x: 0, y: 0, lx: this.peek ? I.lx : 0, ly: this.peek ? I.ly : 0, run: false } : I, k = 1 - this.ads * (1 - (io.adsSens ?? .52)); this.look[0] = -m.lx * k; this.look[1] = -m.ly * k; this.yaw += this.look[0] * D; this.pitch = clamp(this.pitch + this.look[1] * D, -1.48, 1.48);
     if (io.crouchPressed) this.crouching = !this.crouching || !this.canStand(); if (this.crouching && (io.jumpPressed || (m.run && m.y > .5 && !this.adsHeld)) && this.canStand()) this.crouching = false;   // 蹲著按跳：站起來同時跳。被隊友救起來時是蹲著的，只站起來會以為跳躍壞了
     const want = this.crouching ? 1 : 0; if (want < this.crouch && !this.canStand()) this.crouching = true; else this.crouch = clamp(this.crouch + Math.sign(want - this.crouch) * dt * 5.2, Math.min(want, this.crouch), Math.max(want, this.crouch)); const cs = smooth(this.crouch), h = HS + (HC - HS) * cs; if (Math.abs(h - this.h) > .004) { this.h = h; this.col.setHalfHeight(h / 2 - R); }
     const moving = Math.hypot(m.x, m.y), run = m.run && m.y > .45 && !this.crouching && !io.block && this.ads < .3; this.running = run && moving > .3; this.sprint = damp(this.sprint, this.running && this.ground ? 1 : 0, 9, dt); this.adsHeld = io.ads; this.ads = clamp(this.ads + ((io.ads && !this.running) ? 1 : -1) * dt / (io.adsTime ?? .20), 0, 1);
-    const sp = (this.running ? 5.5 : this.crouch > .5 ? 1.75 : 3.35) * (1 - .40 * this.ads) * this.mod.speed * (this.chill > 0 ? .55 : 1) * (m.y < -.1 ? .86 : 1) * Math.min(1, moving), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), n = moving || 1, wx = (m.x * cy - m.y * sy) / n * sp, wz = (-m.x * sy - m.y * cy) / n * sp, a = this.ground ? (moving ? 13 : 15) : 2.2; this.vel.x = damp(this.vel.x, wx, a, dt); this.vel.z = damp(this.vel.z, wz, a, dt);
-    if (io.jumpPressed && this.air < .10 && !this.dead && !this.crouching) { this.vel.y = 4.35; this.ground = false; this.air = 1; io.onJump?.(); } this.vel.y -= 13.2 * dt;
-    this.tryT -= dt; this.hop = moving > .3 && this.ground && this.vel.y < 0 ? this.hop - dt : 0; const free = this.hop > 0; this.sync(); const g = this.phys.GROUP.PLAYER; const up = this.ground && this.vel.y < 0 ? this.climb * this.rise * Math.hypot(this.vel.x, this.vel.z) : 0; this.cc.computeColliderMovement(this.col, { x: this.vel.x * dt, y: free ? 0 : (this.vel.y + up) * dt, z: this.vel.z * dt }, undefined, g); let mv = this.cc.computedMovement(); const was = this.ground, vy = this.vel.y; this.ground = this.cc.computedGrounded() || free;
+    const sp = (this.running ? 5.5 : this.crouch > .5 ? 1.75 : 3.35) * (1 - .40 * this.ads) * this.mod.speed * this.gear * (this.chill > 0 ? .55 : 1) * (m.y < -.1 ? .86 : 1) * Math.min(1, moving), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), n = moving || 1, wx = (m.x * cy - m.y * sy) / n * sp, wz = (-m.x * sy - m.y * cy) / n * sp, a = this.ground ? (moving ? 13 : 15) : 2.2; this.vel.x = damp(this.vel.x, wx, a, dt); this.vel.z = damp(this.vel.z, wz, a, dt);
+    if (io.jumpPressed && this.air < .10 && !this.dead && !this.crouching) { this.vel.y = 4.35; this.from = this.pos.y; this.ground = false; this.air = 1; io.onJump?.(); } this.vel.y -= 13.2 * dt; if (this.dead) this.over = null;
+    const O = this.over; if (O) { this.vel.y = 0; const up = this.pos.y < O.y - .001; this.vel.x = up ? 0 : O.x * O.v; this.vel.z = up ? 0 : O.z * O.v; this.ground = true; }   // 撐上去：先往上，再往前跨過邊緣
+    this.tryT -= dt; this.hop = moving > .3 && this.ground && this.vel.y < 0 ? this.hop - dt : 0; const free = this.hop > 0 || !!O; this.sync(); const g = this.phys.GROUP.PLAYER; const up = this.ground && this.vel.y < 0 ? this.climb * this.rise * Math.hypot(this.vel.x, this.vel.z) : 0; this.cc.computeColliderMovement(this.col, { x: this.vel.x * dt, y: free ? 0 : (this.vel.y + up) * dt, z: this.vel.z * dt }, undefined, g); let mv = this.cc.computedMovement(); const was = this.ground, vy = this.vel.y; this.ground = (this.cc.computedGrounded() && vy < .5) || free;   // 往上升的時候碰到旁邊的家具，引擎也會說踩到地；當真的話跳躍會被取消
     // 被矮階擋住：前面踩得上去就抬到階面高度，走上去之前先不受重力；正前方不行就輪流往左右偏一點找
     if (was && !free && moving > .3 && this.tryT <= 0 && Math.hypot(mv.x, mv.z) < .4 * sp * dt) { const L = Math.hypot(wx, wz) || 1, a = [0, .6, -.6][this.tryN % 3], s = Math.sin(a) / L, c = Math.cos(a) / L, top = this.ledge(wx * c - wz * s, wx * s + wz * c, .37 / Math.cos(a)); if (top) { mv = { x: 0, y: top + .02 - this.pos.y, z: 0 }; this.hop = .42 / Math.max(L, .6); this.ground = true; this.vel.x = wx; this.vel.z = wz; } else { this.tryN++; this.tryT = .05; } }
+    if (O) { const up = Math.min(O.y - this.pos.y, O.rise * dt); if (up > .001) mv = { x: 0, y: up, z: 0 }; else { const d = mv.x * O.x + mv.z * O.z; O.left -= Math.max(d, 0); if (O.left <= 0 || d < O.v * dt * .2) { this.over = null; this.dipV -= .8; io.onLand?.(.25); } } }
+    else if (this.air > 0 && !this.ground && moving > .3 && !this.crouching && !this.dead && Math.hypot(mv.x, mv.z) < .5 * sp * dt) { const L = Math.hypot(wx, wz) || 1, x = wx / L, z = wz / L, top = this.grab(x, z); if (top) this.over = { x, z, y: top + .03, v: Math.max(2.4, L * .8), rise: 3.4, left: .44 }; }
     // 站著不動不准沿斜坡往下滑（重力會被投影到坡面上，每秒滑四十公分）；位移不超過自己剩下的速度，超過 50 度的陡坡才放它滑
     if (was && this.ground && !free && moving < .05) { const got = Math.hypot(mv.x, mv.z), own = Math.hypot(this.vel.x, this.vel.z) * dt; if (got > own && -mv.y < got * 1.2) { const s = own < .002 ? 0 : own / got; mv = { x: mv.x * s, y: mv.y * s, z: mv.z * s }; } }
-    const mh = Math.hypot(mv.x, mv.z); if (was && this.ground && Math.abs(mv.y) > .05 + mh * 1.25) this.lift = clamp(this.lift - mv.y, -.4, .4); this.lift = damp(this.lift, 0, 13, dt);   // 一格就上了一階，鏡頭慢慢跟上
+    const mh = Math.hypot(mv.x, mv.z); if (was && this.ground && !O && Math.abs(mv.y) > .05 + mh * 1.25) this.lift = clamp(this.lift - mv.y, -.4, .4); this.lift = damp(this.lift, 0, 13, dt);   // 一格就上了一階，鏡頭慢慢跟上
     this.rise = this.climb && this.ground && mh > 1e-4 ? damp(this.rise, clamp(mv.y / mh, 0, .8), 30, dt) : 0; this.pos.x += mv.x; this.pos.y += mv.y; this.pos.z += mv.z; if (this.pos.y < this.minY) { this.pos.y = this.safeY(this.pos.x, this.pos.z) + .05; this.vel.y = 0; }
     this.vel.x = damp(this.vel.x, mv.x / dt, 30, dt); this.vel.z = damp(this.vel.z, mv.z / dt, 30, dt); if (this.ground) { if (!was && this.air > .12) { this.dipV -= Math.min(2.4, -vy * .32); io.onLand?.(Math.min(1, -vy / 7)); } this.vel.y = -.6; this.air = 0; } else { this.air += dt; if (mv.y > -1e-4 && this.vel.y > 0 && mv.y < this.vel.y * dt * .3) this.vel.y = 0; }
     const v = this.speed = Math.hypot(mv.x, mv.z) / dt; if (this.ground && v > .5) { this.step += v * dt; const L = this.running ? 1.32 : this.crouch > .5 ? .82 : .88; if (this.step > L) { this.step = 0; io.onStep?.(this.running, this.crouch > .5); } }

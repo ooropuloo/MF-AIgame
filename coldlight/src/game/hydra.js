@@ -9,7 +9,7 @@ const PUFF = 0, GLOW = 14, FIRE = 15;
 /** cool 冷卻、life 待多久、every 每顆頭隔幾秒吐一次（秒）；range 最遠放多遠、see 打得到多遠、R 地上那圈的半徑（公尺） */
 export const HYDRA = { cool: 16, life: 12, every: 1.15, range: 16, see: 14, R: 1.05, foe: .3 };
 /** 傷害事件的記號（見 combat.wound、ai.damage）：毒、火、冰、電 */
-export const VENOM = 171, FLAME = 172, FROST = 173, SHOCK = 174, magic = b => b >= VENOM && b <= SHOCK;
+export const VENOM = 171, FLAME = 172, FROST = 173, SHOCK = 174, TORCH = 175, magic = b => b >= VENOM && b <= TORCH;   // TORCH：火焰槍
 /** ramp 暗、中、亮三個顏色；dmg 直接傷害；v 飛多快 */
 export const KIND = [
   { id: 'fire', name: '火', text: '炸開會波及旁邊', code: FLAME, dmg: 34, v: 16, ramp: [[.62, .045, .002], [1, .17, .012], [1, .56, .13]], lamp: [1, .40, .10], snd: ['throw', .75], loop: ['fire_loop', 1, 1] },

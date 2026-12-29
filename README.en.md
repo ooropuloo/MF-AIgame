@@ -37,9 +37,10 @@ A multiplayer room holds up to four people. You can add one to three computer pl
 | Aim | Right button | LT |
 | Sprint | Shift | Press left stick |
 | Crouch | C | B |
-| Jump | Space | A |
+| Jump (jump forward to climb onto tables or over railings) | Space | A |
 | Reload | R | X |
-| Switch weapon | Q, wheel, 1, 2 | D-pad up |
+| Next weapon | Q, wheel | D-pad up |
+| Rifle, pistol, flamethrower, rocket launcher | 1, 2, 3, 4 | None |
 | Grenade | G | RB |
 | Meteor strike | X | D-pad down |
 | Hydra (hold to change element) | H | D-pad left |

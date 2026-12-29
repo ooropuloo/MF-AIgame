@@ -333,12 +333,13 @@ M4A1、AK-47、兩支瞄具與 BAMEN 骨架取自 [IRONLINE](https://github.com/
 
 | 素材 | 作者 | 授權 | 用在 | 修改 |
 |---|---|---|---|---|
-| [M4A1](https://sketchfab.com/3d-models/m4a1-40d8ef818c7549a896371cbb1f64fec6) | Firewarden | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 玩家的卡賓槍 | 移除原手臂、重排零件、調整貼圖亮度 |
+| [M4A1](https://sketchfab.com/3d-models/m4a1-40d8ef818c7549a896371cbb1f64fec6) | Firewarden | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 玩家的步槍 | 移除原手臂、重排零件、調整貼圖亮度 |
+| [Service Pistol](https://polyhaven.com/a/service_pistol) | Mateusz Sadek（Poly Haven） | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 玩家的手槍 | 減面、貼圖縮小、把滑套和彈匣拆成會動的零件（`tools/weapon/pistol.py`） |
 | [Fps arms](https://sketchfab.com/3d-models/fps-arms-9452ce4cddde4110a4fd73e555a8e412) | bumstrum（DJMaesen） | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 玩家的手臂與手套 | 重新擺姿勢、貼圖壓暗 |
 | [RPG-7](https://sketchfab.com/3d-models/01c0fa7bb9e0439cac27264b3119a3fd) | Tactical_Beard | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 火箭筒 | 減面、貼圖重新打包、拆出彈頭 |
 | [T-34 85 Tank](https://sketchfab.com/3d-models/ca24cc254922473a91ec213aebd83292) | julianrijken | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 第四章的戰車與燒毀殘骸 | 拆成車體、砲塔、砲管與履帶，重新上迷彩與泥、烘焙貼圖，加上感測眼 |
 
-瞄準鏡（`scope.glb`）是 `tools/weapon/scope.py` 自製的，狙擊槍（`sniper.glb`）是 `tools/weapon/sniper.py` 自製的。M4A1 與手臂的檔案取自 [IRONLINE](https://github.com/gokerabidine-gif/3d-fps) 整理過的 GLB；動作是程式算的，沒有用它從 Fab 範本取得的動作。
+瞄準鏡（`scope.glb`）是 `tools/weapon/scope.py` 自製的，狙擊槍（`sniper.glb`）是 `tools/weapon/sniper.py` 自製的，火焰槍（`flamer.glb`）是 `tools/weapon/flamer.py` 自製的遊戲道具，不仿任何實物。M4A1 與手臂的檔案取自 [IRONLINE](https://github.com/gokerabidine-gif/3d-fps) 整理過的 GLB；動作是程式算的，沒有用它從 Fab 範本取得的動作。
 
 ### 場景模型：CC BY 4.0（必須標示作者；修改：減面、貼圖縮小並重新打包、統一法線方向、重排光照貼圖座標）
 
