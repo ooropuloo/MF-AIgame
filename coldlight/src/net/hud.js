@@ -6,11 +6,13 @@ const COARSE = matchMedia('(pointer: coarse)').matches, clock = s => `${s / 60 |
 
 export class MatchHud {
   constructor(m) {
-    const g = this.g = m.g, el = this.el = h('<div class="nh"><div class="tags"></div><div class="tm"></div><div class="fd"></div><div class="wv"><b></b><span></span></div><div class="fell"><b></b><span></span></div><div class="lk">連線中斷，重新連線中</div></div>'); this.m = m; g.hud.hud.append(el); const $ = s => el.querySelector(s);
+    const g = this.g = m.g, el = this.el = h('<div class="nh"><div class="tags"></div><div class="tm"></div><div class="fd"></div><div class="wv"><b></b><span></span></div><div class="fell"><b></b><span></span></div><div class="ms"><b></b><span></span></div><div class="lk">連線中斷，重新連線中</div></div>'); this.m = m; g.hud.hud.append(el); const $ = s => el.querySelector(s);
     Object.assign(this, { tags: $('.tags'), tm: $('.tm'), fd: $('.fd'), wv: $('.wv'), dn: $('.fell'), lk: $('.lk'), tag: new Map(), rows: new Map(), v: new THREE.Vector3(), t: 0 }); document.body.classList.add('online'); g.hud.el.obs.textContent = `${MODES[m.mode]}　${g.def.title}`; this.lt = this.lk.textContent; g.hud.el.obt.textContent = ''; if (g.touch.b.mic) g.touch.b.mic.style.visibility = '';
   }
   close() { this.el.remove(); document.body.classList.remove('online'); this.g.goal = null; if (this.g.touch.b.mic) this.g.touch.b.mic.style.visibility = 'hidden'; }
   banner(a, b) { this.wv.children[0].textContent = a; this.wv.children[1].textContent = b; this.wv.classList.remove('on'); void this.wv.offsetWidth; this.wv.classList.add('on'); }
+  /** 語音隊友說的話，在任務字幕上面自己一行 */
+  words(id, t) { const e = this.ms ??= this.el.querySelector('.ms'); e.children[0].textContent = this.m.name(id); e.children[0].style.color = CSS[id - 1]; e.children[1].textContent = t; e.classList.add('on'); clearTimeout(this.mt); this.mt = setTimeout(() => e.classList.remove('on'), 2200 + t.length * 130); }
   fallen(on) { this.dn.classList.toggle('on', on); this.g.hud.hud.classList.toggle('down', on); }
   feed(a, b, head) { const p = document.createElement('p'), who = id => { const s = document.createElement('b'); s.textContent = id === this.m.me ? '你' : this.m.name(id); s.style.color = CSS[id - 1]; return s; }; if (a && a !== b) p.append(who(a), head ? ' 爆頭 ' : ' 擊倒 ', who(b)); else p.append(who(b), ' 倒下了'); this.fd.prepend(p); setTimeout(() => p.remove(), 4200); while (this.fd.children.length > 3) this.fd.lastChild.remove(); }
   lose(id) { this.tag.get(id)?.remove(); this.tag.delete(id); }
@@ -36,7 +38,7 @@ export class MatchHud {
   talk(id) { const v = this.m.net.voice; return v?.heard(id) ? ' talk' : v?.on && id === this.m.me ? ' open' : ''; }
   /** 隊友名單；回傳最近的倒地隊友在哪裡 */
   crew() {
-    const { m, g } = this, ids = new Set(); for (const q of m.dir.mates) { ids.add(q.id); const f = q.flags; this.row(q.id, q.name, f & F.OUT ? '陣亡' : f & F.DOWN ? '倒地' : f & F.AWAY ? '暫離' : '', q.dead ? 0 : q.hp, (f & (F.DOWN | F.OUT) ? 'off' : '') + this.talk(q.id)); } if (m.net.voice?.on && !COARSE) { ids.add(m.me); this.row(m.me, '你', '', null, 'me' + this.talk(m.me)); } this.only(ids);   // 手機的麥克風按鈕自己會亮，電腦要在名單上看
+    const { m, g } = this, ids = new Set(); for (const q of m.dir.mates) { ids.add(q.id); const f = q.flags, v = m.net.mate?.badge(q.id) ?? ''; this.row(q.id, q.name, f & F.OUT ? '陣亡' : f & F.DOWN ? '倒地' : f & F.AWAY ? '暫離' : v, q.dead ? 0 : q.hp, (f & (F.DOWN | F.OUT) ? 'off' : '') + (v ? ' vm' : '') + this.talk(q.id)); } if (m.net.voice?.on && !COARSE) { ids.add(m.me); this.row(m.me, '你', '', null, 'me' + this.talk(m.me)); } this.only(ids);   // 手機的麥克風按鈕自己會亮，電腦要在名單上看
     return this.nearest(m.dir.mates.filter(q => q.dead && !(q.flags & F.OUT)));
   }
   nearest(L) { const p = this.g.player.pos; return L.sort((a, b) => a.pos.distanceToSquared(p) - b.pos.distanceToSquared(p))[0]; }

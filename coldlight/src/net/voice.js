@@ -17,7 +17,7 @@ export class Voice {
   constructor(net) { this.net = net; this.on = false; this.last = new Map(); this.mix = new Map(); this.seq = 0; this.st = [0, 0]; this.floor = .01; this.open = 0; this.pre = []; }
   get audio() { return this.net.g.audio; }
   get talking() { return this.on && this.open > 0; }
-  heard(id) { return id === this.net.me ? this.talking : performance.now() - (this.last.get(id) ?? -1e9) < 320; }
+  heard(id) { return id === this.net.me ? this.talking : (this.mix.get(id)?.src?.size > 0) || performance.now() - (this.last.get(id) ?? -1e9) < 320; }
   toggle() { if (this.on) this.off(); else this.start(); }
   say(t) { const g = this.net.g; if (this.net.match) g.hud.toast(t, 2.4); else this.net.note(t); }
   async start() {
@@ -28,21 +28,28 @@ export class Voice {
     } catch (e) { session('playback'); this.stop(); this.say(e.name === 'NotAllowedError' ? '麥克風沒有允許，請到瀏覽器的網站設定打開。' : e.name === 'NotFoundError' ? '找不到麥克風。' : `麥克風打不開：${e.message}`); } finally { this.busy = false; this.paint(); }
   }
   stop() { this.ms?.getTracks().forEach(t => t.stop()); this.src?.disconnect(); this.hp?.disconnect(); if (this.wk) { this.wk.port.onmessage = null; this.wk.disconnect(); } this.ms = this.src = this.hp = this.wk = null; this.open = 0; this.pre.length = 0; }
-  off() { if (!this.on) return; this.on = false; this.stop(); session('playback'); this.paint(); }
+  off() { if (!this.on) return; this.on = false; this.net.mate?.muted(); this.stop(); session('playback'); this.paint(); }
   /** 40 毫秒的聲音：比環境噪音大才送；開口前那 80 毫秒一起補送，第一個字才不會被切掉。 */
   chunk(x) {
+    this.net.mate?.hear(x);   // 語音隊友自己判斷有沒有人講話，靜音也要給
     let e = 0; for (const v of x) e += v * v; const r = this.level = Math.sqrt(e / x.length), was = this.open > 0; this.floor = r < this.floor ? this.floor * .8 + r * .2 : Math.min(.03, this.floor * 1.004); if (r > Math.max(.007, this.floor * 2.8)) this.open = 9; else this.open = Math.max(0, this.open - 1); if (was !== this.open > 0) this.paint();
     if (this.open > 0) { for (const p of this.pre) this.send(p); this.pre.length = 0; this.send(x); } else { this.pre.push(x); if (this.pre.length > 2) this.pre.shift(); }
   }
-  send(x) { if (this.net.room) this.net.link.raw(pack(x, this.st, this.seq++)); }
+  send(x) { if (this.net.room?.list.some(q => !q.bot && q.id !== this.net.me)) this.net.link.raw(pack(x, this.st, this.seq++)); }
   // ------------------------------------------------------------ 聽
   /** 收到別人的一包：排進那個人自己的播放佇列。取樣率先補到跟輸出一樣，前後兩包才接得起來。 */
   hear(buf) {
-    const c = this.audio.ctx, o = new Uint8Array(buf); if (!c || c.state !== 'running' || o.length < 7) return; const id = o[0], { x } = unpack(o.subarray(1)), k = c.sampleRate / RATE; let p = this.mix.get(id); if (!p) { const lp = c.createBiquadFilter(), hp = c.createBiquadFilter(), g = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = 5600; hp.type = 'highpass'; hp.frequency.value = 210; g.gain.value = 2.1; lp.connect(hp).connect(g).connect(this.audio.bus.radio); this.mix.set(id, p = { in: lp, t: 0, e: 0, f: 0 }); }
-    const now = c.currentTime, fresh = p.t < now + .012; if (fresh) { p.t = Math.ceil((now + .09) * c.sampleRate) / c.sampleRate; p.e = 0; p.f = 0; } else if (p.t > now + .5) return;   // 積太多就丟，不然會越講越慢
-    const n = Math.floor((x.length - p.f) * k), b = c.createBuffer(1, n, c.sampleRate), y = b.getChannelData(0); let q = p.f; for (let i = 0; i < n; i++, q += 1 / k) { const j = Math.floor(q), a = j ? x[j - 1] : p.e; y[i] = a + (x[Math.min(j, x.length - 1)] - a) * (q - j); } p.f = Math.max(0, q - x.length); p.e = x[x.length - 1]; if (fresh) for (let i = 0; i < 96 && i < n; i++) y[i] *= i / 96;
-    const s = c.createBufferSource(); s.buffer = b; s.connect(p.in); s.start(p.t); p.t += n / c.sampleRate; const w = performance.now(); this.last.set(id, w); if (w - (this.dk ?? 0) > 240) { this.dk = w; this.audio.duck(.34, .5); }   // 有人講話時，槍聲和音樂先讓一點
+    const c = this.audio.ctx, o = new Uint8Array(buf); if (!c || c.state !== 'running' || o.length < 7) return; this.play(o[0], unpack(o.subarray(1)).x, RATE);
   }
+  /** 排進播放佇列。all：語音隊友的聲音來得比講得快，全部排著，不丟 */
+  play(id, x, rate, all) {
+    const c = this.audio.ctx; if (!c || c.state !== 'running' || !x.length) return; const k = c.sampleRate / rate; let p = this.mix.get(id); if (!p) { const lp = c.createBiquadFilter(), hp = c.createBiquadFilter(), g = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = 5600; hp.type = 'highpass'; hp.frequency.value = 210; g.gain.value = 2.1; lp.connect(hp).connect(g).connect(this.audio.bus.radio); this.mix.set(id, p = { in: lp, t: 0, e: 0, f: 0 }); }
+    const now = c.currentTime, fresh = p.t < now + .012; if (fresh) { p.t = Math.ceil((now + .09) * c.sampleRate) / c.sampleRate; p.e = 0; p.f = 0; } else if (!all && p.t > now + .5) return;   // 積太多就丟，不然會越講越慢
+    const n = Math.floor((x.length - p.f) * k), b = c.createBuffer(1, n, c.sampleRate), y = b.getChannelData(0); let q = p.f; for (let i = 0; i < n; i++, q += 1 / k) { const j = Math.floor(q), a = j ? x[j - 1] : p.e; y[i] = a + (x[Math.min(j, x.length - 1)] - a) * (q - j); } p.f = Math.max(0, q - x.length); p.e = x[x.length - 1]; if (fresh) for (let i = 0; i < 96 && i < n; i++) y[i] *= i / 96;
+    const s = c.createBufferSource(); s.buffer = b; s.connect(p.in); s.start(p.t); if (all) { const L = p.src ??= new Set(); L.add(s); s.onended = () => L.delete(s); } p.t += n / c.sampleRate; const w = performance.now(); this.last.set(id, w); if (w - (this.dk ?? 0) > 240) { this.dk = w; this.audio.duck(.34, .5); }   // 有人講話時，槍聲和音樂先讓一點
+  }
+  /** 被插話：還沒講完的不講了 */
+  cut(id) { const p = this.mix.get(id); if (!p?.src) return; for (const s of p.src) { s.onended = null; s.stop(); } p.src.clear(); p.t = 0; }
   /** 按鈕的樣子：關著、開著、正在送 */
   paint() { const b = this.net.g.touch.b.mic, e = this.net.p2?.querySelector('[data-a="n:mic"]'); b.classList.toggle('live', this.on); b.classList.toggle('tk', this.talking); if (e) { e.textContent = this.on ? '關麥克風' : '開麥克風'; e.classList.toggle('on', this.on); } }
 }

@@ -27,6 +27,8 @@ There is nothing to install. Open the link in a desktop or mobile browser and pl
 
 A multiplayer room holds up to four people. You can add one to three computer players to any multiplayer mode. They are teammates in the two co-op modes and opponents in versus, so you can also play versus alone.
 
+**Voice teammate**: in co-op missions, the host can talk to a computer teammate. Turn on the microphone and tell it to follow, hold, go where you are looking, attack, cease fire or reload, and it answers by voice. Only one teammate talks; if there are more, it passes your orders on to them. Set it up under 設定 (Settings) → 語音隊友 (Voice teammate) with your own Gemini or Grok key. The key stays in your browser. Gemini has a daily free quota only if the key's project has billing turned off, and Google may use free-tier conversations to improve its products. Grok has no free quota. When the quota runs out, the teammate goes back to being a regular computer player.
+
 ### Controls
 
 | Action | Keyboard and mouse | Gamepad (Xbox names) |
