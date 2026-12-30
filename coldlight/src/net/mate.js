@@ -1,6 +1,7 @@
 // 語音隊友：玩家開麥克風直接跟電腦隊友講話，雲端的即時語音模型聽、回話，並用工具下令給電腦隊友（aide.js → bot.js）。
 // 金鑰是玩家自己的，只存在這台裝置的瀏覽器，直接連到 Google 或 xAI，不經過遊戲的伺服器，也不寫進錯誤回報。
 // 沒額度、金鑰不能用、連不上：電腦隊友照原本的樣子玩，畫面上標出原因。
+import { seal, unseal } from './vault.js';
 import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), KEY = 'cold.mate';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -14,12 +15,12 @@ export const why = (code, t = '') => /per.?minute/i.test(t) ? 'busy' : /prepa(id
 
 const TOOLS = [
   { name: 'order', description: '操作你自己在遊戲裡的角色。玩家叫你做事，或你決定換做法時呼叫。', parameters: { type: 'object', properties: {
-    action: { type: 'string', enum: ['follow', 'hold', 'go', 'attack', 'cease_fire', 'open_fire', 'reload'], description: 'follow 跟著玩家；hold 守在現在的位置；go 走到 place 然後守住；attack 主動去找敵人打；cease_fire 停火；open_fire 恢復開火；reload 換彈' },
+    action: { type: 'string', enum: ['follow', 'hold', 'go', 'attack', 'cease_fire', 'open_fire', 'reload', 'use', 'shoot', 'light_on', 'light_off'], description: 'follow 跟著玩家；hold 守在現在的位置；go 走到 place 然後守住；attack 主動去找敵人打；cease_fire 停火；open_fire 恢復開火；reload 換彈；use 去操作任務的東西（開關、總開關、門、電梯、電源、中繼器）；shoot 去打壞任務指定的東西（饋線箱、饋電箱、機關），不是打人；light_on、light_off 開關你自己的手電筒' },
     place: { type: 'string', enum: ['aim', 'goal', 'player', 'front', 'back', 'left', 'right'], description: '只有 go 要填。aim 玩家準星指的地方（「那邊」「那裡」）；goal 任務目標；player 玩家身邊；其他是玩家面對方向的前後左右' },
     meters: { type: 'number', description: 'front、back、left、right 要走幾公尺，沒說就用 6' }, who: { type: 'string', enum: ['me', 'second', 'third', 'others', 'all'], description: '誰去做。me 你自己（沒指名就是你）、second 電腦乙、third 電腦丙、others 你以外的電腦隊友、all 你和他們一起' } }, required: ['action'] } },
   { name: 'look', description: '看現在的戰況：你和玩家的血量、子彈、距離、看得到的敵人、任務目標。回答戰況之前一定要先看，不可以猜。', parameters: { type: 'object', properties: {} } },
 ];
-const PROMPT = (name, map, crew) => `你是射擊遊戲《冷光》裡的隊友，名字叫${name}，正在和玩家用無線電通話，一起打「${map}」。說台灣的繁體中文口語，像可靠的老隊友。每次只說一句，最多二十個字，先做事再說話。玩家要你移動、守住、進攻、停火、換彈、跟上，就呼叫 order；${crew.length ? `隊上還有${crew.join('、')}，他們聽不到玩家說話，只聽你的。玩家要他們做事，你就用 order 的 who 轉達，再回報一句。` : '隊上的電腦隊友只有你。'}問敵人、血量、子彈、目標，先呼叫 look 再照結果回答。工具說做不到時，照實說原因。不要編造看到的東西，不要唸出工具名稱或英文代號。（全形括號）裡的文字是遊戲通知你的事，不是玩家說的話，照它的意思說一句就好。`;
+const PROMPT = (name, map, crew) => `你是射擊遊戲《冷光》裡的隊友，名字叫${name}，正在和玩家用無線電通話，一起打「${map}」。說台灣的繁體中文口語，像可靠的老隊友。每次只說一句，最多二十個字，先做事再說話。玩家要你移動、守住、進攻、停火、換彈、跟上、按開關、打壞東西、開關手電筒，就呼叫 order，工具回 ok 才可以說收到；${crew.length ? `隊上還有${crew.join('、')}，他們聽不到玩家說話，只聽你的。玩家要他們做事，你就用 order 的 who 轉達，再回報一句。` : '隊上的電腦隊友只有你。'}問敵人、血量、子彈、目標，先呼叫 look 再照結果回答。工具說做不到時，照實說原因。不要編造看到的東西，不要唸出工具名稱或英文代號。（全形括號）裡的文字是遊戲通知你的事，不是玩家說的話，照它的意思說一句就好。`;
 
 /** 兩家共用的樣子：open() 連線；hear(聲音) 送 16 kHz；tell(文字) 通知一件事；give(id, 名稱, 結果) 回工具。收到的事交給 on */
 class Line {
@@ -82,9 +83,9 @@ const KIND = { rifle: '步槍兵', rusher: '衝鋒兵', heavy: '重裝兵', snip
 
 export class Mate {
   constructor(net) {
-    this.net = net; this.st = 'idle'; this.line = null; this.mi = 0; this.tries = 0; this.rest = 0; this.off = 0; this.beat = 0; this.quiet = 0; const s = load(); this.s = { who: FROM[s.who] ? s.who : '', key: s.key || {}, out: s.out || {} };
-    const p = this.page = net.g.hud.page('mate', `<div class="scr pane" data-back="n:mateBack"><div class="box nt matep"><h2>語音隊友</h2><p class="ru">開麥克風，直接叫電腦甲跟上、守住、過去或進攻，他會回話。在「任務合作」加電腦就能用，由房主開。</p><div class="row"><span>來源</span><div class="seg" data-k="mateWho"><button data-a="n:mateWho" data-v="">不用</button>${Object.entries(FROM).map(([k, f]) => `<button data-a="n:mateWho" data-v="${k}">${f.name}</button>`).join('')}</div></div><div class="mateq"><label class="nl">你的金鑰<input type="password" maxlength="300" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><p class="ru no"></p></div><p class="nm"></p><div class="btns foot rf"><button data-a="n:mateBack">完成</button><button data-a="n:mateTry">測試金鑰</button><button data-a="n:mateDel">清除金鑰</button></div></div></div>`);
-    const I = this.input = p.querySelector('input'); I.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') I.blur(); }; I.onchange = () => this.put(I.value); I.onblur = () => scrollTo(0, 0); setInterval(() => this.watch(), 250);
+    this.net = net; this.st = 'idle'; this.line = null; this.mi = 0; this.tries = 0; this.rest = 0; this.off = 0; this.beat = 0; this.quiet = 0; const s = load(); this.s = { who: FROM[s.who] ? s.who : '', key: {}, box: s.box || {}, out: s.out || {}, once: !!s.once };
+    const p = this.page = net.g.hud.page('mate', `<div class="scr pane" data-back="n:mateBack"><div class="box nt matep"><h2>語音隊友</h2><p class="ru">開麥克風，直接叫電腦甲跟上、守住、過去或進攻，他會回話。在「任務合作」加電腦就能用，由房主開。</p><div class="row"><span>來源</span><div class="seg" data-k="mateWho"><button data-a="n:mateWho" data-v="">不用</button>${Object.entries(FROM).map(([k, f]) => `<button data-a="n:mateWho" data-v="${k}">${f.name}</button>`).join('')}</div></div><div class="mateq"><label class="nl">你的金鑰<input type="password" maxlength="300" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><div class="row"><span>記住</span><div class="seg" data-k="mateOnce"><button data-a="n:mateOnce" data-v="">記在這台</button><button data-a="n:mateOnce" data-v="1">只用這次</button></div></div><p class="ru no"></p></div><p class="nm"></p><div class="btns foot rf"><button data-a="n:mateBack">完成</button><button data-a="n:mateTry">測試金鑰</button><button data-a="n:mateDel">清除金鑰</button></div></div></div>`);
+    const I = this.input = p.querySelector('input'); I.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') I.blur(); }; I.onchange = () => this.put(I.value); I.onblur = () => scrollTo(0, 0); setInterval(() => this.watch(), 250); this.wake(s.key || {});
   }
   get g() { return this.net.g; } get from() { return FROM[this.s.who]; } get key() { return this.s.key[this.s.who] || ''; }
   get voice() { return this.net.voice; }
@@ -95,14 +96,21 @@ export class Mate {
   /** 有設定、是房主、場上有電腦隊友 */
   get use() { return !!(this.from && this.key && this.net.match?.lead && this.net.match.aides.size && this.net.match.live); }
   get aide() { const m = this.net.match; return m?.aides ? [...m.aides.values()][0] : null; }
-  save() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* 私密瀏覽存不了，這一次還是能用 */ } }
+  /** 開頁時把存著的金鑰解開。old：舊版留下的明碼，加密後換掉 */
+  async wake(old) {
+    const S = this.s; for (const w in old) S.key[w] = old[w]; if (Object.keys(old).length) { await Promise.all(Object.keys(old).map(w => this.keep(w))); this.save(); }
+    for (const w of Object.keys(S.box)) { const x = S.box[w]; let t; try { t = await unseal(x); } catch { if (S.box[w] === x) delete S.box[w]; continue; } if (S.box[w] === x) S.key[w] ??= t; } this.paint();
+  }
+  /** 加密後存起來。加密不了（沒有 https、私密瀏覽）或選了「只用這次」就不存，只留在這一頁的記憶體 */
+  async keep(w) { const v = this.s.key[w]; delete this.s.box[w]; if (!v || this.s.once) return; let x; try { x = await seal(v); } catch { return; } if (this.s.key[w] === v && !this.s.once) { this.s.box[w] = x; this.save(); } }
+  save() { const { key, ...o } = this.s; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* 私密瀏覽存不了，這一次還是能用 */ } }
   set(st) { if (this.st !== st) { this.st = st; this.paint(); } }
   // ------------------------------------------------------------ 設定頁
   action(a, v) {
     if (a === 'mateSet') { this.from0 = this.g.hud.on; this.g.hud.show('mate'); this.paint(); this.say(''); } else if (a === 'mateBack') { if (this.input.value !== this.key) this.put(this.input.value); this.probe?.close(); this.probe = null; if (this.net.room && this.from0 === 'room') this.net.lobby(); else this.g.hud.show(this.from0 || 'menu'); }
-    else if (a === 'mateWho') { this.hang(); this.mi = 0; this.s.who = v; this.save(); this.say(''); this.set('idle'); this.paint(); } else if (a === 'mateDel') { delete this.s.key[this.s.who]; delete this.s.out[this.s.who]; this.save(); this.hang(); this.set('idle'); this.paint(); this.say('金鑰清掉了。'); } else if (a === 'mateTry') this.test();
+    else if (a === 'mateWho') { this.hang(); this.mi = 0; this.s.who = v; this.save(); this.say(''); this.set('idle'); this.paint(); } else if (a === 'mateOnce') { if (this.input.value !== this.key) this.put(this.input.value); this.s.once = !!v; if (v) this.s.box = {}; else for (const w in this.s.key) this.keep(w); this.save(); this.paint(); } else if (a === 'mateDel') { delete this.s.key[this.s.who]; delete this.s.box[this.s.who]; delete this.s.out[this.s.who]; this.save(); this.hang(); this.set('idle'); this.paint(); this.say('金鑰清掉了。'); } else if (a === 'mateTry') this.test();
   }
-  put(v) { v = v.trim(); if (!this.from || v === this.key) return; if (v) this.s.key[this.s.who] = v; else delete this.s.key[this.s.who]; delete this.s.out[this.s.who]; this.save(); this.hang(); this.mi = 0; this.set('idle'); this.paint(); }
+  put(v) { v = v.trim(); if (!this.from || v === this.key) return; if (v) this.s.key[this.s.who] = v; else delete this.s.key[this.s.who]; delete this.s.out[this.s.who]; this.keep(this.s.who); this.save(); this.hang(); this.mi = 0; this.set('idle'); this.paint(); }
   say(t) { this.page.querySelector('.nm').textContent = t; }
   /** 狀態寫成一句話 */
   text(st = this.st, t = '') { const n = this.from?.name; return { out: this.s.who === 'gemini' ? `${n} 今天的免費額度用完了，${at(this.dry || reset())} 恢復。` : `${n} 的額度用完了。`, paid: this.s.who === 'gemini' ? '這把金鑰的專案開了 billing，餘額用完停用了。要用免費額度，請換一把沒開 billing 的專案金鑰。' : `${n} 帳號的餘額用完了。`, key: `${n} 不接受這把金鑰，請檢查有沒有貼錯。`, net: `連不上 ${n}。${t}`, busy: `${n} 這一分鐘用太多了，等一下會自己接回來。`, model: `${n} 現在沒有可以用的語音模型。` }[st] || ''; }
@@ -113,13 +121,13 @@ export class Mate {
   next() { if (this.mi + 1 >= this.from.models.length) return false; this.mi++; this.handle = null; return true; }
   dryUp() { this.mi = 0; this.s.out[this.s.who] = this.s.who === 'gemini' ? reset() : Date.now() + 6 * 3600e3; this.save(); }
   paint() {
-    const p = this.page, w = this.s.who, f = this.from; for (const b of p.querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.v === w); p.querySelector('.mateq').hidden = !f; for (const a of ['mateTry', 'mateDel']) p.querySelector(`[data-a="n:${a}"]`).hidden = !f; if (f) { if (document.activeElement !== this.input) this.input.value = this.key; const n = p.querySelector('.no'), a = document.createElement('a'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = `到 ${f.site} 拿金鑰`; const w = document.createElement('b'); w.textContent = f.must; n.replaceChildren(w, `${f.note}金鑰只存在這台裝置的瀏覽器。`, a); }
+    const p = this.page, w = this.s.who, f = this.from; for (const b of p.querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.v === (b.parentNode.dataset.k === 'mateOnce' ? this.s.once ? '1' : '' : w)); p.querySelector('.mateq').hidden = !f; for (const a of ['mateTry', 'mateDel']) p.querySelector(`[data-a="n:${a}"]`).hidden = !f; if (f) { if (document.activeElement !== this.input) this.input.value = this.key; const n = p.querySelector('.no'), a = document.createElement('a'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = `到 ${f.site} 拿金鑰`; const w = document.createElement('b'); w.textContent = f.must; n.replaceChildren(w, `${f.note}${this.s.once ? '金鑰不會存下來，關掉或重新整理網頁就要重貼。' : '金鑰加密後存在這台裝置的瀏覽器。別人也會用這台，就選「只用這次」。'}`, a); }
     const b = this.net.p2?.querySelector('[data-a="n:mateSet"]'); if (b) { b.textContent = `語音隊友：${!f || !this.key ? '關' : this.dry ? '沒額度' : SHORT[this.stop] || f.name}`; b.classList.toggle('on', !!f && !!this.key && !this.dry && !this.stop); }
   }
   /** 名單上那位電腦隊友旁邊的字 */
   /** 場上的電腦隊友；第一位能對話，其他的聽他轉達 */
   get crew() { return [...this.net.match?.aides?.values() ?? []]; }
-  badge(id) { if (!this.use) return ''; if (this.aide?.id !== id) { const A = this.net.match.aides.get(id)?.ai; return !A ? '' : A.hunt ? '進攻' : A.post ? A.post.ok ? '守住' : '前往' : A.mute ? '停火' : ''; } return this.dry ? SHORT.out : this.st === 'idle' ? this.voice.on ? '連線中' : '可通話' : SHORT[this.st] || ''; }
+  badge(id) { if (!this.use) return ''; if (this.aide?.id !== id) { const A = this.net.match.aides.get(id)?.ai; return !A ? '' : A.job ? A.job.use ? '操作' : '打目標' : A.hunt ? '進攻' : A.post ? A.post.ok ? '守住' : '前往' : A.mute ? '停火' : ''; } return this.dry ? SHORT.out : this.st === 'idle' ? this.voice.on ? '連線中' : '可通話' : SHORT[this.st] || ''; }
   // ------------------------------------------------------------ 連線
   /** 麥克風開著、場上有人可以講，就連；關掉一陣子就斷 */
   watch() {
@@ -131,10 +139,15 @@ export class Mate {
   dial() {
     this.set('link'); const m = this.net.match, L = this.line = new this.from.Line(this.key, {
       ready: () => { this.tries = 0; this.beat = this.quiet = performance.now(); this.set('on'); }, fail: (k, t, was) => { if (this.line === L) this.lost(k, t, was); }, handle: x => { this.handle = x; }, call: (n, a) => { try { return this.call(n, a); } catch (e) { console.error('語音隊友', e); return { ok: false, reason: '現在做不到' }; } },
-      voice: (x, r) => { const a = this.aide; if (a) this.voice.play(a.id, x, r, true); }, cut: () => this.voice.cut(this.aide?.id), turn: () => { this.words = ''; }, said: (who, t) => { if (who === 'me' && this.g.settings.subs) { this.words = (this.words || '') + t; if (this.aide) this.net.match.hud.words(this.aide.id, this.words); } },
+      voice: (x, r) => { const a = this.aide; if (a) this.voice.play(a.id, x, r, true); }, cut: () => this.voice.cut(this.aide?.id), turn: () => { const T = this.talk; if (T && (T.me || performance.now() - T.at > 1200)) this.talk = null; }, said: (who, t) => this.said(who, t),
     }, { model: this.from.models[this.mi], prompt: PROMPT(m.name(this.aide.id), `${this.g.def.chapter || ''} ${this.g.def.title}`.trim(), this.crew.slice(1).map(q => m.name(q.id))), handle: this.handle }); L.open();
   }
-  hang() { this.line?.close(); this.line = null; this.voice?.cut(this.aide?.id); }
+  /** 逐字稿一段一段來，先後不一定：玩家的話可能比隊友的回答還晚到。回答開始 1.5 秒後又聽到玩家說話，才算下一輪 */
+  said(who, t) {
+    t = t.replace(/<[^<>]*>/g, ''); if (!t.trim() || !this.aide) return; const now = performance.now(); let T = this.talk; if (!T || (who === 'you' && T.me && now - Math.max(T.at, T.from) > 1500)) T = this.talk = { you: '', me: '', at: 0, from: 0, n: this.count = (this.count || 0) + 1 };
+    if (who === 'you') T.at = now; else T.from ||= now; T[who] += t; const say = s => { s = s.replace(/([\u3000-\u9fff\uff00-\uffef])\s+(?=[\u3000-\u9fff\uff00-\uffef])/g, '$1').trim(); return s.length > 60 ? '…' + s.slice(-60) : s; }; const H = this.g.settings.subs && this.net.match?.hud; if (H) who === 'you' ? H.chat('y' + T.n, this.net.match.me, say(T.you), 'm' + T.n) : H.chat('m' + T.n, this.aide.id, say(T.me));
+  }
+  hang() { this.talk = null; this.line?.close(); this.line = null; this.voice?.cut(this.aide?.id); }
   lost(k, t, was) {
     this.line = null; const now = performance.now(); if (k === 'move') { this.rest = 0; return; } if (k === 'model' || k === 'out') { if (this.next()) { this.rest = 0; return; } if (k === 'out') this.dryUp(); this.mi = 0; } if (k === 'net' && this.handle && !was) this.handle = null;   // 接不回原來那一段就重新開始
     if (k === 'net' && ++this.tries < 4) { this.rest = now + [0, 1500, 4000, 9000][this.tries]; this.set('link'); return; } this.rest = now + (k === 'busy' ? 60000 : 45000); this.tries = 0; this.set(k === 'model' ? 'net' : k); this.why = t; this.warn(k);
@@ -152,6 +165,6 @@ export class Mate {
   }
   look(me) {
     const m = this.net.match, p = this.g.player, A = me.ai, side = q => SIDE(Math.atan2(p.pos.x - q.x, p.pos.z - q.z) - p.yaw), f = m.dir.list.filter(f => !f.dead && f.awake && !f.dormant && flat(f.pos, A.pos) < 45 && (this.g.world.sees(A.eye, f.eye(V()), .1) || this.g.world.sees(p.cam, f.eye(V()), .1))).sort((a, b) => flat(a.pos, p.pos) - flat(b.pos, p.pos));
-    return { 你: me.dead ? '倒地' : `血 ${Math.ceil(A.hp)}，子彈 ${A.ammo}，${me.doing}`, 玩家: p.dead ? '倒地' : `血 ${Math.ceil(p.hp)}`, 你們相距公尺: Math.round(flat(A.pos, p.pos)), ...(this.crew.length > 1 && { 其他隊友: this.crew.slice(1).map(q => `${m.name(q.id)}：${q.dead ? '倒地' : `血 ${Math.ceil(q.ai.hp)}，${q.doing}`}`) }), 看得到的敵人: f.length, 最近的敵人: f.slice(0, 3).map(q => `${KIND[q.kind] || '敵人'}，玩家的${side(q.pos)} ${Math.round(flat(q.pos, p.pos))} 公尺`), 任務目標: `${this.g.hud.el.obt.textContent || '沒有'}${m.mark ? `，玩家的${side(m.mark)} ${Math.round(flat(m.mark, p.pos))} 公尺` : ''}` };
+    return { 你: me.dead ? '倒地' : `血 ${Math.ceil(A.hp)}，子彈 ${A.ammo}，${me.doing}`, 玩家: p.dead ? '倒地' : `血 ${Math.ceil(p.hp)}`, 你們相距公尺: Math.round(flat(A.pos, p.pos)), ...(this.crew.length > 1 && { 其他隊友: this.crew.slice(1).map(q => `${m.name(q.id)}：${q.dead ? '倒地' : `血 ${Math.ceil(q.ai.hp)}，${q.doing}`}`) }), 看得到的敵人: f.length, 最近的敵人: f.slice(0, 3).map(q => `${KIND[q.kind] || '敵人'}，玩家的${side(q.pos)} ${Math.round(flat(q.pos, p.pos))} 公尺`), 可以操作的東西: me.uses.map(u => u.label), 要打壞的東西: me.boxes.map(b => b.label), 你的手電筒: m.lamps.has(me.id) ? '開' : '關', 任務目標: `${this.g.hud.el.obt.textContent || '沒有'}${m.mark ? `，玩家的${side(m.mark)} ${Math.round(flat(m.mark, p.pos))} 公尺` : ''}` };
   }
 }

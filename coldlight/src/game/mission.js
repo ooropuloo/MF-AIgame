@@ -36,8 +36,8 @@ export class Mission {
       objective: (text, at, o) => { alive(); N()?.share('objective', [text, at], 'goal'); g.setObjective(text, at, o); }, music: (n, f) => { N()?.share('music', [n, f], 'music'); g.wantMusic(n, f); }, sound: (n, o) => { N()?.share('sound', [n, o]); return g.audio.play(n, o); }, toast: (t, s) => { N()?.share('toast', [t, s]); g.hud.toast(t, s); },
       /** 只移動目標標記（[x, y, z]，null 是拿掉），不重播提示音 */
       mark: at => { N()?.pin(at); g.goal = at ? V(...at) : null; if (g.match) g.match.mark = g.goal; },
-      /** 可動件被子彈或爆炸打到時呼叫 fn(傷害, 命中點, 方向)；換檢查點自動清掉 */
-      onHit: (name, fn) => { M.hits.set(name, fn); }, boss: (name, k) => { N()?.bar(name, k); g.hud.boss(name, k); },
+      /** 可動件被子彈或爆炸打到時呼叫 fn(傷害, 命中點, 方向)；給 null 就不再管，換檢查點也會自動清掉 */
+      onHit: (name, fn) => { if (fn) M.hits.set(name, fn); else M.hits.delete(name); }, boss: (name, k) => { N()?.bar(name, k); g.hud.boss(name, k); },
       /** 可互動物件：按住 hold 秒觸發。任務用的走近就會出現提示，不必剛好看著它。 */
       use: put, used: o => { const it = put(o); return wait(() => it.done).then(() => { it.off(); }); }, pickup: show('stage').bind(null, 'pickup'),
       /** 掛著的東西掉下來砸人；檢查點存的進度 */

@@ -35,6 +35,8 @@ export const SHOW = {
   drop: (m, n, o) => m.late ? m.g.openGate(n, { dy: o.dy, sec: .01 }) : m.g.dropGate(n, m.own ? o : { ...o, dmg: 0 }),
   /** 換檢查點的出生位置 */
   spot: (m, i, at) => { m.g.def.stages[i].spawn = at; },
+  /** 電腦隊友的手電筒（bodies.js 的 beam） */
+  lamp: (m, id, on) => { const L = m.g.match?.lamps; if (on) L?.add(id); else L?.delete(id); if (!m.late) m.sound('flashlight', { pos: m.g.dir.byId?.get(id)?.eye(), gain: .6 }); },
   /** 震動；給 at 就隨距離減弱，r 是感覺得到的範圍 */
   shake: (m, k, at, r = 14) => { const p = m.g.player; p.shake(at ? k * clamp(1 - Math.hypot(p.pos.x - at[0], p.pos.z - at[1]) / r, 0, 1) : k); },
   /** 坡道多：上坡補償開著，離開這一段自動還原 */

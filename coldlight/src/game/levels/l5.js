@@ -55,6 +55,7 @@ export default {
   emit: [{ kind: 'drip', at: [-30.4, 6.0, 20.2] }, { kind: 'drip', at: [-32.2, 5.4, 12.8] }, { kind: 'drip', at: [-26.0, 5.6, 3.0] }, { kind: 'drip', at: [-9.6, 3.4, 5.2] }, { kind: 'drip', at: [1.6, 5.4, 2.2] }, { kind: 'drip', at: [33.0, 3.9, 3.4] }, { kind: 'steam', at: [-32.7, .15, 17.2], dir: [1, .8, 0], r: .14, k: .35 }, { kind: 'steam', at: [-3.2, .05, 1.8], dir: [.1, 1, 0], r: .2, k: .45 }, { kind: 'steam', at: [12.2, .05, .4], dir: [0, 1, .1], r: .2, k: .4 }],
   pickups: [['ammo', -30.2, 15.4], ['nade', -32.4, 9.9], ['ammo', -21.6, 4.9], ['ammo', -16.8, 4.9], ['nade', -10.4, 4.6], ['ammo', 3.9, -4.9], ['ammo', 10.4, -4.9], ['nade', 18.0, 4.9], ['ammo', 29.4, -5.9], ['ammo', 31.2, 4.6], ['nade', 36.2, -3.4], ['ammo', 35.8, 6.3], ['ammo', 20.6, -23.4], ['nade', 11.4, -8.4], ['ammo', 8.6, -16.9], ['ammo', 2.9, -17.2], ['ammo', -12.6, -9.6], ['nade', -18.9, -21.6], ['ammo', -5.6, -28.8], ['ammo', 3.0, -23.0],
     ['intel', -32.5, 19.3, '領用登記：一號，傍晚借出。備註欄：前四次都有歸還，不用催。'], ['intel', 28.4, .3, '借物行價目表：義眼一組，附身體，按夜計費。逾期未還者，由燈塔叫回。'], ['intel', -11.6, -26.6, '塔台值班表：值班人員，無。發話人員，無。三年來都是錄音自己接自己。']],
+  aims: { feed1: '饋線箱', feed2: '饋線箱', feed3: '饋線箱' },   // 電腦隊友可以幫忙打的東西
   show: {
     blink, wake, eyes, ride, hoist, feed, dark, dim, ending, racks: m => eyes(m, RACK.map(([x, z, y, s], i) => [x, y, z, s > 0 ? 0 : PI, 1 + i * .45]), 1.5, .06),
     /** 遠處樓頂上的眼睛：不是敵兵，只是在看 */
@@ -99,7 +100,7 @@ export default {
         async () => { cut(m, '你關掉的是路燈。別再碰了。', 2.4); await m.sleep(2); await calm(1); for (const k of ['rusher', 'rifle']) { come(m, 'w', k, ROOF, k === 'rifle' ? [-6.6, -10.8] : undefined); await m.sleep(.8); } },
         async () => { cut(m, '二百四十組都是我叫醒的。你也是。', 2.8); await m.sleep(2); await calm(1); come(m, 'w', 'heavy', ROOF, [-12.4, -16.2]); await m.sleep(3); await calm(1); come(m, 'w', 'rifle', ROOF, [-3.6, -21.2]); },
         async () => { cut(m, '沒有我，誰告訴你往哪裡走？', 2.6); await m.sleep(1.5); await calm(1); for (const k of ['rusher', 'rusher']) { come(m, 'w', k, ROOF); await m.sleep(.8); } }];
-      for (const n of NAMES) m.onHit(n, d => { if (!left.has(n)) return; hp[n] -= d; bar(); if (hp[n] > 0) return; hp[n] = 0; left.delete(n); m.show('feed', n, left.size); bar(); aim(); send(3 - left.size); });
+      for (const n of NAMES) m.onHit(n, d => { if (!left.has(n)) return; hp[n] -= d; bar(); if (hp[n] > 0) return; hp[n] = 0; left.delete(n); m.onHit(n, null); m.show('feed', n, left.size); bar(); aim(); send(3 - left.size); });
       let line = Promise.resolve(); const send = i => later(line = line.then(() => end ? 0 : wave[i]())); send(0); each(m, (dt, t) => { if (!end && left.size && Math.floor(t / 2) !== Math.floor((t - dt) / 2)) m.mark(FEED[close()] ?? null); }); await m.until(() => !left.size); await m.sleep(.6); m.boss(null); m.objective('按住總開關，關掉燈塔', [SWITCH[0], SWITCH[2], SWITCH[1]]); after(m, 2.6, () => m.say(HQ, '一號。你會想念我的。', 2.4)); end = true; await m.used({ at: SWITCH, r: 2, label: '關掉燈塔', hold: 2.6 }); m.sound('door_metal_close', { pos: SWITCH }); } },
 
     { name: '熄燈', spawn: [-9, -14.4, 0], async run(m, { resumed }) {
