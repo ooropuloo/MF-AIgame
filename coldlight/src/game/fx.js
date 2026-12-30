@@ -54,7 +54,7 @@ export class Fx {
   update(dt, cam) {
     this.updateEmitters(dt, cam); const S = this.e.S, amb = this.tmp; for (let i = this.lights.length - 1; i >= 0; i--) { const l = this.lights[i]; l.t += dt; if (l.t >= l.d) this.lights.splice(i, 1); }
     // 點光最多四盞，照目前亮度挑最亮的；0 號留給手電筒
-    const base = this.torch ? (this.bounce ? 2 : 1) : 0, act = this.lights.map(l => [l, l.keep ? l.k * (.74 + .16 * Math.sin(l.t * 17) * Math.sin(l.t * 7.3) + .10 * Math.sin(l.t * 31)) : l.k * (l.d < .2 ? 1 - (l.t / l.d) ** 2 : (1 - l.t / l.d) ** 1.5) * (l.flick ? rnd(.7, 1.1) : 1)]).sort((a, b) => b[1] - a[1]).slice(0, 4 - base); S.uNL.value = act.length + base;
+    const base = this.torch ? (this.bounce ? 2 : 1) : 0, act = this.lights.map(l => [l, l.still ? l.k : l.keep ? l.k * (.74 + .16 * Math.sin(l.t * 17) * Math.sin(l.t * 7.3) + .10 * Math.sin(l.t * 31)) : l.k * (l.d < .2 ? 1 - (l.t / l.d) ** 2 : (1 - l.t / l.d) ** 1.5) * (l.flick ? rnd(.7, 1.1) : 1)]).sort((a, b) => b[1] - a[1]).slice(0, 4 - base); S.uNL.value = act.length + base;
     act.forEach(([l, k], i) => { S.uLP.value[i + base].set(l.p.x, l.p.y, l.p.z, 1 / (l.r * l.r)); S.uLC.value[i + base].set(l.c[0] * k, l.c[1] * k, l.c[2] * k); }); this.act = act; this.bodyShade(act, base);
     const { iP, iC, iM, iV } = this.a, A = this.p, TL = this.torch && this.torchLit ? { p: S.uLP.value[0], d: S.uSpotDir.value, c: S.uLC.value[0], y: S.uSpot.value.y, z: S.uSpot.value.z, s: 1.2 + S.uSpot.value.w } : null; let n = 0, j = 0;
     for (let i = 0; i < A.length; i++) {

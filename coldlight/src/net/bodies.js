@@ -71,10 +71,16 @@ export class Mate extends Puppet {
   update(dt) {
     const T = this.dir.T, s = this.at(T), low = (this.buf[0]?.s[9] ?? 0) & F.DOWN; if (low) this.fall(); else if (this.dead && s) this.rise(s); if (this.dead) return this.rest(dt);   // 倒下與起身也照內插的時間，才接得上擊倒事件給的方向
     if (s) this.pose(dt, s); this.wield(ARMS[armOf(this.buf[0]?.s[9] ?? 0)]); this.watch(dt); this.torch(dt); while (this.due.length && this.due[0] <= T) { this.due.shift(); this.shoot(); }
-    if (this.t.root.visible) this.beacon();
+    if (this.t.root.visible) this.beacon(); this.beam();
   }
   /** 敵我識別燈：頭盔後面和左肩各一點自己的顏色，從背後也認得出是誰 */
   beacon() { const g = this.g, i = g.e.S.uInvEv.value * (this.dir.m.duel ? .8 : 1.5), [r, G, b] = this.rgb, c = [r * i * 5, G * i * 5, b * i * 5], s = Math.sin(this.yaw), k = Math.cos(this.yaw), dot = (p, a, h, z) => g.fx.add({ x: p.x - s * a, y: p.y + h, z: p.z - k * a, life: .02, s0: z, s1: z, c, add: 1, f: 14, a: 1, soft: .02, hold: .99 }); dot(this.t.joint('head', this.jh ??= V()), .105, .10, .03); dot(this.t.joint('armL', this.ja ??= V()), .05, .04, .026); }
+  /** 開著手電筒：照到的地方有一團光，槍邊有亮點。真正的聚光燈只有玩家自己那支 */
+  beam() {
+    const g = this.g, on = this.dir.m.lamps?.has(this.id) && !this.dead && !this.dir.solo; if (!on) return this.dim(); const e = this.eye(V()), d = V().copy(this.look).sub(e).normalize(), h = g.world.cast(e, d, 16)?.dist ?? 16, i = g.e.S.uInvEv.value, l = this.glow ??= { p: V(), c: [1, .95, .84], k: 0, r: 9, d: 1e9, t: 0, still: true };
+    l.p.copy(e).addScaledVector(d, Math.max(.6, h - 1.3)); l.k = 9 * i; if (!g.fx.lights.includes(l)) g.fx.lights.push(l); const m = this.tip(); g.fx.add({ x: m.x, y: m.y, z: m.z, life: .02, s0: .09, s1: .09, c: [9 * i, 8.6 * i, 7.6 * i], add: 1, f: 14, a: .9, soft: .02, hold: .99 });
+  }
+  dim() { if (!this.glow) return; const L = this.g.fx.lights, i = L.indexOf(this.glow); if (i >= 0) L.splice(i, 1); this.glow = null; }
   /** 骨架依遠近輪流借用，還回去之前要把步槍顯示回來，不然下一個借到的敵兵手上會是空的 */
   drops() { if (this.long) this.t.gun = this.long; this.long = null; this.prop?.removeFromParent(); this.prop = null; if (this.held) this.held.gun.visible = true; this.held = null; }
   /** 手上那把換了、骨架換了就換模型；拿手槍時兩手靠在一起往前伸。槍的位置每格跟著步槍的骨架走 */
@@ -95,7 +101,7 @@ export class Mate extends Puppet {
   damage(n, part, dir, impulse, mine, blast) { if (this.dead || !mine) return false; const club = blast === 170, w = blast === TORCH ? 2 : +(!blast && this.g.combat.cur === 'pistol'); if (blast && !club && !w) return false; this.t.hit(dir, part, Math.min(3, n / 34)); this.dir.m.send({ k: 'hit', to: this.id, d: r2(n), part, v: dir.toArray().map(r3), b: club ? 1 : 0, w }); return false; }   // 手榴彈傷害由被炸的人自己算
   /** 倒在哪裡：救援的提示、名牌、目標都看這裡。屍體偶爾會被旁邊的架子彈開幾公尺，伺服器認的是倒下的位置，太遠就用那個 */
   lies(out) { const p = this.pos; this.t.joint('hips', out); return Math.hypot(out.x - p.x, out.z - p.z) > 1 ? out.set(p.x, p.y + .2, p.z) : out; }
-  fall(dir) { if (this.dead) return; this.dead = true; this.deadT = 0; this.due.length = 0; this.jet = 0; this.torch(0); this.wield('m4'); const a = this.yaw + Math.PI; this.t.die(dir || V(Math.sin(a) * 55, 12, Math.cos(a) * 55), 'torso'); this.g.audio.play('enemy_pain', { pos: this.eye() }); this.g.audio.play('body_fall', { pos: this.pos, delay: .6 }); }
-  dispose() { this.jet = 0; this.torch(0); this.drops(); super.dispose(); }
+  fall(dir) { if (this.dead) return; this.dead = true; this.deadT = 0; this.due.length = 0; this.jet = 0; this.torch(0); this.wield('m4'); this.dim(); const a = this.yaw + Math.PI; this.t.die(dir || V(Math.sin(a) * 55, 12, Math.cos(a) * 55), 'torso'); this.g.audio.play('enemy_pain', { pos: this.eye() }); this.g.audio.play('body_fall', { pos: this.pos, delay: .6 }); }
+  dispose() { this.jet = 0; this.dim(); this.torch(0); this.drops(); super.dispose(); }
   rise([x, y, z, yaw]) { this.dead = false; this.drops(); this.arm = null; this.t.dispose(); this.pos.set(x, y, z); this.yaw = yaw; this.vel.set(0, 0, 0); this.embody('mate' + this.id); }
 }

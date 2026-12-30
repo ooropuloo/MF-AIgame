@@ -15,12 +15,12 @@ export const why = (code, t = '') => /per.?minute/i.test(t) ? 'busy' : /prepa(id
 
 const TOOLS = [
   { name: 'order', description: '操作你自己在遊戲裡的角色。玩家叫你做事，或你決定換做法時呼叫。', parameters: { type: 'object', properties: {
-    action: { type: 'string', enum: ['follow', 'hold', 'go', 'attack', 'cease_fire', 'open_fire', 'reload'], description: 'follow 跟著玩家；hold 守在現在的位置；go 走到 place 然後守住；attack 主動去找敵人打；cease_fire 停火；open_fire 恢復開火；reload 換彈' },
+    action: { type: 'string', enum: ['follow', 'hold', 'go', 'attack', 'cease_fire', 'open_fire', 'reload', 'use', 'shoot', 'light_on', 'light_off'], description: 'follow 跟著玩家；hold 守在現在的位置；go 走到 place 然後守住；attack 主動去找敵人打；cease_fire 停火；open_fire 恢復開火；reload 換彈；use 去操作任務的東西（開關、總開關、門、電梯、電源、中繼器）；shoot 去打壞任務指定的東西（饋線箱、饋電箱、機關），不是打人；light_on、light_off 開關你自己的手電筒' },
     place: { type: 'string', enum: ['aim', 'goal', 'player', 'front', 'back', 'left', 'right'], description: '只有 go 要填。aim 玩家準星指的地方（「那邊」「那裡」）；goal 任務目標；player 玩家身邊；其他是玩家面對方向的前後左右' },
     meters: { type: 'number', description: 'front、back、left、right 要走幾公尺，沒說就用 6' }, who: { type: 'string', enum: ['me', 'second', 'third', 'others', 'all'], description: '誰去做。me 你自己（沒指名就是你）、second 電腦乙、third 電腦丙、others 你以外的電腦隊友、all 你和他們一起' } }, required: ['action'] } },
   { name: 'look', description: '看現在的戰況：你和玩家的血量、子彈、距離、看得到的敵人、任務目標。回答戰況之前一定要先看，不可以猜。', parameters: { type: 'object', properties: {} } },
 ];
-const PROMPT = (name, map, crew) => `你是射擊遊戲《冷光》裡的隊友，名字叫${name}，正在和玩家用無線電通話，一起打「${map}」。說台灣的繁體中文口語，像可靠的老隊友。每次只說一句，最多二十個字，先做事再說話。玩家要你移動、守住、進攻、停火、換彈、跟上，就呼叫 order；${crew.length ? `隊上還有${crew.join('、')}，他們聽不到玩家說話，只聽你的。玩家要他們做事，你就用 order 的 who 轉達，再回報一句。` : '隊上的電腦隊友只有你。'}問敵人、血量、子彈、目標，先呼叫 look 再照結果回答。工具說做不到時，照實說原因。不要編造看到的東西，不要唸出工具名稱或英文代號。（全形括號）裡的文字是遊戲通知你的事，不是玩家說的話，照它的意思說一句就好。`;
+const PROMPT = (name, map, crew) => `你是射擊遊戲《冷光》裡的隊友，名字叫${name}，正在和玩家用無線電通話，一起打「${map}」。說台灣的繁體中文口語，像可靠的老隊友。每次只說一句，最多二十個字，先做事再說話。玩家要你移動、守住、進攻、停火、換彈、跟上、按開關、打壞東西、開關手電筒，就呼叫 order，工具回 ok 才可以說收到；${crew.length ? `隊上還有${crew.join('、')}，他們聽不到玩家說話，只聽你的。玩家要他們做事，你就用 order 的 who 轉達，再回報一句。` : '隊上的電腦隊友只有你。'}問敵人、血量、子彈、目標，先呼叫 look 再照結果回答。工具說做不到時，照實說原因。不要編造看到的東西，不要唸出工具名稱或英文代號。（全形括號）裡的文字是遊戲通知你的事，不是玩家說的話，照它的意思說一句就好。`;
 
 /** 兩家共用的樣子：open() 連線；hear(聲音) 送 16 kHz；tell(文字) 通知一件事；give(id, 名稱, 結果) 回工具。收到的事交給 on */
 class Line {
@@ -127,7 +127,7 @@ export class Mate {
   /** 名單上那位電腦隊友旁邊的字 */
   /** 場上的電腦隊友；第一位能對話，其他的聽他轉達 */
   get crew() { return [...this.net.match?.aides?.values() ?? []]; }
-  badge(id) { if (!this.use) return ''; if (this.aide?.id !== id) { const A = this.net.match.aides.get(id)?.ai; return !A ? '' : A.hunt ? '進攻' : A.post ? A.post.ok ? '守住' : '前往' : A.mute ? '停火' : ''; } return this.dry ? SHORT.out : this.st === 'idle' ? this.voice.on ? '連線中' : '可通話' : SHORT[this.st] || ''; }
+  badge(id) { if (!this.use) return ''; if (this.aide?.id !== id) { const A = this.net.match.aides.get(id)?.ai; return !A ? '' : A.job ? A.job.use ? '操作' : '打目標' : A.hunt ? '進攻' : A.post ? A.post.ok ? '守住' : '前往' : A.mute ? '停火' : ''; } return this.dry ? SHORT.out : this.st === 'idle' ? this.voice.on ? '連線中' : '可通話' : SHORT[this.st] || ''; }
   // ------------------------------------------------------------ 連線
   /** 麥克風開著、場上有人可以講，就連；關掉一陣子就斷 */
   watch() {
@@ -165,6 +165,6 @@ export class Mate {
   }
   look(me) {
     const m = this.net.match, p = this.g.player, A = me.ai, side = q => SIDE(Math.atan2(p.pos.x - q.x, p.pos.z - q.z) - p.yaw), f = m.dir.list.filter(f => !f.dead && f.awake && !f.dormant && flat(f.pos, A.pos) < 45 && (this.g.world.sees(A.eye, f.eye(V()), .1) || this.g.world.sees(p.cam, f.eye(V()), .1))).sort((a, b) => flat(a.pos, p.pos) - flat(b.pos, p.pos));
-    return { 你: me.dead ? '倒地' : `血 ${Math.ceil(A.hp)}，子彈 ${A.ammo}，${me.doing}`, 玩家: p.dead ? '倒地' : `血 ${Math.ceil(p.hp)}`, 你們相距公尺: Math.round(flat(A.pos, p.pos)), ...(this.crew.length > 1 && { 其他隊友: this.crew.slice(1).map(q => `${m.name(q.id)}：${q.dead ? '倒地' : `血 ${Math.ceil(q.ai.hp)}，${q.doing}`}`) }), 看得到的敵人: f.length, 最近的敵人: f.slice(0, 3).map(q => `${KIND[q.kind] || '敵人'}，玩家的${side(q.pos)} ${Math.round(flat(q.pos, p.pos))} 公尺`), 任務目標: `${this.g.hud.el.obt.textContent || '沒有'}${m.mark ? `，玩家的${side(m.mark)} ${Math.round(flat(m.mark, p.pos))} 公尺` : ''}` };
+    return { 你: me.dead ? '倒地' : `血 ${Math.ceil(A.hp)}，子彈 ${A.ammo}，${me.doing}`, 玩家: p.dead ? '倒地' : `血 ${Math.ceil(p.hp)}`, 你們相距公尺: Math.round(flat(A.pos, p.pos)), ...(this.crew.length > 1 && { 其他隊友: this.crew.slice(1).map(q => `${m.name(q.id)}：${q.dead ? '倒地' : `血 ${Math.ceil(q.ai.hp)}，${q.doing}`}`) }), 看得到的敵人: f.length, 最近的敵人: f.slice(0, 3).map(q => `${KIND[q.kind] || '敵人'}，玩家的${side(q.pos)} ${Math.round(flat(q.pos, p.pos))} 公尺`), 可以操作的東西: me.uses.map(u => u.label), 要打壞的東西: me.boxes.map(b => b.label), 你的手電筒: m.lamps.has(me.id) ? '開' : '關', 任務目標: `${this.g.hud.el.obt.textContent || '沒有'}${m.mark ? `，玩家的${side(m.mark)} ${Math.round(flat(m.mark, p.pos))} 公尺` : ''}` };
   }
 }

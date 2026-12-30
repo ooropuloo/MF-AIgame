@@ -13,7 +13,7 @@ const r3 = v => Math.round(v * 1000) / 1000, bytes = o => JSON.stringify(o).repl
 
 export class Team extends Match {
   /** 房主斷線又接回來時不會重建，走 resume */
-  begin(m) { this.lead = m.lead === this.me; this.ep = m.ep; this.stage = m.stage; this.aides = new Map(); this.nid = 0; this.uid = 0; this.out = []; this.book = new Map(); this.temp = new Set(); this.played = new Set(); this.replay = false; this.bar0 = null; this.pin0 = null; this.points = new Map(); this.held = false; this.mark = null; this.fin = false; }
+  begin(m) { this.lead = m.lead === this.me; this.ep = m.ep; this.stage = m.stage; this.aides = new Map(); this.nid = 0; this.uid = 0; this.out = []; this.book = new Map(); this.temp = new Set(); this.played = new Set(); this.replay = false; this.bar0 = null; this.pin0 = null; this.points = new Map(); this.held = false; this.mark = null; this.fin = false; this.lamps = new Set(); }
   director() { return this.lead ? new LeadDir(this.g, this) : super.director(); }
   place() { return this.beside(this.g.def.stages[this.stage].spawn); }
   refit(first) { const g = this.g, c = g.combat; if (first) c.reset(applyUpgrades(CARBINE, g.save.ups, g.player)); else c.restore(c.snapshot()); }
@@ -73,7 +73,7 @@ export class Team extends Match {
   spawn() { super.spawn(this.beside(this.g.def.stages[this.stage].spawn)); }
   /** 全部的人都倒了，或房主重新整理：清場，回到檢查點。房主重新整理後演出的編號從頭算，演過的紀錄也要清掉 */
   wipe(e) {
-    const g = this.g; this.fin = this.dir.solo = false; this.ep = e.ep; this.stage = e.i; if (g.mission) { g.mission.gen++; g.mission.cancel(); } this.aides.clear(); this.out.length = 0; this.book.clear(); this.temp.clear(); this.played.clear(); this.bar0 = this.pin0 = null; this.points.clear(); this.helps.clear(); this.mark = null; this.fell = null; this.free(); g.enter(this.place(), this.cp); this.hud.fallen(false); this.hud.banner('回到檢查點', g.def.stages[e.i].name); this.play0(e.i);
+    const g = this.g; this.fin = this.dir.solo = false; this.ep = e.ep; this.stage = e.i; if (g.mission) { g.mission.gen++; g.mission.cancel(); } this.aides.clear(); this.out.length = 0; this.book.clear(); this.temp.clear(); this.played.clear(); this.bar0 = this.pin0 = null; this.points.clear(); this.lamps.clear(); this.helps.clear(); this.mark = null; this.fell = null; this.free(); g.enter(this.place(), this.cp); this.hud.fallen(false); this.hud.banner('回到檢查點', g.def.stages[e.i].name); this.play0(e.i);
   }
   close() { this.fin = this.dir.solo = false; const M = this.g.mission; if (M) { M.gen++; M.cancel(); this.g.mission = null; } super.close(); }
 }
