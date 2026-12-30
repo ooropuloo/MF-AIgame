@@ -1,0 +1,13 @@
+{
+ "covcar": ["assets_src/ph/mdl/covered_car/covered_car.gltf", 4.4, 5200, 1024, 0, [], "cloth", true],
+ "barrier": ["assets_src/ph/mdl/concrete_road_barrier_02/concrete_road_barrier_02.gltf", 2.0, 1400, 1024, 0, [], "concrete", true],
+ "trashbag": ["assets_src/ph/mdl/trashbag/trashbag.gltf", 0.72, 900, 512, 0, [], "cloth", false],
+ "utilbox": ["assets_src/ph/mdl/utility_box_02/utility_box_02.gltf", 1.3, 1600, 1024, 0, [], "metal", true],
+ "pcrate": ["assets_src/ph/mdl/plastic_crate_02/plastic_crate_02.gltf", 0.55, 900, 512, 0, [], "metal", false],
+ "monobloc": ["assets_src/ph/mdl/plastic_monobloc_chair_01/plastic_monobloc_chair_01.gltf", 0.86, 1100, 512, 0, [], "metal", false],
+ "cctv": ["assets_src/ph/mdl/security_camera_01/security_camera_01.gltf", 0.42, 1000, 512, 0, [], "metal", false],
+ "lamppost": ["assets_src/ph/mdl/street_lamp_02/street_lamp_02.gltf", 5.2, 2600, 1024, 0, [], "metal", false],
+ "trashcan": ["assets_src/ph/mdl/metal_trash_can/metal_trash_can.gltf", 0.95, 1700, 512, 0, [], "metal", false],
+ "rollershut": ["assets_src/ph/mdl/rollershutter_door/rollershutter_door.gltf", 2.9, 900, 1024, 0, [], "metal", true],
+ "manhole": ["assets_src/ph/mdl/water_manhole_cover/water_manhole_cover.gltf", 0.78, 500, 512, 0, [], "metal", false]
+}

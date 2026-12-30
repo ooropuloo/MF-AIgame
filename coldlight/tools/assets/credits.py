@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""從四關與多人地圖實際匯出的檔案反查用到哪些素材，一次產生：
+"""從五關與多人地圖實際匯出的檔案反查用到哪些素材，一次產生：
    src/ui/credits.js（遊戲內「素材來源」頁）、public/assets/CREDITS.txt、public/assets/LICENSES.txt、ASSETS.md 的「場景與武器」一節。
    換模型、加道具之後重跑：python tools/assets/credits.py"""
 import json, glob, os, re, importlib.util, html
@@ -8,7 +8,7 @@ rd = lambda p: open(os.path.join(R, p), encoding='utf-8').read()
 def wr(p, s): open(os.path.join(R, p), 'w', encoding='utf-8', newline='\n').write(s)
 SKF, BY4, BY3, CC0, OFL = 'https://sketchfab.com/3d-models/', 'https://creativecommons.org/licenses/by/4.0/', 'https://creativecommons.org/licenses/by/3.0/', 'https://creativecommons.org/publicdomain/zero/1.0/', 'https://openfontlicense.org/'
 OBJA, PH = json.loads(rd('assets_src/obja/credits.json')), json.loads(rd('assets_src/ph/credits.json'))
-LV = ['l1', 'l2', 'l3', 'l4', 'm1']; NAME = dict(zip(LV, '一二三四'))   # m 開頭是多人地圖，沒有章號
+LV = ['l1', 'l2', 'l3', 'l4', 'l5', 'm1']; NAME = dict(zip(LV, '一二三四五'))   # m 開頭是多人地圖，沒有章號
 
 src = rd('tools/level/props.py'); i = src.index('SPEC = {'); spec = eval(src[i + 7:src.index('\n}\n', i) + 2], {'OB': 'assets_src/obja/', 'PH': 'assets_src/ph/mdl/'})
 for f in sorted(glob.glob(R + '/tools/level/spec_*.json')): spec.update(json.load(open(f, encoding='utf-8')))
@@ -35,7 +35,8 @@ WEAPON = [
     (OBJA['ca24cc25']['title'], OBJA['ca24cc25']['author'], 'CC BY 4.0', OBJA['ca24cc25']['url'], '第四章的戰車與燒毀殘骸', '拆成車體、砲塔、砲管與履帶，重新上迷彩與泥、烘焙貼圖，加上感測眼'),
 ]
 TEX = {'brown_mud_02': '戰車的泥', 'brown_mud_03': '泥地、戰車的泥', 'dirty_concrete': '水泥、戰車的雨痕', 'rust_coarse_01': '鏽、戰車的鏽', 'green_metal_rust': '漆面鐵件、重裝護甲、戰車漆面', 'blue_plaster_weathered': '牆面', 'concrete_debris': '碎料', 'concrete_floor_damaged_01': '水泥地', 'concrete_wall_006': '碉堡水泥', 'damaged_plaster': '牆面', 'factory_brick': '磚牆',
-       'hessian_230': '沙包', 'leaves_forest_ground': '落葉地', 'mud_forest': '林地土', 'peeling_painted_wall': '牆面剝漆', 'rough_wood': '壕溝原木', 'rubble': '瓦礫', 'white_plaster_02': '牆面', 'wood_peeling_paint_weathered': '門窗木料', 'worn_plaster_wall': '牆面', 'worn_tile_floor': '地磚', 'bark_brown_02': '樹皮'}
+       'hessian_230': '沙包', 'leaves_forest_ground': '落葉地', 'mud_forest': '林地土', 'peeling_painted_wall': '牆面剝漆', 'rough_wood': '壕溝原木', 'rubble': '瓦礫', 'white_plaster_02': '牆面', 'wood_peeling_paint_weathered': '門窗木料', 'worn_plaster_wall': '牆面', 'worn_tile_floor': '地磚', 'bark_brown_02': '樹皮',
+       'asphalt_02': '第五章的柏油路', 'concrete_pavement': '第五章的人行道與屋頂', 'rectangular_facade_tiles': '第五章的外牆磁磚', 'painted_metal_shutter': '第五章的鐵捲門'}
 s = importlib.util.spec_from_file_location('char_credits', R + '/tools/char/credits.py'); cc = importlib.util.module_from_spec(s); s.loader.exec_module(cc); CHAR = [x for x in cc.ITEMS if x[0] != 'green_metal_rust']
 SND = [('Ricochet metal2.wav', 'CGEffex', 96630), ('Ricochet wood2.wav', 'CGEffex', 96635), ('Door Smash 3', 'qubodup', 218888), ('Door Smash 2', 'qubodup', 218889)]
 FONT = [('Noto Sans TC（思源黑體）', 'Google、Adobe', 'SIL OFL 1.1', 'https://fonts.google.com/noto/specimen/Noto+Sans+TC'), ('Barlow Condensed', 'Jeremy Tribby', 'SIL OFL 1.1', 'https://github.com/jpt/barlow')]
@@ -74,7 +75,7 @@ wr('public/assets/LICENSES.txt', '\n'.join(L))
 
 # ASSETS.md
 A, B = '<!-- scene:start 由 tools/assets/credits.py 產生，請勿手改 -->', '<!-- scene:end -->'; at = lambda s: '、'.join([f'第{"、".join(q)}章' for q in [[NAME[x] for x in sorted(s) if x in NAME]] if q] + (['多人地圖'] if s - set(NAME) else []))
-M = [A, '', '隨遊戲發佈的是 `public/assets/CREDITS.txt` 與 `LICENSES.txt`，遊戲內看「素材來源」。這一節是從四關與多人地圖實際匯出的檔案反查出來的。', '', '### 武器與戰車', '', '| 素材 | 作者 | 授權 | 用在 | 修改 |', '|---|---|---|---|---|'] + [f'| [{t}]({u}) | {w} | [{l}]({BY4}) | {p} | {d} |' for t, w, l, u, p, d in WEAPON]
+M = [A, '', '隨遊戲發佈的是 `public/assets/CREDITS.txt` 與 `LICENSES.txt`，遊戲內看「素材來源」。這一節是從五關與多人地圖實際匯出的檔案反查出來的。', '', '### 武器與戰車', '', '| 素材 | 作者 | 授權 | 用在 | 修改 |', '|---|---|---|---|---|'] + [f'| [{t}]({u}) | {w} | [{l}]({BY4}) | {p} | {d} |' for t, w, l, u, p, d in WEAPON]
 M += ['', '瞄準鏡（`scope.glb`）是 `tools/weapon/scope.py` 自製的，狙擊槍（`sniper.glb`）是 `tools/weapon/sniper.py` 自製的。M4A1 與手臂的檔案取自 [IRONLINE](https://github.com/gokerabidine-gif/3d-fps) 整理過的 GLB；動作是程式算的，沒有用它從 Fab 範本取得的動作。', '', f'### 場景模型：CC BY 4.0（必須標示作者；修改：{CHANGED}）', '', '| 素材 | 作者 | 出現在 |', '|---|---|---|'] + [f'| [{v[0]}]({v[2]}) | {v[1]} | {at(v[3])} |' for v in sorted(obj.values(), key=lambda v: v[0].lower())]
 M += ['', '### 場景模型：Poly Haven（CC0）', '', '| 素材 | 作者 | 出現在 |', '|---|---|---|'] + [f'| [{PH[k]["title"]}](https://polyhaven.com/a/{k}) | {"、".join(PH[k]["authors"])} | {at(ph[k])} |' for k in sorted(ph, key=str.lower)]
 M += ['', '### 掃描材質：Poly Haven（CC0）', '', '| 素材 | 作者 | 用在 |', '|---|---|---|'] + [f'| [{PH[k]["title"]}](https://polyhaven.com/a/{k}) | {"、".join(PH[k]["authors"])} | {TEX[k]} |' for k in sorted(TEX)]

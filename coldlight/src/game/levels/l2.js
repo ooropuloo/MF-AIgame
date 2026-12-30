@@ -24,7 +24,7 @@ const unseen = (m, list, far = 7) => { const g = m.g, P = m.party, d = ([x, z]) 
 /** 把圓圈或方塊裡的導航格封起來，敵兵就不會走進去；換檢查點時還原。 */
 const fence = (g, x0, z0, x1, z1) => { const N = g.nav, cut = []; for (let x = x0; x <= x1; x += .2) for (let z = z0; z <= z1; z += .2) { const k = N.id(x, z); if (k >= 0 && N.free[k]) { N.free[k] = 0; cut.push(k); } } g.mission.items.push({ off: () => { for (const k of cut) N.free[k] = 1; cut.length = 0; } }); };
 /** 從門外衝進來的一隻；from 是候選出生點，to 是要守的位置（近戰兵不用給）。 */
-const come = (m, group, kind, from, to, o) => { const [x, z] = unseen(m, from), { pos: p } = m.near(x, z); tip(m); return m.spawn({ kind, group, x, z, yaw: Math.atan2(p.x - x, p.z - z) * 57.3, awake: true, ...(to ? { post: to } : {}), ...o }); };
+export const come = (m, group, kind, from, to, o) => { const [x, z] = unseen(m, from), { pos: p } = m.near(x, z); tip(m); return m.spawn({ kind, group, x, z, yaw: Math.atan2(p.x - x, p.z - z) * 57.3, awake: true, ...(to ? { post: to } : {}), ...o }); };
 
 /** 上一場交火留下的彈孔：從哪、打向哪、幾發、散多開。 */
 const OLD = [[[1.4, 1.5, 16.2], [-1.75, 1.75, 12.2], 7, .34], [[-1, 1.4, 14.5], [4, 1.5, 14.0], 6, .5], [[2.6, 4.1, -4.6], [-1.4, .8, 12], 8, .7], [[-2, 1.4, 8], [-5.2, 1.6, 5.2], 7, .45], [[2.4, 1.4, 3], [5.2, 1.5, 5.0], 8, .5], [[7, 1.4, 8], [12, 1.8, 9.4], 9, .6], [[-8, 1.4, 6], [-12, 1.9, 8.2], 8, .55], [[0, 1.2, 6], [-3.4, 1.9, -4], 9, .7], [[1, 1.2, 7], [2.2, 4.9, -9], 9, .8], [[-14, 1.4, 8], [-16.2, 1.7, 11.6], 6, .4], [[15.6, 1.4, 8], [18.4, 1.5, 6.2], 7, .5], [[14.4, 1.4, 3], [14.0, 2.4, -3], 5, .4], [[-8.6, 4, -10], [-6.9, 4.4, -16.4], 5, .4], [[8.4, 4, -10.5], [11.9, 4.5, -12.4], 9, .55], [[8.4, 4, -10], [6.2, 4.6, -15.4], 7, .5], [[-4, 4, -6], [-10.4, 4.6, -9], 7, .6]];
@@ -38,7 +38,7 @@ function laser(g, f, to, b) {
   g.fx.beam(a, e, [26 * k, 2.2 * k, .9 * k], .007, b); if (h) g.fx.add({ x: e.x - d.x * .02, y: e.y - d.y * .02, z: e.z - d.z * .02, life: .02, s0: .03, s1: .03, c: [40 * k, 4 * k, k], add: 1, f: 14, a: 1, soft: .01, hold: .99 });
 }
 /** 換位：開兩槍、挨子彈、或太久看不到人就換一個射擊位，同一根柱子躲不久。看不到人的時候，紅外線停在玩家最後露臉的地方掃。 */
-function sniper(m, f, posts, every = 2) {
+export function sniper(m, f, posts, every = 2) {
   const g = m.g, to = V(), ph = rnd(0, 6); let at = null, shots = f.fired || 0, cool = rnd(3, 5), flee = 0;
   each(m, (dt, t) => {
     if (f.dead) return true; if (!f.awake) return false; const p = f.tp; cool -= dt; flee -= dt; const close = f.d < 6.5 && f.los; if (f.mode === 'post') { if (f.d < 2) f.path = null; f.aimT = 0; return false; }   // 走動時只瞄不打；被貼身就站住，不然會跟玩家擠在走道裡

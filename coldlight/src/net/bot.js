@@ -13,7 +13,10 @@ export class Bot {
   /** 進場與重生：[x, z, 朝向的角度] */
   reset([x, z, yaw]) { this.pos.set(x, this.W.nav.height(x, z), z); this.yaw = yaw * Math.PI / 180; this.pitch = 0; this.back(BOT.hp); }
   /** 站起來：被救起來是半條命 */
-  back(hp) { this.hp = hp; this.ammo = BOT.mag; this.foe = null; this.path = null; this.look = Math.random() * .15; this.think = Math.random() * .4; this.fireT = this.restT = this.reT = this.help = 0; this.burst = 0; this.wait = this.halt = this.feel = 0; this.crouch = 0; this.speed = 0; this.aiming = false; this.sees = false; }
+  back(hp) { this.hp = hp; this.ammo = BOT.mag; this.foe = null; this.path = null; this.look = Math.random() * .15; this.think = Math.random() * .4; this.fireT = this.restT = this.reT = this.help = 0; this.burst = 0; this.wait = this.halt = this.feel = 0; this.crouch = 0; this.speed = 0; this.aiming = false; this.sees = false; this.free(); }
+  /** 照玩家交代的做（語音隊友）：post 守住一個點、hunt 主動找敵人、mute 停火。free 回到平常跟著走 */
+  free() { this.post = null; this.hunt = this.mute = false; }
+  turnTo(o) { this.post = o.post ?? null; this.hunt = !!o.hunt; this.path = this.goal = null; this.think = 0; }
   /** 挨打。回傳倒了沒有 */
   hurt(n) { this.hp -= n * BOT.tough; this.wait = BOT.wait; if (this.hp > 0) return false; this.hp = 0; this.act.down(); return true; }
   /** foes：敵兵；mates：其他人 [{ id, pos, yaw, dead, out, bot }] */
@@ -29,17 +32,20 @@ export class Bot {
   }
   /** 要去哪裡：先救人，再打看得到的，沒事就待在真人旁邊 */
   plan(foes, mates) {
-    const N = this.W.nav, me = this.pos, up = mates.filter(q => !q.dead && !q.out), lead = up.filter(q => !q.bot).sort((a, b) => flat(a.pos, me) - flat(b.pos, me))[0] ?? up[0]; this.fallen = null; this.lead = lead;
+    const N = this.W.nav, me = this.pos, up = mates.filter(q => !q.dead && !q.out), near = foes.filter(f => !f.dead && !f.dormant).sort((a, b) => flat(a.pos, me) - flat(b.pos, me))[0], man = up.filter(q => !q.bot).sort((a, b) => flat(a.pos, me) - flat(b.pos, me))[0] ?? up[0]; if (this.hunt && !near) { this.hunt = false; this.goal = null; this.act.done?.('hunt'); } const lead = this.hunt ? { pos: near.pos } : this.post ? { pos: this.post } : man; this.fallen = null; this.lead = lead;
     const D = mates.filter(q => q.dead && !q.out).sort((a, b) => a.bot - b.bot || flat(a.pos, me) - flat(b.pos, me)); for (const q of D) if (!mates.some(o => o.bot && !o.dead && o.helps === q.id)) { this.fallen = q; break; } this.helps = this.fallen?.id ?? 0;
     if (this.fallen) { if (flat(this.fallen.pos, me) > 1.3) this.go(this.fallen.pos.x, this.fallen.pos.z, .8); else this.path = null; return; }
+    if (this.hunt && this.sees && flat(this.foe.pos, me) < 14) this.path = null; if (this.post && !this.sees && flat(this.post, me) > 1.2) { this.go(this.post.x, this.post.z, .3); if (this.path) return; }
     const far = lead ? flat(lead.pos, me) : 0; if (this.sees && far < BOT.leash + 4) { const d = flat(this.foe.pos, me); if (d < 4.5) this.spot(lead?.pos ?? me, 1.5, 6, q => flat(q, this.foe.pos) * 1.5); else if (!this.path && Math.random() < .12) this.spot(me, .8, 2.4, () => Math.random() * 2); return; }
-    if (!lead) return; const near = foes.filter(f => !f.dead && !f.dormant).sort((a, b) => flat(a.pos, me) - flat(b.pos, me))[0], tight = mates.some(q => !q.dead && flat(q.pos, me) < 1.1);
+    if (this.post && far < 1.6) return this.arrive(); if (!lead) return; const tight = mates.some(q => !q.dead && flat(q.pos, me) < 1.1);
     if (near && !this.sees && far < BOT.leash && (!this.path || Math.random() < .25)) { this.spot(lead.pos, 1.5, BOT.leash, q => -.8 * flat(q, near.pos) + (this.W.world.sees(this.ec.set(q.x, N.height(q.x, q.z) + 1.5, q.z), near.eye(this.at), .1) ? 6 : 0), mates); return; }   // 知道有敵人卻看不到：找打得到的位置
     if (far > BOT.leash || tight || (!this.path && this.goal && flat(lead.pos, this.goal) > 6) || !this.goal) this.spot(lead.pos, 1.8, 5, q => near ? -.25 * flat(q, near.pos) : 0, mates);
   }
+  /** 走到交代的點：講一次 */
+  arrive() { if (this.post.ok) return; this.post.ok = true; this.act.done?.('post'); }
   /** 在 c 附近找一個站得住、沒有別人的點，分數最高的走過去 */
   spot(c, r0, r1, score, mates = []) {
-    const N = this.W.nav; let b = null, bs = -1e9; for (let i = 0; i < 9; i++) { const a = rnd(0, 6.283), r = rnd(r0, r1), q = { x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r }; if (!N.walkable(q.x, q.z) || N.area[N.id(q.x, q.z)] !== N.main || mates.some(o => flat(o.pos, q) < 1.5)) continue; const s = score(q) - .3 * flat(q, this.pos) + Math.random() - .5 * N.near[N.id(q.x, q.z)] - (this.front(c, q) ? 2 : 0); if (s > bs && this.W.world.sees(this.ea.set(c.x, N.height(c.x, c.z) + 1.2, c.z), this.eb.set(q.x, N.height(q.x, q.z) + 1.2, q.z))) { bs = s; b = q; } }
+    const N = this.W.nav; let b = null, bs = -1e9; for (let i = 0; i < 9; i++) { const a = rnd(0, 6.283), r = rnd(r0, r1), q = { x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r }; if (!N.walkable(q.x, q.z) || !N.mains.has(N.area[N.id(q.x, q.z)]) || mates.some(o => flat(o.pos, q) < 1.5)) continue; const s = score(q) - .3 * flat(q, this.pos) + Math.random() - .5 * N.near[N.id(q.x, q.z)] - (this.front(c, q) ? 2 : 0); if (s > bs && this.W.world.sees(this.ea.set(c.x, N.height(c.x, c.z) + 1.2, c.z), this.eb.set(q.x, N.height(q.x, q.z) + 1.2, q.z))) { bs = s; b = q; } }
     if (b) this.go(b.x, b.z, .3); else if (flat(c, this.pos) > BOT.leash) this.go(c.x, c.z, 1.8); else this.goal ??= { x: c.x, z: c.z };
   }
   /** 站在真人正前方會擋住視線；靠牆、門口的格子（nav.near）也少站 */
@@ -60,7 +66,7 @@ export class Bot {
   }
   shoot(dt) {
     if (this.reT > 0) { this.aiming = false; if ((this.reT -= dt) <= 0) this.ammo = BOT.mag; return; } if (this.ammo <= 0 || (!this.sees && this.ammo < BOT.mag * .4)) { this.reT = BOT.reload; this.burst = 0; this.act.play('reload'); return; }
-    this.aiming = this.sees && this.help <= 0; if (this.restT > 0) this.restT -= dt; if (!this.aiming || this.off > .22 || this.foe.dead) return; if ((this.fireT -= dt) > 0 || this.restT > 0) return; if (this.burst <= 0) this.burst = Math.round(rnd(...BOT.burst));
+    this.aiming = this.sees && this.help <= 0 && !this.mute; if (this.restT > 0) this.restT -= dt; if (!this.aiming || this.off > .22 || this.foe.dead) return; if ((this.fireT -= dt) > 0 || this.restT > 0) return; if (this.burst <= 0) this.burst = Math.round(rnd(...BOT.burst));
     this.fireT = 60 / BOT.rpm; this.shots++; this.ammo--; if (--this.burst <= 0) this.restT = rnd(...BOT.rest); const f = this.foe, d = flat(f.pos, this.pos); if (Math.random() > (BOT.acc - Math.max(0, d - 5) * BOT.far) * (this.speed > 3 ? .6 : 1)) return;
     const v = f.eye(this.at).sub(this.eye).normalize(), head = Math.random() < BOT.head; this.act.hit(f, head ? BOT.dmg * 3 : BOT.dmg, head ? 'head' : 'torso', v);
   }

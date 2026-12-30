@@ -13,11 +13,11 @@ export class Crowd {
   }
   rows(s, ...a) { return this.sql.exec(s, ...a).toArray(); }
   /** 累計：醒來後第一次用到才從資料庫算，之後跟著報到更新 */
-  get all() { if (!this.sum) { const s = this.rows("SELECT COUNT(*) n, SUM(kind = 'm') m, SUM(sec) sec, SUM(mp) mp, MIN(first) since FROM who")[0]; this.sum = { n: s.n, m: s.m || 0, sec: s.sec || 0, mp: s.mp || 0, since: s.since, far: Array(7).fill(0) }; for (const r of this.rows('SELECT far f, COUNT(*) n FROM who GROUP BY far')) this.sum.far[r.f] = r.n; } return this.sum; }
+  get all() { if (!this.sum) { const s = this.rows("SELECT COUNT(*) n, SUM(kind = 'm') m, SUM(sec) sec, SUM(mp) mp, MIN(first) since FROM who")[0]; this.sum = { n: s.n, m: s.m || 0, sec: s.sec || 0, mp: s.mp || 0, since: s.since, far: Array(8).fill(0) }; for (const r of this.rows('SELECT far f, COUNT(*) n FROM who GROUP BY far')) this.sum.far[r.f] = r.n; } return this.sum; }
 
-  /** 報到。i 隨機編號、k 手機 m 或電腦 p、f 玩到哪（0 剛打開、1 選單、2～5 第一到第四章、6 全破）、m 正在多人、x 要離開 */
+  /** 報到。i 隨機編號、k 手機 m 或電腦 p、f 玩到哪（0 剛打開、1 選單、2～6 第一到第五章、7 全破。第五章上線前的 6 是「四章全破」，正好等於走到第五章）、m 正在多人、x 要離開 */
   here(q, ip, now) {
-    if (!/^[\w-]{16,40}$/.test(q?.i)) return false; const i = q.i, k = q.k === 'm' ? 'm' : 'p', f = Math.min(6, Math.max(0, q.f | 0)), mp = q.m ? 1 : 0, d = day(now), A = this.all; this.sweep(now);
+    if (!/^[\w-]{16,40}$/.test(q?.i)) return false; const i = q.i, k = q.k === 'm' ? 'm' : 'p', f = Math.min(7, Math.max(0, q.f | 0)), mp = q.m ? 1 : 0, d = day(now), A = this.all; this.sweep(now);
     let o = this.on.get(i); if (!o) {
       let w = this.rows('SELECT first, far, mp FROM who WHERE id = ?', i)[0]; if (!w) { if (q.x || this.flood(ip, now)) return true; w = { first: now, far: f, mp }; this.sql.exec('INSERT INTO who (id, first, last, sec, kind, far, mp) VALUES (?, ?, ?, 0, ?, ?, ?)', i, now, now, k, f, mp); A.n++; A.m += k === 'm'; A.mp += mp; A.far[f]++; A.since ??= now; }
       this.on.set(i, o = { ...w, at: now, put: now, sec: 0, d: '' });

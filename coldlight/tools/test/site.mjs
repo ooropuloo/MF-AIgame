@@ -1,4 +1,4 @@
-// 部署後驗收：node tools/test/site.mjs <圖檔前綴> <網址> [--phone] [--solo]　專案檔拿不拿得到、選單、四章各進去玩幾秒並截圖、錯誤與對外連線。有問題 exit 1。113 和 Cloudflare 都有多人連線；--solo＝沒有多人的靜態版
+// 部署後驗收：node tools/test/site.mjs <圖檔前綴> <網址> [--phone] [--solo]　專案檔拿不拿得到、選單、五章各進去玩幾秒並截圖、錯誤與對外連線。有問題 exit 1。113 和 Cloudflare 都有多人連線；--solo＝沒有多人的靜態版
 import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
 import { chromium } from '../pw.mjs'; const [, , out, url, ...f] = process.argv, phone = f.includes('--phone'), solo = f.includes('--solo'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aigame_site_')), bad = [];
 for (const x of ['package.json', 'server.mjs', 'vite.config.js', 'src/main.js', 'view.html', 'LEDGER.md', 'README.md', '.git/config', '.runtime/local.env', '_worker.js', 'cloud/worker.js', 'cloud/wrangler.json', 'assets/levels/m0/level.json', ...(solo ? ['assets/levels/m1/level.json'] : [])]) { const r = await fetch(new URL(x, url)); if (r.status !== 404) bad.push(`${x} 應該拿不到，卻回 ${r.status}`); }

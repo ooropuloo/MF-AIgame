@@ -47,7 +47,7 @@ export class Rival extends Bot {
   /** 蹲下，換到附近另一個看得到對面、蹲著又有遮蔽的位置。太久沒遇到人就走遠一點 */
   shift() {
     const N = this.W.nav, W = this.W.world, me = this.pos, R = this.quiet > 9 ? 13 : 7, k = this.known && this.now - this.known.at < 15 ? [[this.known.x, this.known.z]] : null, far = k ?? this.W.watch; let b = null, bs = -1e9;
-    for (let i = 0; i < 14; i++) { const a = rnd(0, 6.283), r = rnd(2, R), x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r; if (!N.walkable(x, z) || N.area[N.id(x, z)] !== N.main) continue; const y = N.height(x, z); let see = 0, bare = 0; for (const [u, v] of far) { this.eb.set(u, N.height(u, v) + 1.5, v); if (Math.hypot(u - x, v - z) < 10) continue; if (W.sees(this.ea.set(x, y + 1.62, z), this.eb, .1)) see++; if (W.sees(this.ea.set(x, y + .98, z), this.eb, .1)) bare++; } const s = (see * 3 - bare * 2) / far.length + Math.random() * .8; if (s > bs) { bs = s; b = [x, z]; } }
+    for (let i = 0; i < 14; i++) { const a = rnd(0, 6.283), r = rnd(2, R), x = me.x + Math.cos(a) * r, z = me.z + Math.sin(a) * r; if (!N.walkable(x, z) || !N.mains.has(N.area[N.id(x, z)])) continue; const y = N.height(x, z); let see = 0, bare = 0; for (const [u, v] of far) { this.eb.set(u, N.height(u, v) + 1.5, v); if (Math.hypot(u - x, v - z) < 10) continue; if (W.sees(this.ea.set(x, y + 1.62, z), this.eb, .1)) see++; if (W.sees(this.ea.set(x, y + .98, z), this.eb, .1)) bare++; } const s = (see * 3 - bare * 2) / far.length + Math.random() * .8; if (s > bs) { bs = s; b = [x, z]; } }
     this.path = null; this.st = 'move'; if (b) this.go(b[0], b[1], .2);
   }
   /** 探頭時看哪裡：剛剛看到或聽到人的地方，不然就輪流看對面大家會出現的位置 */
