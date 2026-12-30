@@ -1,6 +1,7 @@
 // 語音隊友：玩家開麥克風直接跟電腦隊友講話，雲端的即時語音模型聽、回話，並用工具下令給電腦隊友（aide.js → bot.js）。
 // 金鑰是玩家自己的，只存在這台裝置的瀏覽器，直接連到 Google 或 xAI，不經過遊戲的伺服器，也不寫進錯誤回報。
 // 沒額度、金鑰不能用、連不上：電腦隊友照原本的樣子玩，畫面上標出原因。
+import { seal, unseal } from './vault.js';
 import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), KEY = 'cold.mate';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -82,9 +83,9 @@ const KIND = { rifle: '步槍兵', rusher: '衝鋒兵', heavy: '重裝兵', snip
 
 export class Mate {
   constructor(net) {
-    this.net = net; this.st = 'idle'; this.line = null; this.mi = 0; this.tries = 0; this.rest = 0; this.off = 0; this.beat = 0; this.quiet = 0; const s = load(); this.s = { who: FROM[s.who] ? s.who : '', key: s.key || {}, out: s.out || {} };
-    const p = this.page = net.g.hud.page('mate', `<div class="scr pane" data-back="n:mateBack"><div class="box nt matep"><h2>語音隊友</h2><p class="ru">開麥克風，直接叫電腦甲跟上、守住、過去或進攻，他會回話。在「任務合作」加電腦就能用，由房主開。</p><div class="row"><span>來源</span><div class="seg" data-k="mateWho"><button data-a="n:mateWho" data-v="">不用</button>${Object.entries(FROM).map(([k, f]) => `<button data-a="n:mateWho" data-v="${k}">${f.name}</button>`).join('')}</div></div><div class="mateq"><label class="nl">你的金鑰<input type="password" maxlength="300" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><p class="ru no"></p></div><p class="nm"></p><div class="btns foot rf"><button data-a="n:mateBack">完成</button><button data-a="n:mateTry">測試金鑰</button><button data-a="n:mateDel">清除金鑰</button></div></div></div>`);
-    const I = this.input = p.querySelector('input'); I.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') I.blur(); }; I.onchange = () => this.put(I.value); I.onblur = () => scrollTo(0, 0); setInterval(() => this.watch(), 250);
+    this.net = net; this.st = 'idle'; this.line = null; this.mi = 0; this.tries = 0; this.rest = 0; this.off = 0; this.beat = 0; this.quiet = 0; const s = load(); this.s = { who: FROM[s.who] ? s.who : '', key: {}, box: s.box || {}, out: s.out || {}, once: !!s.once };
+    const p = this.page = net.g.hud.page('mate', `<div class="scr pane" data-back="n:mateBack"><div class="box nt matep"><h2>語音隊友</h2><p class="ru">開麥克風，直接叫電腦甲跟上、守住、過去或進攻，他會回話。在「任務合作」加電腦就能用，由房主開。</p><div class="row"><span>來源</span><div class="seg" data-k="mateWho"><button data-a="n:mateWho" data-v="">不用</button>${Object.entries(FROM).map(([k, f]) => `<button data-a="n:mateWho" data-v="${k}">${f.name}</button>`).join('')}</div></div><div class="mateq"><label class="nl">你的金鑰<input type="password" maxlength="300" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><div class="row"><span>記住</span><div class="seg" data-k="mateOnce"><button data-a="n:mateOnce" data-v="">記在這台</button><button data-a="n:mateOnce" data-v="1">只用這次</button></div></div><p class="ru no"></p></div><p class="nm"></p><div class="btns foot rf"><button data-a="n:mateBack">完成</button><button data-a="n:mateTry">測試金鑰</button><button data-a="n:mateDel">清除金鑰</button></div></div></div>`);
+    const I = this.input = p.querySelector('input'); I.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') I.blur(); }; I.onchange = () => this.put(I.value); I.onblur = () => scrollTo(0, 0); setInterval(() => this.watch(), 250); this.wake(s.key || {});
   }
   get g() { return this.net.g; } get from() { return FROM[this.s.who]; } get key() { return this.s.key[this.s.who] || ''; }
   get voice() { return this.net.voice; }
@@ -95,14 +96,21 @@ export class Mate {
   /** 有設定、是房主、場上有電腦隊友 */
   get use() { return !!(this.from && this.key && this.net.match?.lead && this.net.match.aides.size && this.net.match.live); }
   get aide() { const m = this.net.match; return m?.aides ? [...m.aides.values()][0] : null; }
-  save() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* 私密瀏覽存不了，這一次還是能用 */ } }
+  /** 開頁時把存著的金鑰解開。old：舊版留下的明碼，加密後換掉 */
+  async wake(old) {
+    const S = this.s; for (const w in old) S.key[w] = old[w]; if (Object.keys(old).length) { await Promise.all(Object.keys(old).map(w => this.keep(w))); this.save(); }
+    for (const w of Object.keys(S.box)) { const x = S.box[w]; let t; try { t = await unseal(x); } catch { if (S.box[w] === x) delete S.box[w]; continue; } if (S.box[w] === x) S.key[w] ??= t; } this.paint();
+  }
+  /** 加密後存起來。加密不了（沒有 https、私密瀏覽）或選了「只用這次」就不存，只留在這一頁的記憶體 */
+  async keep(w) { const v = this.s.key[w]; delete this.s.box[w]; if (!v || this.s.once) return; let x; try { x = await seal(v); } catch { return; } if (this.s.key[w] === v && !this.s.once) { this.s.box[w] = x; this.save(); } }
+  save() { const { key, ...o } = this.s; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* 私密瀏覽存不了，這一次還是能用 */ } }
   set(st) { if (this.st !== st) { this.st = st; this.paint(); } }
   // ------------------------------------------------------------ 設定頁
   action(a, v) {
     if (a === 'mateSet') { this.from0 = this.g.hud.on; this.g.hud.show('mate'); this.paint(); this.say(''); } else if (a === 'mateBack') { if (this.input.value !== this.key) this.put(this.input.value); this.probe?.close(); this.probe = null; if (this.net.room && this.from0 === 'room') this.net.lobby(); else this.g.hud.show(this.from0 || 'menu'); }
-    else if (a === 'mateWho') { this.hang(); this.mi = 0; this.s.who = v; this.save(); this.say(''); this.set('idle'); this.paint(); } else if (a === 'mateDel') { delete this.s.key[this.s.who]; delete this.s.out[this.s.who]; this.save(); this.hang(); this.set('idle'); this.paint(); this.say('金鑰清掉了。'); } else if (a === 'mateTry') this.test();
+    else if (a === 'mateWho') { this.hang(); this.mi = 0; this.s.who = v; this.save(); this.say(''); this.set('idle'); this.paint(); } else if (a === 'mateOnce') { if (this.input.value !== this.key) this.put(this.input.value); this.s.once = !!v; if (v) this.s.box = {}; else for (const w in this.s.key) this.keep(w); this.save(); this.paint(); } else if (a === 'mateDel') { delete this.s.key[this.s.who]; delete this.s.box[this.s.who]; delete this.s.out[this.s.who]; this.save(); this.hang(); this.set('idle'); this.paint(); this.say('金鑰清掉了。'); } else if (a === 'mateTry') this.test();
   }
-  put(v) { v = v.trim(); if (!this.from || v === this.key) return; if (v) this.s.key[this.s.who] = v; else delete this.s.key[this.s.who]; delete this.s.out[this.s.who]; this.save(); this.hang(); this.mi = 0; this.set('idle'); this.paint(); }
+  put(v) { v = v.trim(); if (!this.from || v === this.key) return; if (v) this.s.key[this.s.who] = v; else delete this.s.key[this.s.who]; delete this.s.out[this.s.who]; this.keep(this.s.who); this.save(); this.hang(); this.mi = 0; this.set('idle'); this.paint(); }
   say(t) { this.page.querySelector('.nm').textContent = t; }
   /** 狀態寫成一句話 */
   text(st = this.st, t = '') { const n = this.from?.name; return { out: this.s.who === 'gemini' ? `${n} 今天的免費額度用完了，${at(this.dry || reset())} 恢復。` : `${n} 的額度用完了。`, paid: this.s.who === 'gemini' ? '這把金鑰的專案開了 billing，餘額用完停用了。要用免費額度，請換一把沒開 billing 的專案金鑰。' : `${n} 帳號的餘額用完了。`, key: `${n} 不接受這把金鑰，請檢查有沒有貼錯。`, net: `連不上 ${n}。${t}`, busy: `${n} 這一分鐘用太多了，等一下會自己接回來。`, model: `${n} 現在沒有可以用的語音模型。` }[st] || ''; }
@@ -113,7 +121,7 @@ export class Mate {
   next() { if (this.mi + 1 >= this.from.models.length) return false; this.mi++; this.handle = null; return true; }
   dryUp() { this.mi = 0; this.s.out[this.s.who] = this.s.who === 'gemini' ? reset() : Date.now() + 6 * 3600e3; this.save(); }
   paint() {
-    const p = this.page, w = this.s.who, f = this.from; for (const b of p.querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.v === w); p.querySelector('.mateq').hidden = !f; for (const a of ['mateTry', 'mateDel']) p.querySelector(`[data-a="n:${a}"]`).hidden = !f; if (f) { if (document.activeElement !== this.input) this.input.value = this.key; const n = p.querySelector('.no'), a = document.createElement('a'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = `到 ${f.site} 拿金鑰`; const w = document.createElement('b'); w.textContent = f.must; n.replaceChildren(w, `${f.note}金鑰只存在這台裝置的瀏覽器。`, a); }
+    const p = this.page, w = this.s.who, f = this.from; for (const b of p.querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.v === (b.parentNode.dataset.k === 'mateOnce' ? this.s.once ? '1' : '' : w)); p.querySelector('.mateq').hidden = !f; for (const a of ['mateTry', 'mateDel']) p.querySelector(`[data-a="n:${a}"]`).hidden = !f; if (f) { if (document.activeElement !== this.input) this.input.value = this.key; const n = p.querySelector('.no'), a = document.createElement('a'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = `到 ${f.site} 拿金鑰`; const w = document.createElement('b'); w.textContent = f.must; n.replaceChildren(w, `${f.note}${this.s.once ? '金鑰不會存下來，關掉或重新整理網頁就要重貼。' : '金鑰加密後存在這台裝置的瀏覽器。別人也會用這台，就選「只用這次」。'}`, a); }
     const b = this.net.p2?.querySelector('[data-a="n:mateSet"]'); if (b) { b.textContent = `語音隊友：${!f || !this.key ? '關' : this.dry ? '沒額度' : SHORT[this.stop] || f.name}`; b.classList.toggle('on', !!f && !!this.key && !this.dry && !this.stop); }
   }
   /** 名單上那位電腦隊友旁邊的字 */

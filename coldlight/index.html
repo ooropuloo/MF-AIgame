@@ -1,4 +1,7 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050708"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>冷光 COLDLIGHT</title>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<script>/* 這個網頁只准連自己的網站、Google 和 xAI（語音隊友），就算混進別人的程式也很難把金鑰送走。「自己」＝你架在哪裡就是哪裡，不用改；要接別的服務，把網址加進 connect-src */
+(() => { const m = document.createElement('meta'), me = `'self' ${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`; m.httpEquiv = 'Content-Security-Policy'; m.content = `default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; connect-src ${me} data: blob: https://api.x.ai wss://api.x.ai wss://generativelanguage.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'`; document.head.append(m); })();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050708"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>冷光 COLDLIGHT</title>
 <link rel="icon" href="data:,"><style>html,body{margin:0;height:100%;background:#050708;overflow:hidden}</style></head>
 <body><canvas id="c" tabindex="-1"></canvas><div id="ui"></div><div class="rot">請把手機橫過來</div><script type="module" src="/src/main.js"></script></body></html>
