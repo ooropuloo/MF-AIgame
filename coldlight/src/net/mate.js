@@ -131,10 +131,15 @@ export class Mate {
   dial() {
     this.set('link'); const m = this.net.match, L = this.line = new this.from.Line(this.key, {
       ready: () => { this.tries = 0; this.beat = this.quiet = performance.now(); this.set('on'); }, fail: (k, t, was) => { if (this.line === L) this.lost(k, t, was); }, handle: x => { this.handle = x; }, call: (n, a) => { try { return this.call(n, a); } catch (e) { console.error('語音隊友', e); return { ok: false, reason: '現在做不到' }; } },
-      voice: (x, r) => { const a = this.aide; if (a) this.voice.play(a.id, x, r, true); }, cut: () => this.voice.cut(this.aide?.id), turn: () => { this.words = ''; }, said: (who, t) => { if (who === 'me' && this.g.settings.subs) { this.words = (this.words || '') + t; if (this.aide) this.net.match.hud.words(this.aide.id, this.words); } },
+      voice: (x, r) => { const a = this.aide; if (a) this.voice.play(a.id, x, r, true); }, cut: () => this.voice.cut(this.aide?.id), turn: () => { const T = this.talk; if (T && (T.me || performance.now() - T.at > 1200)) this.talk = null; }, said: (who, t) => this.said(who, t),
     }, { model: this.from.models[this.mi], prompt: PROMPT(m.name(this.aide.id), `${this.g.def.chapter || ''} ${this.g.def.title}`.trim(), this.crew.slice(1).map(q => m.name(q.id))), handle: this.handle }); L.open();
   }
-  hang() { this.line?.close(); this.line = null; this.voice?.cut(this.aide?.id); }
+  /** 逐字稿一段一段來，先後不一定：玩家的話可能比隊友的回答還晚到。回答開始 1.5 秒後又聽到玩家說話，才算下一輪 */
+  said(who, t) {
+    t = t.replace(/<[^<>]*>/g, ''); if (!t.trim() || !this.aide) return; const now = performance.now(); let T = this.talk; if (!T || (who === 'you' && T.me && now - Math.max(T.at, T.from) > 1500)) T = this.talk = { you: '', me: '', at: 0, from: 0, n: this.count = (this.count || 0) + 1 };
+    if (who === 'you') T.at = now; else T.from ||= now; T[who] += t; const say = s => { s = s.replace(/([\u3000-\u9fff\uff00-\uffef])\s+(?=[\u3000-\u9fff\uff00-\uffef])/g, '$1').trim(); return s.length > 60 ? '…' + s.slice(-60) : s; }; const H = this.g.settings.subs && this.net.match?.hud; if (H) who === 'you' ? H.chat('y' + T.n, this.net.match.me, say(T.you), 'm' + T.n) : H.chat('m' + T.n, this.aide.id, say(T.me));
+  }
+  hang() { this.talk = null; this.line?.close(); this.line = null; this.voice?.cut(this.aide?.id); }
   lost(k, t, was) {
     this.line = null; const now = performance.now(); if (k === 'move') { this.rest = 0; return; } if (k === 'model' || k === 'out') { if (this.next()) { this.rest = 0; return; } if (k === 'out') this.dryUp(); this.mi = 0; } if (k === 'net' && this.handle && !was) this.handle = null;   // 接不回原來那一段就重新開始
     if (k === 'net' && ++this.tries < 4) { this.rest = now + [0, 1500, 4000, 9000][this.tries]; this.set('link'); return; } this.rest = now + (k === 'busy' ? 60000 : 45000); this.tries = 0; this.set(k === 'model' ? 'net' : k); this.why = t; this.warn(k);

@@ -6,13 +6,16 @@ const COARSE = matchMedia('(pointer: coarse)').matches, clock = s => `${s / 60 |
 
 export class MatchHud {
   constructor(m) {
-    const g = this.g = m.g, el = this.el = h('<div class="nh"><div class="tags"></div><div class="tm"></div><div class="fd"></div><div class="wv"><b></b><span></span></div><div class="fell"><b></b><span></span></div><div class="ms"><b></b><span></span></div><div class="lk">連線中斷，重新連線中</div></div>'); this.m = m; g.hud.hud.append(el); const $ = s => el.querySelector(s);
+    const g = this.g = m.g, el = this.el = h('<div class="nh"><div class="tags"></div><div class="tm"></div><div class="fd"></div><div class="wv"><b></b><span></span></div><div class="fell"><b></b><span></span></div><div class="ms"></div><div class="lk">連線中斷，重新連線中</div></div>'); this.m = m; g.hud.hud.append(el); const $ = s => el.querySelector(s);
     Object.assign(this, { tags: $('.tags'), tm: $('.tm'), fd: $('.fd'), wv: $('.wv'), dn: $('.fell'), lk: $('.lk'), tag: new Map(), rows: new Map(), v: new THREE.Vector3(), t: 0 }); document.body.classList.add('online'); g.hud.el.obs.textContent = `${MODES[m.mode]}　${g.def.title}`; this.lt = this.lk.textContent; g.hud.el.obt.textContent = ''; if (g.touch.b.mic) g.touch.b.mic.style.visibility = '';
   }
   close() { this.el.remove(); document.body.classList.remove('online'); this.g.goal = null; if (this.g.touch.b.mic) this.g.touch.b.mic.style.visibility = 'hidden'; }
   banner(a, b) { this.wv.children[0].textContent = a; this.wv.children[1].textContent = b; this.wv.classList.remove('on'); void this.wv.offsetWidth; this.wv.classList.add('on'); }
-  /** 語音隊友說的話，在任務字幕上面自己一行 */
-  words(id, t) { const e = this.ms ??= this.el.querySelector('.ms'); e.children[0].textContent = this.m.name(id); e.children[0].style.color = CSS[id - 1]; e.children[1].textContent = t; e.classList.add('on'); clearTimeout(this.mt); this.mt = setTimeout(() => e.classList.remove('on'), 2200 + t.length * 130); }
+  /** 跟語音隊友的對話，像聊天訊息疊在左下角：同一個 key 是同一則，字會越來越長；before 讓晚到的那則排在前面 */
+  chat(key, id, t, before) {
+    const L = this.ms ??= this.el.querySelector('.ms'); let p = [...L.children].find(e => e.dataset.k === key); if (!p) { p = h('<p><b></b><span></span></p>'); p.dataset.k = key; p.children[0].textContent = (id === this.m.me ? '你' : this.m.name(id)) + '：'; p.children[0].style.color = CSS[id - 1]; L.insertBefore(p, [...L.children].find(e => e.dataset.k === before) ?? null); while (L.children.length > (COARSE ? 3 : 4)) L.firstChild.remove(); }
+    p.children[1].textContent = t; p.classList.remove('old'); clearTimeout(p.t1); clearTimeout(p.t2); const ms = 6000 + t.length * 120; p.t1 = setTimeout(() => p.classList.add('old'), ms); p.t2 = setTimeout(() => p.remove(), ms + 500);
+  }
   fallen(on) { this.dn.classList.toggle('on', on); this.g.hud.hud.classList.toggle('down', on); }
   feed(a, b, head) { const p = document.createElement('p'), who = id => { const s = document.createElement('b'); s.textContent = id === this.m.me ? '你' : this.m.name(id); s.style.color = CSS[id - 1]; return s; }; if (a && a !== b) p.append(who(a), head ? ' 爆頭 ' : ' 擊倒 ', who(b)); else p.append(who(b), ' 倒下了'); this.fd.prepend(p); setTimeout(() => p.remove(), 4200); while (this.fd.children.length > 3) this.fd.lastChild.remove(); }
   lose(id) { this.tag.get(id)?.remove(); this.tag.delete(id); }
