@@ -4,7 +4,7 @@ import { Director } from '../game/ai.js';
 import { ARMS, CARBINE, SNIPER } from '../game/combat.js';
 import { Ghost, Company, volley } from './bodies.js';
 import { MatchHud } from './hud.js';
-import { F, P, HZ, COOP, DUEL, TANK, ROCKET } from './proto.js';
+import { CSS, F, P, HZ, COOP, DUEL, TANK, ROCKET } from './proto.js';
 import { LINES, HQ } from './lines.js';
 import { DO } from './do.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), r3 = v => Math.round(v * 1000) / 1000, wrap = a => a - 6.283185 * Math.round(a / 6.283185);
@@ -12,7 +12,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), r3 = v => Math.ro
 /** 接手敵兵指揮的位置：清單裡是替身，自己不思考。 */
 export class NetDir extends Company(Director) {
   constructor(g, m) { super(g, g.solo.kit); this.m = m; this.diff = g.solo.diff; this.byNid = new Map(); this.gone = new Set(); if (g.input.device === 'touch') this.maxBodies = 4; }
-  get bodies() { return this.m.duel || this.solo ? this.list : [...this.list, ...this.mates]; }
+  get bodies() { return this.solo || this.m.duel && !this.m.split ? this.list : [...this.list, ...this.mates.filter(q => !this.list.includes(q))]; }
   alert() {} noise() {} seen() {} warm() {} blast() {}
   snap(n, ps, fs) {
     this.company(n, ps); let tank = null;
@@ -25,7 +25,7 @@ export class NetDir extends Company(Director) {
 
 export class Match {
   constructor(g, net, m) {
-    this.g = g; this.net = net; this.me = net.me; this.mode = m.mode; this.duel = m.mode === 'duel'; this.q = []; this.sent = 0; this.nades = 0; this.part = 'torso'; this.guard = 0; this.fell = null; this.helps = new Map(); this.mine = null; this.wave = null; this.board = null; this.said = new Set(); this.live = true; this.t0 = performance.now(); this.begin(m);
+    this.g = g; this.net = net; this.me = net.me; this.mode = m.mode; this.duel = m.mode === 'duel'; this.split = this.duel && !!net.room?.teams; this.q = []; this.sent = 0; this.nades = 0; this.part = 'torso'; this.guard = 0; this.fell = null; this.helps = new Map(); this.mine = null; this.wave = null; this.board = null; this.said = new Set(); this.live = true; this.t0 = performance.now(); this.begin(m);
     g.solo = g.dir; g.dir.clear(); this.dir = g.dir = this.director(); g.stats = g.newStats(); g.time = 0; g.taken = new Set(); this.refit(true); g.fx.clearDecals(); this.hud = new MatchHud(this); g.enter(this.place(m)); if (this.mode !== 'team') for (const [n, o] of Object.entries(g.def.open || {})) g.openGate(n, { ...o, sec: .01 }); g.hud.chapter(net.modeName, g.def.title); for (const n of m.burnt || []) g.topple(n, 1, 0);
     this.stock = (g.def.supply || []).map(([type, x, z]) => ({ type, x, z, it: null, t: 0 })); if (m.e) this.on(m.e); if (this.mode === 'coop') this.tell(LINES['start_' + g.def.id] ? 'start_' + g.def.id : 'start');
   }
@@ -39,6 +39,11 @@ export class Match {
   refit() { const g = this.g; g.combat.reset(g.def.rule === 'snipe' ? SNIPER : CARBINE); g.player.mod = { speed: 1, regen: 1, dmg: 1 }; }
   /** 附在位置回報後面的東西 */
   tail() { return []; }
+  /** 對戰分兩隊：哪一隊、是不是隊友（自己不算）、用第幾個顏色（分隊時照隊伍，不然照座位） */
+  side(id) { return this.net.room?.list.find(p => p.id === id)?.side ?? 0; }
+  ally(id) { return this.split && id !== this.me && this.side(id) === this.side(this.me); }
+  hue(id) { return this.split ? this.side(id) + 1 : id; }
+  css(id) { return CSS[this.hue(id) - 1]; }
   name(id) { return this.net.room?.list.find(p => p.id === id)?.name || `${id} 號`; }
   send(e) { this.net.link.raw({ t: 'e', e }); }
   /** 指揮部的台詞，一場只講一次 */
@@ -85,10 +90,10 @@ export class Match {
   gate(n, d, p, v) { this.send({ k: 'gate', n, d: r3(d), p: p.toArray().map(r3), v: v ? v.toArray().map(r3) : null }); }
   burst(n) { this.send({ k: 'bar', n }); }
   /** 手榴彈或油桶炸到我：隊友丟的不算 */
-  harm(by) { return !by || by === this.me ? 1 : this.duel ? DUEL.blast : 0; }
+  harm(by) { return !by || by === this.me ? 1 : this.duel && !this.ally(by) ? DUEL.blast : 0; }
   // ------------------------------------------------------------ 伺服器事件
   on(e, late) { try { ON[e.k]?.(this, e, late); } catch (x) { console.error('事件處理失敗', e.k, x); } }
-  get pins() { return this.duel ? [] : this.dir.mates; }
+  get pins() { return this.duel ? this.split ? this.dir.mates.filter(q => this.ally(q.id)) : [] : this.dir.mates; }
   close() { const g = this.g; this.live = false; this.free(); for (const u of this.helps.values()) u.off(); this.dir.clear(); g.dir = g.solo; this.hud.close(); g.player.dead = false; g.items.clear(); }
 }
 
@@ -96,7 +101,7 @@ const kick = (f, e) => { const d = V(...e.v).normalize(); f.t.hit(d, e.part, Mat
 const ON = {
   fire(m, e, late) { if (late) return; if (e.f) m.dir.byNid.get(e.f)?.fire(e); else if (m.g.boss) volley(m.dir, m.g.boss.coax(V()), e); },
   act(m, e, late) { const f = m.dir.byNid.get(e.f); if (!f || f.dead || late) return; const a = m.g.audio, o = { pos: f.eye() }; f.t.play(e.a); if (e.a === 'throw') { a.play('radio_combat', o); a.play('grenade_pin', { ...o, delay: .25 }); } else if (e.a === 'melee') a.play('melee', o); else if (e.a === 'reload') { a.play('carbine_mag_out', { ...o, delay: .4 }); a.play('carbine_mag_in', { ...o, delay: 1.4 }); } },
-  pact(m, e) { const q = m.dir.byId.get(e.id); if (!q || q.dead) return; const a = m.g.audio, o = { pos: q.eye() }; q.t.play(e.a); if (e.a === 'melee') a.play('melee', o); else if (e.a === 'throw') a.play('grenade_pin', o); else { const w = q.snipe ? 'sniper' : q.arm === 'pistol' ? 'pistol' : q.arm === 'flame' ? 'lmg' : 'carbine'; a.play(w + '_mag_out', { ...o, delay: .4 }); a.play(w + '_mag_in', { ...o, delay: 1.4 }); } },
+  pact(m, e) { const q = m.dir.byId.get(e.id); if (!q || q.dead) return; const a = m.g.audio, o = { pos: q.eye() }; q.t.play(e.a); if (e.a === 'melee') a.play('melee', o); else if (e.a === 'throw') a.play('grenade_pin', o); else { const w = q.long ? 'sniper' : q.arm === 'pistol' ? 'pistol' : q.arm === 'flame' ? 'lmg' : 'carbine'; a.play(w + '_mag_out', { ...o, delay: .4 }); a.play(w + '_mag_in', { ...o, delay: 1.4 }); } },
   hurt(m, e, late) { const f = m.dir.byNid.get(e.f); if (f && !f.dead && !late) { const d = kick(f, e); m.g.fx.hitBody(f.t.joint(e.part === 'head' ? 'head' : 'chest', V()), d, e.part); } },
   die(m, e) {
     if (!e.f) return m.g.boss?.slain(e.by);

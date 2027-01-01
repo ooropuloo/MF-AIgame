@@ -6,6 +6,8 @@ export default {
   start: [-1.6, 24.6, 0], menu: { cam: [-11.6, 2.6, 27.4, -24, -5, 62], foes: [] },
   exposure: 6.5, exposureAt: [-1.6, 1.5, 24], foe: 1.9, view: 1.6, arms: [1.1, 1.1, 1.1], look: { shaft: 0 }, pickups: [], emit: [],
   spawns: both([[-11.8, 23.6, -20], [-1.6, 24.6, 0], [12.2, 26.2, 20], [3.6, 30.8, 0], [-13.0, 30.2, 0], [9.6, 26.0, 0]]),
+  /** 分兩隊時一隊一棟樓：0 南棟、1 北棟 */
+  half: ([, z]) => +(z < 0),
   supply: both([[-4.6, 23.6, 0], [11.9, 29.5, 0], [-12.6, 27.2, 0]]).map(([x, z]) => ['ammo', x, z]),
   core: [0, 24],
   stages: [{ name: '自由探索', spawn: [-1.6, 24.6, 0], async run(m) { m.objective('自由探索', null); await m.until(() => false); } }],

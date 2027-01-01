@@ -7,7 +7,7 @@ export class Input {
     addEventListener('keyup', e => { const a = this.map[e.code]; if (a) this.down.delete(a); }); addEventListener('blur', () => this.clear());
     addEventListener('mousemove', e => { if (!this.on || this.device === 'touch') return; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; this.dx += e.movementX * .062 * this.sens; this.dy += e.movementY * .062 * this.sens; });
     addEventListener('mousedown', e => { if (!this.on || this.device === 'touch') return; this.tries = 0; this.lock(); if (e.button === 0) this.tap('fire'); if (e.button === 2) { if (this.adsToggle) this.down.has('ads') ? this.down.delete('ads') : this.down.add('ads'); else this.down.add('ads'); } if (e.button === 1 || e.button === 3) this.tap('melee'); });
-    addEventListener('mouseup', e => { if (e.button === 0) this.down.delete('fire'); if (e.button === 2 && !this.adsToggle) this.down.delete('ads'); if (e.button === 1 || e.button === 3) this.down.delete('melee'); }); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('wheel', e => { if (!this.on || Math.abs(e.deltaY) < 4 || performance.now() - (this.wt || 0) < 260) return; this.wt = performance.now(); this.hit.add('swap'); }, { passive: true });
+    addEventListener('mouseup', e => { if (e.button === 0) this.down.delete('fire'); if (e.button === 2 && !this.adsToggle) this.down.delete('ads'); if (e.button === 1 || e.button === 3) this.down.delete('melee'); }); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('wheel', e => { if (!this.on || Math.abs(e.deltaY) < 4 || performance.now() - (this.wt || 0) < (this.scope ? 110 : 260)) return; this.wt = performance.now(); this.hit.add(this.scope ? e.deltaY < 0 ? 'zin' : 'zout' : 'swap'); }, { passive: true });
     document.addEventListener('pointerlockchange', () => { const l = document.pointerLockElement === el; if (!l) { this.clear(); this.onUnlock?.(); } });
   }
   /** 換上玩家改過的按鍵；按著的先放開，不然舊的那顆會卡住 */
@@ -24,6 +24,8 @@ export class Input {
     try { req({ unadjustedMovement: true }).catch(e => e?.name === 'NotSupportedError' ? req() : Promise.reject(e)).then(() => { this.tries = 0; }, again); } catch { again(); }
   }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  /** 開著狙擊鏡時：手把十字鍵上下、手機的隕石和多頭蛇兩顆，改成調倍率 */
+  lens() { if (!this.scope) return 0; const [a, b] = this.device === 'pad' ? ['swap', 'meteor'] : this.device === 'touch' ? ['meteor', 'hydra'] : []; const n = +(this.press('zin') || this.press(a)) - +(this.press('zout') || this.press(b)); if (a) { this.hit.delete(a); this.hit.delete(b); } return n; }
   press(a) { return this.hit.has(a); }
   held(a) { return this.down.has(a); }
   /** 每格呼叫一次，回傳移動向量與視角變化（度）。 */

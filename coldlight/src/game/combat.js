@@ -11,8 +11,12 @@ export const SNIPER = { ...CARBINE, id: 'snipe', snd: 'sniper', mag: 5, reserve:
 export const PISTOL = { ...CARBINE, id: 'pistol', snd: 'pistol', mag: 15, reserve: 60, max: 90, rpm: 420, semi: 230, dmg: 40, hip: 1.05, sight: .10, recoil: 1.35, reload: 1.3, adsTime: .13, draw: 1.55, move: 1.08, pack: .34 };
 /** 火焰槍：近距離一條火，掃到的都燒，離開火之後還會燒一下。jet：每一下燒掉一格燃料；reach：噴多遠（公尺）；wide：每公尺散開多少；burn：著火後每秒扣多少、燒幾秒 */
 export const FLAMER = { ...CARBINE, id: 'flame', snd: 'flame', mag: 80, reserve: 80, max: 160, rpm: 480, dmg: 19, hip: 2.6, recoil: .3, reload: .92, adsTime: .2, draw: .95, move: .96, pack: .5, jet: true, reach: 9, wide: .15, burn: [22, 2.6] };
+/** 從狙擊手身上撿來的槍：比對戰那把重，身體一槍放倒步槍兵。一次給十發，再撿到同樣的槍或彈藥會補 */
+export const PICKED = { ...SNIPER, plain: false, dmg: 120, pierce: 1, reserve: 5, max: 30, draw: .85, move: .95, pack: .1, zoom: .7 };
 /** 切換的順序；多人連線也用這個順序的編號告訴別人手上是哪一把 */
-export const ARMS = ['m4', 'pistol', 'flame', 'rpg'], NAMES = { m4: '步槍', pistol: '手槍', flame: '火焰槍', rpg: '火箭筒' };
+/** 狙擊鏡可以調的倍率；沒調過的話，狙擊對戰用 6 倍、章節裡撿來的用 3 倍 */
+export const ZOOMS = [2, 3, 4, 6, 8, 10, 12], ZOOM0 = { duel: 6, pick: 3 };
+export const ARMS = ['m4', 'pistol', 'flame', 'rpg', 'snipe'], NAMES = { m4: '步槍', pistol: '手槍', flame: '火焰槍', rpg: '火箭筒', snipe: '狙擊槍' };
 const SIDE = { pistol: PISTOL, flame: FLAMER }, CANCEL = /^(reload|p_reload|reload_empty|rpg_reload|draw|holster|bolt)$/;   // 這些動作做到一半可以直接換武器
 
 export class Combat {
@@ -27,21 +31,27 @@ export class Combat {
   get kit() { return ARMS.filter(k => k === 'rpg' ? this.g.rpg?.own : this.guns[k]); }
   /** 主武器 s 加上手槍、火焰槍。改裝只改主武器，但換彈速度、備彈上限、手榴彈上限全部通用 */
   arm(s) {
-    this.guns = { m4: { s: { ...s }, ammo: s.mag, reserve: s.reserve } }; if (!s.plain) for (const k in SIDE) { const b = SIDE[k], up = s.max / CARBINE.max; this.guns[k] = { s: { ...b, reload: b.reload * s.reload / CARBINE.reload * (s.mag > CARBINE.mag ? 1 / .92 : 1), max: Math.round(b.max * up), nades: s.nades, nadeMax: s.nadeMax }, ammo: b.mag, reserve: b.reserve }; }
+    this.guns = { m4: { s: { ...s }, ammo: s.mag, reserve: s.reserve } }; if (!s.plain) for (const k in SIDE) this.guns[k] = this.fit(SIDE[k], s);
     this.main = this.guns.m4; this.pick('m4');
   }
+  /** 規格 b 套上主武器 s 的改裝 */
+  fit(b, s) { const up = s.max / CARBINE.max; return { s: { ...b, reload: b.reload * s.reload / CARBINE.reload * (s.mag > CARBINE.mag ? 1 / .92 : 1), max: Math.round(b.max * up), nades: s.nades, nadeMax: s.nadeMax }, ammo: b.mag, reserve: b.reserve }; }
+  /** 撿到狙擊槍：還沒有就拿在手上，有了就補子彈。回傳補了幾發（滿了是 0） */
+  loot(n = 5) { const q = this.guns.snipe; if (q) { const m = Math.min(n, q.s.max - q.reserve); q.reserve += Math.max(0, m); return Math.max(0, m); } this.carry(); this.want('snipe'); return PICKED.mag + PICKED.reserve; }
+  /** 身上多一把狙擊槍。模型可能還沒載好（從存檔直接進來），載好再換上 */
+  carry() { const { vm } = this.g; this.guns.snipe = this.fit(PICKED, this.main.s); vm.addSniper?.().then(() => { if (this.cur === 'snipe' && !this.g.rpg?.on && vm.wp !== 'snipe') vm.setWeapon('snipe'); }); }
   pick(k) { this.cur = k; this.gun = this.guns[k]; this.heat = 0; this.auto = 0; this.tap = 0; this.rack = 0; if (this.g.player) this.g.player.gear = this.s.move || 1; }
   reset(s = CARBINE) { this.arm(s); this.next = null; this.douse(); this.fires.clear(); if (this.g.vm?.node) this.g.vm.setWeapon(this.model); this.grenades = s.nades; this.cool = 0; this.heat = 0; this.shots = 0; this.hits = 0; this.heads = 0; this.kills = 0; this.dryT = 0; for (const n of this.nades) this.dropNade(n); this.nades.length = 0; this.meteor.reset(); this.hydra.reset(); this.g.rpg?.reset(); }
   snapshot() { const m = this.main, side = {}; for (const k in this.guns) if (k !== 'm4') { const q = this.guns[k]; side[k] = [Math.max(q.ammo, q.s.mag), Math.max(q.reserve, Math.round(q.s.reserve / 2))]; } return { rpg: this.g.rpg?.snapshot(), ammo: Math.max(m.ammo, m.s.mag), reserve: Math.max(m.reserve, 90), grenades: Math.max(this.grenades, 1), s: { ...m.s }, side, cur: this.cur }; }
   /** 舊存檔沒有 side、cur：手槍和火焰槍給滿，手上是步槍 */
-  restore(o) { this.arm(o.s); this.main.ammo = o.ammo; this.main.reserve = o.reserve; for (const k in o.side) if (this.guns[k]) [this.guns[k].ammo, this.guns[k].reserve] = o.side[k]; if (this.guns[o.cur]) this.pick(o.cur); this.next = null; this.douse(); this.fires.clear(); if (this.g.vm?.node) this.g.vm.setWeapon(this.model); this.grenades = o.grenades; this.cool = 0; for (const n of this.nades) this.dropNade(n); this.nades.length = 0; this.meteor.reset(); this.hydra.reset(); this.g.vm.stop(); this.g.rpg?.reset(o.rpg); }
+  restore(o) { this.arm(o.s); this.main.ammo = o.ammo; this.main.reserve = o.reserve; if (o.side?.snipe) this.carry(); for (const k in o.side) if (this.guns[k]) [this.guns[k].ammo, this.guns[k].reserve] = o.side[k]; if (this.guns[o.cur]) this.pick(o.cur); this.next = null; this.douse(); this.fires.clear(); if (this.g.vm?.node) this.g.vm.setWeapon(this.model); this.grenades = o.grenades; this.cool = 0; for (const n of this.nades) this.dropNade(n); this.nades.length = 0; this.meteor.reset(); this.hydra.reset(); this.g.vm.stop(); this.g.rpg?.reset(o.rpg); }
   get reloading() { return /^(p_)?reload/.test(this.g.vm.act?.name || ''); }
   get busy() { const n = this.g.vm.act?.name; return !!n && n !== 'draw' && n !== 'bolt'; }
   /** 每格：扳機、換彈、投擲、近戰。io 是動作狀態。 */
   update(dt, io) {
     const { g, s } = this, { vm, player: p, audio } = g; this.cool -= dt; this.heat = Math.max(0, this.heat - dt * 5.5); this.dryT -= dt;
     if (!p.dead) {
-      const R = g.rpg?.on ? g.rpg : null; this.auto -= dt; this.tap = io.fireHit ? .14 : this.tap - dt; if (io.swap) this.turn(); for (const [k, id] of [['w1', 'm4'], ['pistol', 'pistol'], ['flame', 'flame'], ['w2', 'rpg']]) if (io[k]) this.want(id); if (R) R.trigger(dt, io);
+      const R = g.rpg?.on ? g.rpg : null; this.auto -= dt; this.tap = io.fireHit ? .14 : this.tap - dt; if (io.swap) this.turn(); for (const [k, id] of [['w1', 'm4'], ['pistol', 'pistol'], ['flame', 'flame'], ['w2', 'rpg'], ['snipe', 'snipe']]) if (io[k]) this.want(id); if (R) R.trigger(dt, io);
       if (!R && io.reload && !this.busy && this.ammo < s.mag + 1 && this.reserve > 0) this.reload();
       if (s.bolt && this.rack > 0 && (this.rack -= dt) <= 0 && !this.busy) vm.play('bolt', 1);
       if (s.plain) io.nade = io.meteor = io.hydra = false; if (io.nade && !this.busy) { if (this.grenades > 0) { vm.play('throw', 1.1); } else g.hud.toast('手榴彈用完了'); }

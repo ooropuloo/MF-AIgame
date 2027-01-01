@@ -20,10 +20,10 @@ There is nothing to install. Open the link in a desktop or mobile browser and pl
 
 ### Game modes
 
-- **Single player**: five chapters, plus a bonus map called "Underground Platform" (地下月台), which is open from the start and takes a minute or two.
+- **Single player**: six chapters, plus a bonus map called "Underground Platform" (地下月台), which is open from the start and takes a minute or two.
 - **Co-op missions**: two to four players go through the chapters or the bonus map together.
 - **Co-op defense**: one to four players hold a position against eight waves of enemies, in the "Operating Theater" (手術教室) or on the Underground Platform.
-- **Versus**: every player for themselves, two to four per match, in the Operating Theater or on "Moonlit Rooftops" (月下屋頂), a sniper map with only bolt-action rifles and melee.
+- **Versus**: every player for themselves or two teams, two to four per match, in the Operating Theater or on "Moonlit Rooftops" (月下屋頂), a sniper map with only bolt-action rifles and melee.
 
 A multiplayer room holds up to four people. You can add one to three computer players to any multiplayer mode. They are teammates in the two co-op modes and opponents in versus, so you can also play versus alone.
 

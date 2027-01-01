@@ -9,7 +9,7 @@ const YAW = 3, AIM = 7, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.roun
 export const Company = Base => class extends Base {
   mates = []; byId = new Map(); T = 0;
   company(n, ps) {
-    const m = this.m, on = new Set(); for (const [id, ...s] of ps) { if (id === m.me) { m.mine = s; continue; } on.add(id); let q = this.byId.get(id); if (!q) { this.byId.set(id, q = new Mate(this, id, m.name(id), s)); this.mates.push(q); if (m.duel) this.list.push(q); } q.read(n, s); }
+    const m = this.m, on = new Set(); for (const [id, ...s] of ps) { if (id === m.me) { m.mine = s; continue; } on.add(id); let q = this.byId.get(id); if (!q) { this.byId.set(id, q = new Mate(this, id, m.name(id), s)); this.mates.push(q); if (m.duel && !m.ally(id)) this.list.push(q); } q.read(n, s); }
     for (const [id, q] of this.byId) if (!on.has(id) && n - q.seen > 2500) this.lose(id);
   }
   lose(id) { const q = this.byId.get(id); if (!q) return; this.byId.delete(id); this.mates.splice(this.mates.indexOf(q), 1); const i = this.list.indexOf(q); if (i >= 0) this.list.splice(i, 1); q.dispose(); this.m.hud.lose(id); }
@@ -63,7 +63,7 @@ export function carry(g, t, k) {
 
 /** 真人玩家。對戰時打得到，合作時子彈直接穿過去。 */
 export class Mate extends Puppet {
-  constructor(dir, id, name, s) { super(dir, { kind: 'rifle', skin: (dir.g.def.rule === 'snipe' ? 'snipe' : 'mate') + id, x: s[P.x], y: s[P.y], z: s[P.z], yaw: 0, awake: true }); this.id = id; this.name = name; this.snipe = dir.g.def.rule === 'snipe'; this.css = CSS[id - 1]; this.rgb = EYE[id - 1]; this.drop = false; this.due = []; this.shots = s[P.shots]; this.flags = s[P.flags]; this.hp = s[P.hp]; this.jet = 0; }
+  constructor(dir, id, name, s) { const hue = dir.m.hue?.(id) ?? id; super(dir, { kind: 'rifle', skin: (dir.g.def.rule === 'snipe' ? 'snipe' : 'mate') + hue, x: s[P.x], y: s[P.y], z: s[P.z], yaw: 0, awake: true }); this.id = id; this.name = name; this.snipe = dir.g.def.rule === 'snipe'; this.css = CSS[hue - 1]; this.rgb = EYE[hue - 1]; this.drop = false; this.due = []; this.shots = s[P.shots]; this.flags = s[P.flags]; this.hp = s[P.hp]; this.jet = 0; }
   read(n, s) {
     const yaw = s[P.yaw], c = Math.cos(s[P.pitch]), h = s[P.y] + 1.62 - .64 * s[P.crouch], fl = this.flags = s[P.flags]; this.hp = s[P.hp]; this.seen = n;
     this.push(n, [s[P.x], s[P.y], s[P.z], yaw + Math.PI, s[P.x] - Math.sin(yaw) * c * 14, h + Math.sin(s[P.pitch]) * 14, s[P.z] - Math.cos(yaw) * c * 14, fl & (F.RUN | F.RELOAD) ? .12 : 1, s[P.crouch], fl]); if (s[P.shots] !== this.shots) { const k = Math.min(4, s[P.shots] - this.shots); this.shots = s[P.shots]; for (let i = 0; i < k; i++) this.due.push(n + i * 45); }
@@ -82,10 +82,12 @@ export class Mate extends Puppet {
   }
   dim() { if (!this.glow) return; const L = this.g.fx.lights, i = L.indexOf(this.glow); if (i >= 0) L.splice(i, 1); this.glow = null; }
   /** 骨架依遠近輪流借用，還回去之前要把步槍顯示回來，不然下一個借到的敵兵手上會是空的 */
-  drops() { if (this.long) this.t.gun = this.long; this.long = null; this.prop?.removeFromParent(); this.prop = null; if (this.held) this.held.gun.visible = true; this.held = null; }
+  drops() { if (this.own) this.t.gun = this.own; this.own = null; this.prop?.removeFromParent(); this.prop = null; if (this.held) this.held.gun.visible = true; this.held = null; }
+  /** 手上是長槍：狙擊地圖本來就是，其他地圖是撿來的 */
+  get long() { return this.snipe || this.arm === 'snipe'; }
   /** 手上那把換了、骨架換了就換模型；拿手槍時兩手靠在一起往前伸。槍的位置每格跟著步槍的骨架走 */
   wield(k) {
-    const rig = this.t.rig; if (k !== this.arm || rig !== this.held) { this.arm = k; this.drops(); this.held = rig; this.prop = this.snipe || !HOLD[k] ? null : carry(this.g, this.t, k); if (rig) rig.gun.visible = !this.prop; if (this.prop && k === 'pistol') { const l = this.long = this.t.gun; this.t.gun = { ...l, butt: l.butt.clone().add(V(0, 0, .20)), L: { p: l.R.p.clone().add(V(-.055, -.012, -.035)), q: l.L.q } }; } } if (this.prop) { this.prop.matrix.copy(this.t.rig.gun.matrix); this.prop.matrixWorldNeedsUpdate = true; }
+    const rig = this.t.rig; if (k !== this.arm || rig !== this.held) { this.arm = k; this.drops(); this.held = rig; this.prop = this.snipe || !HOLD[k] ? null : carry(this.g, this.t, k); if (rig) rig.gun.visible = !this.prop; if (this.prop && k === 'pistol') { const l = this.own = this.t.gun; this.t.gun = { ...l, butt: l.butt.clone().add(V(0, 0, .20)), L: { p: l.R.p.clone().add(V(-.055, -.012, -.035)), q: l.L.q } }; } else if (k === 'snipe' && !this.snipe) { this.own = this.t.gun; this.t.gun = this.t.kit.guns.sniper; } this.t.setLod(this.t.lod ?? 0); } if (this.prop) { this.prop.matrix.copy(this.t.rig.gun.matrix); this.prop.matrixWorldNeedsUpdate = true; }
   }
   /** 火焰槍：最近 .2 秒有燒到一下就一直噴 */
   torch(dt) {
@@ -96,7 +98,7 @@ export class Mate extends Puppet {
   shoot() {
     if (this.arm === 'flame') { this.jet = .2; this.shotAt = this.dir.time; if (this.dir.m.duel) this.dir.lastSeen = this.dir.time; this.dir.heard?.(this.eye(V()), V().copy(this.look).sub(this.eye(V())).normalize(), FLAMER.reach); return; }
     const g = this.g, e = this.eye(V()), d = V().copy(this.look).sub(e).normalize(); d.x += (Math.random() - .5) * .02; d.y += (Math.random() - .5) * .02; d.z += (Math.random() - .5) * .02; d.normalize(); const h = g.world.bullet(e, d, 90), end = e.clone().addScaledVector(d, h.hit ? h.hit.dist : 90), m = this.tip(), q = end.sub(m), L = q.length(); q.multiplyScalar(1 / L);
-    this.t.fire(); this.shotAt = this.dir.time; if (this.dir.m.duel) this.dir.lastSeen = this.dir.time; g.fx.muzzle(m, q, { big: .9 }); g.audio.gun(this.snipe ? 'sniper' : this.arm === 'pistol' ? 'pistol' : 'carbine', { pos: m }); if (this.snipe) g.fx.tracer(m, end.clone().copy(m).addScaledVector(q, L), 260, false); this.dir.graze(m, q, L, h.hit); this.dir.heard?.(e, d, L);
+    this.t.fire(); this.shotAt = this.dir.time; if (this.dir.m.duel) this.dir.lastSeen = this.dir.time; g.fx.muzzle(m, q, { big: .9 }); g.audio.gun(this.long ? 'sniper' : this.arm === 'pistol' ? 'pistol' : 'carbine', { pos: m }); if (this.long) g.fx.tracer(m, end.clone().copy(m).addScaledVector(q, L), 260, false); this.dir.graze(m, q, L, h.hit); this.dir.heard?.(e, d, L);
   }
   damage(n, part, dir, impulse, mine, blast) { if (this.dead || !mine) return false; const club = blast === 170, w = blast === TORCH ? 2 : +(!blast && this.g.combat.cur === 'pistol'); if (blast && !club && !w) return false; this.t.hit(dir, part, Math.min(3, n / 34)); this.dir.m.send({ k: 'hit', to: this.id, d: r2(n), part, v: dir.toArray().map(r3), b: club ? 1 : 0, w }); return false; }   // 手榴彈傷害由被炸的人自己算
   /** 倒在哪裡：救援的提示、名牌、目標都看這裡。屍體偶爾會被旁邊的架子彈開幾公尺，伺服器認的是倒下的位置，太遠就用那個 */

@@ -380,10 +380,13 @@ M4A1、AK-47、兩支瞄具與 BAMEN 骨架取自 [IRONLINE](https://github.com/
 | [Barrel_01](https://polyhaven.com/a/Barrel_01) | Jorge Camacho | 第一、二、三、四、五章、多人地圖 |
 | [Cardboard Box 01](https://polyhaven.com/a/cardboard_box_01) | Rahul Chaudhary | 第一、二、三、五章 |
 | [Chandelier 03](https://polyhaven.com/a/Chandelier_03) | Kirill Sannikov | 第二章 |
+| [Chinese Tea Table](https://polyhaven.com/a/chinese_tea_table) | Kirill Sannikov | 第六章 |
 | [Concrete Road Barrier 02](https://polyhaven.com/a/concrete_road_barrier_02) | Amal Kumar | 第五章 |
 | [Covered Car](https://polyhaven.com/a/covered_car) | MP | 第五章 |
 | [Dead Tree Trunk 02](https://polyhaven.com/a/dead_tree_trunk_02) | Jenelle van Heerden、Rico Cilliers | 第四章 |
 | [Dry Branches Medium 01](https://polyhaven.com/a/dry_branches_medium_01) | Rico Cilliers | 第四章 |
+| [Fern 02](https://polyhaven.com/a/fern_02) | Rico Cilliers、Rob Tuytel | 第六章 |
+| [Katana Stand 01](https://polyhaven.com/a/katana_stand_01) | Rico Cilliers | 第六章 |
 | [Medical Box](https://polyhaven.com/a/medical_box) | Ulan Cabanilla | 第一、二、三、五章 |
 | [Metal Jerrycan Green](https://polyhaven.com/a/metal_jerrycan_green) | Ulan Cabanilla | 第四章 |
 | [Metal Office Desk](https://polyhaven.com/a/metal_office_desk) | Ulan Cabanilla | 第一、二、三章、多人地圖 |
@@ -396,21 +399,25 @@ M4A1、AK-47、兩支瞄具與 BAMEN 骨架取自 [IRONLINE](https://github.com/
 | [Painted Wooden Sofa](https://polyhaven.com/a/painted_wooden_sofa) | Kirill Sannikov | 第二章 |
 | [Plastic Crate 02](https://polyhaven.com/a/plastic_crate_02) | Fabi_G | 第五章 |
 | [Plastic Monobloc Chair 01](https://polyhaven.com/a/plastic_monobloc_chair_01) | Kuutti Siitonen | 第五章 |
-| [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen | 第四章 |
+| [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) | Kless Gyzen | 第四、六章 |
 | [Root Cluster 01](https://polyhaven.com/a/root_cluster_01) | Jenelle van Heerden、Rico Cilliers | 第四章 |
 | [School Chair 01](https://polyhaven.com/a/SchoolChair_01) | Ethan Place | 第一、二、四章 |
 | [Security Camera 01](https://polyhaven.com/a/security_camera_01) | Alexander Otterbeck、Yann Kervran | 第五章 |
 | [Steel Frame Shelves 01](https://polyhaven.com/a/steel_frame_shelves_01) | James Ray Cock | 第一、二、三、五章 |
 | [Street Lamp 02](https://polyhaven.com/a/street_lamp_02) | Josh Dean | 第五章 |
 | [Trashbag](https://polyhaven.com/a/trashbag) | Benny Weimer | 第五章 |
-| [Tree Stump 01](https://polyhaven.com/a/tree_stump_01) | Rob Tuytel | 第四章 |
+| [Tree Stump 01](https://polyhaven.com/a/tree_stump_01) | Rob Tuytel | 第四、六章 |
 | [Tree Stump 02](https://polyhaven.com/a/tree_stump_02) | Rob Tuytel | 第四章 |
 | [Utility Box 02](https://polyhaven.com/a/utility_box_02) | James Ray Cock | 第五章 |
 | [Vintage Grandfather Clock 01](https://polyhaven.com/a/vintage_grandfather_clock_01) | Yann Kervran、James Ray Cock | 第二章 |
 | [Vintage Radio Transceiver](https://polyhaven.com/a/vintage_radio_transceiver) | Mateusz Sadek | 第二章 |
 | [Vintage Suitcase](https://polyhaven.com/a/vintage_suitcase) | Maximilian Schuster | 第二、五章 |
 | [Water Manhole Cover](https://polyhaven.com/a/water_manhole_cover) | Raunox | 第五章 |
+| [Wicker Basket 01](https://polyhaven.com/a/wicker_basket_01) | Kuutti Siitonen | 第六章 |
+| [Wine Barrel 01](https://polyhaven.com/a/wine_barrel_01) | James Ray Cock | 第六章 |
 | [Wooden Bookshelf Worn](https://polyhaven.com/a/wooden_bookshelf_worn) | Ulan Cabanilla | 第二、五章 |
+| [Wooden Bucket 01](https://polyhaven.com/a/wooden_bucket_01) | James Ray Cock | 第六章 |
+| [Wooden Ladder](https://polyhaven.com/a/wooden_ladder) | Miroslav Turura | 第六章 |
 | [Wooden Military Crate](https://polyhaven.com/a/wooden_military_crate) | Prabhjinder Singh | 第一、二、三、四、五章、多人地圖 |
 
 ### 掃描材質：Poly Haven（CC0）
@@ -418,27 +425,37 @@ M4A1、AK-47、兩支瞄具與 BAMEN 骨架取自 [IRONLINE](https://github.com/
 | 素材 | 作者 | 用在 |
 |---|---|---|
 | [Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | 第五章的柏油路 |
+| [Bamboo Wall](https://polyhaven.com/a/bamboo_wall) | Amal Kumar | 竹子 |
 | [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | Rob Tuytel | 樹皮 |
 | [Blue Plaster Weathered](https://polyhaven.com/a/blue_plaster_weathered) | Amal Kumar | 牆面 |
 | [Brown Mud 02](https://polyhaven.com/a/brown_mud_02) | Rob Tuytel | 戰車的泥 |
 | [Brown Mud 03](https://polyhaven.com/a/brown_mud_03) | Rob Tuytel | 泥地、戰車的泥 |
+| [Clay Plaster](https://polyhaven.com/a/clay_plaster) | Amal Kumar | 土牆、天花板 |
 | [Concrete Debris](https://polyhaven.com/a/concrete_debris) | Amal Kumar | 碎料 |
 | [Concrete Floor Damaged 01](https://polyhaven.com/a/concrete_floor_damaged_01) | Rob Tuytel | 水泥地 |
 | [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) | Charlotte Baglioni | 第五章的人行道與屋頂 |
 | [Concrete Wall 006](https://polyhaven.com/a/concrete_wall_006) | Dario Barresi、Charlotte Baglioni | 碉堡水泥 |
 | [Damaged Plaster](https://polyhaven.com/a/damaged_plaster) | Amal Kumar | 牆面 |
+| [Dark Wooden Planks](https://polyhaven.com/a/dark_wooden_planks) | Amal Kumar | 木柱、樑、木地板 |
 | [Dirty Concrete](https://polyhaven.com/a/dirty_concrete) | Rob Tuytel | 水泥、戰車的雨痕 |
 | [Factory Brick](https://polyhaven.com/a/factory_brick) | Rob Tuytel | 磚牆 |
+| [Forest Floor](https://polyhaven.com/a/forest_floor) | eye-candy.xyz | 竹林泥地 |
 | [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) | Rob Tuytel | 漆面鐵件、重裝護甲、戰車漆面 |
 | [Hessian 230](https://polyhaven.com/a/hessian_230) | colormass、Rico Cilliers | 沙包 |
+| [Japanese Stone Wall](https://polyhaven.com/a/japanese_stone_wall) | Charlotte Baglioni、Dario Barresi、Rico Cilliers | 石垣 |
+| [Japanese Wooden Wall](https://polyhaven.com/a/japanese_wooden_wall) | Charlotte Baglioni | 木板外牆 |
 | [Leaves Forest Ground](https://polyhaven.com/a/leaves_forest_ground) | Dario Barresi、Dimitrios Savva | 落葉地 |
 | [Mud Forest](https://polyhaven.com/a/mud_forest) | eye-candy.xyz | 林地土 |
 | [Painted Metal Shutter](https://polyhaven.com/a/painted_metal_shutter) | Dario Barresi、Rico Cilliers、Charlotte Baglioni | 第五章的鐵捲門 |
 | [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) | Dimitrios Savva | 牆面剝漆 |
 | [Rectangular Facade Tiles](https://polyhaven.com/a/rectangular_facade_tiles) | Charlotte Baglioni | 第五章的外牆磁磚 |
+| [Reed Roof 03](https://polyhaven.com/a/reed_roof_03) | Rob Tuytel | 茅草屋頂、草靶 |
+| [Rock Face](https://polyhaven.com/a/rock_face) | Dario Barresi、Greg Zaal | 人頭山的岩壁 |
 | [Rough Wood](https://polyhaven.com/a/rough_wood) | Rob Tuytel | 壕溝原木 |
 | [Rubble](https://polyhaven.com/a/rubble) | Amal Kumar | 瓦礫 |
 | [Rust Coarse 01](https://polyhaven.com/a/rust_coarse_01) | Dimitrios Savva、Rico Cilliers | 鏽、戰車的鏽 |
+| [Stone Pathway](https://polyhaven.com/a/stone_pathway) | Amal Kumar | 石板地 |
+| [Tatami Mat](https://polyhaven.com/a/tatami_mat) | Charlotte Baglioni | 榻榻米 |
 | [White Plaster 02](https://polyhaven.com/a/white_plaster_02) | Rob Tuytel | 牆面 |
 | [Wood Peeling Paint Weathered](https://polyhaven.com/a/wood_peeling_paint_weathered) | Rob Tuytel、Dimitrios Savva | 門窗木料 |
 | [Worn Plaster Wall](https://polyhaven.com/a/worn_plaster_wall) | Dimitrios Savva | 牆面 |

@@ -151,7 +151,7 @@ export class Hydra {
     for (let i = this.arcs.length; i--;) { const a = this.arcs[i]; if ((a.t -= dt) <= 0) this.arcs.splice(i, 1); else this.zap(a); } this.ail(dt);
   }
   /** 這條蛇能打的對象。對戰時，別人放的會來打我 */
-  foes(s) { const { g } = this, L = g.dir.list.filter(f => !f.dead && !f.dormant && (s.mine || f.id === undefined || f.id !== s.by)); if (!s.mine && g.match?.duel && !g.player.dead) L.push(this.me ??= { me: true, get dead() { return g.player.dead; }, get pos() { return g.player.pos; }, get crouch() { return g.player.crouch; } }); return L; }
+  foes(s) { const { g } = this, M = g.match, L = (M?.split && !s.mine ? g.dir.mates.filter(f => M.side(f.id) !== M.side(s.by)) : g.dir.list).filter(f => !f.dead && !f.dormant && (s.mine || f.id === undefined || f.id !== s.by)); if (!s.mine && M?.duel && !M.ally(s.by) && !g.player.dead) L.push(this.me ??= { me: true, get dead() { return g.player.dead; }, get pos() { return g.player.pos; }, get crouch() { return g.player.crouch; } }); return L; }
   chest(f, o = V()) { return o.set(f.pos.x, f.pos.y + (f.crouch > .5 ? .72 : 1.18), f.pos.z); }
   think(s, dt) {
     const { g } = this, W = g.world; if ((s.look -= dt) <= 0) {

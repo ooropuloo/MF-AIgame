@@ -20,6 +20,12 @@ export class Items {
     const g = this.g, f = g.nav.height(o.x, o.z), y = o.y ?? (() => { const h = g.world.cast(V(o.x, f + 1.5, o.z), V(0, -1, 0), 1.6, false); return h ? f + 1.5 - h.dist : f; })(), m = this.mesh(o.type); m.position.set(o.x, y, o.z); m.rotation.y = (o.x * 7.3 + o.z * 3.1) % 6.28; if (o.type === 'mag') m.position.y = y + .016; m.traverse(q => { q.frustumCulled = false; }); g.e.scene.add(m); m.updateMatrixWorld(true); const it = { ...o, y, m, p: V(o.x, y + .1, o.z), t: 0 }; this.list.push(it);
     if (o.type === 'intel') it.use = this.addUse({ at: [o.x, y + .1, o.z], r: 1.9, label: '讀取文件', hold: .35, on: () => { g.audio.play('pickup_item'); g.stats.intel++; g.hud.say('文件', o.text, 5.2); this.take(it); } }); return it;
   }
+  /** 狙擊手倒下：手上那把槍留下來讓人撿。槍先跟著屍體一起落地，屍體停了或被收走就留在原地。多人時每個人各看各的，各撿一把 */
+  fallen(f) {
+    const g = this.g, a = f.t.rig.gun, geo = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(a.geometry.attributes)) geo.setAttribute(k, v); geo.setIndex(a.geometry.index); geo.setDrawRange(...f.t.kit.guns.sniper.lod[0]); const m = new THREE.Mesh(geo, a.material); m.matrixAutoUpdate = false; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; g.e.scene.add(m); a.visible = false;
+    const it = { type: 'gun', m, f, src: a, mid: V(0, 0, -.18), p: V(f.pos.x, f.pos.y + .1, f.pos.z), t: 0 }; this.list.push(it); it.use = this.addUse({ at: it.p.toArray(), r: 1.9, near: 1.5, hold: .3, label: '撿起狙擊槍', on: () => { const n = g.combat.loot(); g.hud.toast(`狙擊槍　${n} 發`); g.audio.play('pickup_item'); this.take(it); } }); this.trail(it); return it;
+  }
+  trail(it) { const { m, f, src } = it; if (f.t.rig.gun !== src || !f.t.root.parent || !this.g.dir.list.includes(f)) { it.f = null; return; } f.t.root.updateWorldMatrix(true, false); m.matrix.multiplyMatrices(f.t.root.matrixWorld, src.matrix); m.matrixWorld.copy(m.matrix); it.p.copy(it.mid).applyMatrix4(m.matrix); it.use.p.copy(it.p); if (f.t.asleep) it.f = null; }
   take(it) { if (it.id !== undefined) this.g.taken.add(it.id); it.m.removeFromParent(); this.list.splice(this.list.indexOf(it), 1); it.use?.off(); }
   /** near：靠近就能按，不必看著它；給數字＝高低差多少公尺以內才算靠近。正眼看著的東西還是優先。 */
   addUse(o) { const u = { r: 1.6, hold: 0, ...o, p: V(...o.at), k: 0, done: false, off: () => { const i = this.uses.indexOf(u); if (i >= 0) this.uses.splice(i, 1); } }; this.uses.push(u); return u; }
@@ -27,8 +33,9 @@ export class Items {
   update(dt, I) {
     const g = this.g, p = g.player, c = g.combat, d = this.dv ??= V();
     for (const it of [...this.list]) {
-      it.t += dt; if (it.type === 'intel' || Math.hypot(it.p.x - p.pos.x, it.p.z - p.pos.z) > 1.15 || Math.abs(it.p.y - p.pos.y) > 1.5) continue;
+      it.t += dt; if (it.f) this.trail(it); if (it.type === 'gun') { if (c.guns.snipe) it.use.off(); } if (it.type === 'intel' || Math.hypot(it.p.x - p.pos.x, it.p.z - p.pos.z) > 1.15 || Math.abs(it.p.y - p.pos.y) > 1.5) continue;
       if (it.type === 'rocket') { if (!g.rpg?.own) continue; const n = g.rpg.add(it.n || 2); if (!n) { this.full('火箭彈已滿'); continue; } g.hud.toast(`火箭彈 +${n}`); g.audio.play('pickup_ammo'); }
+      else if (it.type === 'gun') { if (!c.guns.snipe) continue; const n = c.loot(); if (!n) { this.full('狙擊槍子彈已滿'); continue; } g.hud.toast(`狙擊槍子彈 +${n}`); g.audio.play('pickup_ammo'); }
       else if (it.type === 'nade') { if (c.grenades >= c.s.nadeMax) { this.full('手榴彈已滿'); continue; } const n = Math.min(2, c.s.nadeMax - c.grenades); c.grenades += n; g.hud.toast(`手榴彈 +${n}`); g.audio.play('pickup_item'); }
       else { if (!c.supply(it.type === 'ammo' ? 90 : it.n || 30)) { this.full('彈藥已滿'); continue; } g.hud.toast(c.lastGain ? `${c.s.jet ? '燃料' : '彈藥'} +${c.lastGain}` : '補了其他武器的彈藥'); g.audio.play('pickup_ammo'); }
       this.take(it);
