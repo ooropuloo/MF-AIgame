@@ -110,7 +110,7 @@ export const FRAG = {
     emit(Surf(a, Ng, Ng, .85, 0., 1., 1., vec3(0.))); }`,
   prop: `uniform vec3 uPropK; void main() { vec3 Ng = normalize(vN); vec4 c = texture(tC, vUv), n = texture(tN, vUv), g = texture(tGrunge, vW.xz * .35 + vW.y * .31); if (!gl_FrontFacing) Ng = -Ng; float dust = smoothstep(.3, 1., Ng.y) * (.35 + .5 * g.g); vec3 a = c.rgb * vC.rgb * uPropK * (1. - .35 * g.r); a = mix(a, uSoil, dust * .5);   // 積在上面的東西：室內是灰泥粉，戶外是泥土（def.soil）
     emit(Surf(a, nmap(tbn(Ng, vW, vUv), nxy(n.rg)), Ng, mix(max(n.b, .22), .92, dust * .7), n.a * (1. - dust), 1., 1., vec3(0.))); }`,
-  emissive: `uniform vec3 uEmi; void main() { vec3 Ng = normalize(vN); emit(Surf(vec3(.55, .56, .54), Ng, Ng, .25, 0., 1., 1., uEmi)); }`,
+  emissive: `uniform vec3 uEmi, uEmiA; void main() { vec3 Ng = normalize(vN); emit(Surf(uEmiA, Ng, Ng, .25, 0., 1., 1., uEmi)); }`,
   sign: `uniform vec3 uEmi; uniform sampler2D tSign; void main() { vec3 Ng = normalize(vN); vec3 t = texture(tSign, vUv).rgb; float s = floor(vC.a * 255. + .5), f = s < 254. ? step(.16, hash12(vec2(floor(uTime * 13.), s))) * (.82 + .18 * sin(uTime * 61. + s)) * step(.10, fract(uTime * .11 + s * .37)) : 1.;   // 頂點 alpha 小於 1＝接觸不良，數值當亂數種子
     emit(Surf(vec3(.030), Ng, Ng, .22, 0., 1., 1., t * vC.rgb * uEmi * f)); }`,
   ember: `uniform vec3 uEmi; uniform float uInvEv; void main() { vec3 Ng = normalize(vN); vec2 p = vUv * 1.15; vec4 d = texture(tDebris, p), l = texture(tPlaster, p * 1.7 + .3), g = texture(tGrunge, p * .55 + vec2(0., uTime * .006)); float lump = smoothstep(.12, .78, d.a * .8 + (l.a - .5) * .7), ash = smoothstep(.35, .8, g.g), hot = pow(1. - lump, 1.6) * (.45 + 1.1 * g.b) * (.80 + .20 * sin(uTime * 1.7 + g.r * 11.) * sin(uTime * .9 + g.g * 17.)); vec3 e = uEmi * (hot * 1.25 + .045 * (1. - ash)) + uEmi.x * vec3(.55, .30, .06) * pow(hot, 3.); e *= uInvEv;   // 發光值是「畫面上的亮度」，不跟著曝光變，暗房裡才不會燒成一片白
@@ -168,6 +168,15 @@ void main() { vec3 d = normalize(vD); float el = degrees(asin(clamp(d.y, -1., 1.
   vec3 glow = uSky * (7. * exp(-ang * .55) + 1.8 * exp(-ang * .10)); c += glow * (.55 + 1.1 * cl) + uSky * cl * .55;
   vec3 X = normalize(cross(vec3(0., 1., 0.), uSunL)), Y = cross(uSunL, X); vec2 mp = vec2(dot(d, X), dot(d, Y)) / .026; float md = smoothstep(1., .95, length(mp)) * step(0., m); float mar = textureLod(tGrunge, mp * .13 + .37, 1.).g * .6 + textureLod(tGrunge, mp * .31 + .1, 0.).r * .4; c = mix(c, vec3(1., .97, .90) * uSky.b * 150. * mix(.42, 1.15, smoothstep(.25, .70, mar)) * (1. - .25 * dot(mp, mp)), md * (1. - .35 * cl));
   float k = textureLod(tFar, vec2(atan(d.x, -d.z) / 6.2831853 + .5, clamp((el - uFarE.x) / (uFarE.y - uFarE.x), .002, .998)), 0.).r; c = mix(c, uTree, clamp(k * 1.15, 0., 1.)); c = mix(c, uTree, smoothstep(-3.5, -9., el)); c *= 1. + (ign(gl_FragCoord.xy) - .5) * .05; o = vec4(c, 1.); }`;
+
+/** 黃昏：西邊桃橘、頭頂淡青，幾抹被夕陽染色的雲；地平線有兩層遠山融在暖霧裡。uSky 是整體亮度。 */
+export const DUSK_FS = /* glsl */`${HEAD}
+in vec3 vD; out vec4 o; uniform sampler2D tFar, tGrunge; uniform vec3 uTree, uSky, uSunL; uniform float uTime;
+void main() { vec3 d = normalize(vD); float el = degrees(asin(clamp(d.y, -1., 1.))), h = max(d.y, 0.), m = dot(d, uSunL), w = .5 + .5 * dot(normalize(d.xz + 1e-5), normalize(uSunL.xz));
+  vec3 lo = mix(vec3(1.25, .74, .52), vec3(1.95, 1.02, .42), w), hi = mix(vec3(.30, .44, .52), vec3(.50, .50, .50), w), c = mix(lo, hi, smoothstep(.10, .92, sqrt(h) * .86));
+  vec2 q = d.xz / (h + .30); float a = textureLod(tGrunge, q * vec2(.050, .115) + uTime * .00025, 2.).g * .6 + textureLod(tGrunge, q * vec2(.17, .33) + .4, 1.).b * .4, cl = smoothstep(.44, .74, a) * smoothstep(.03, .16, h);
+  c = mix(c, mix(vec3(1.35, .58, .42), vec3(2.1, .95, .45), w) * mix(.85, 1.15, a), cl * .85); c += vec3(1.9, .95, .35) * (exp(-max(1. - m, 0.) * 26.) * .8 + exp(-max(1. - m, 0.) * 900.) * 9.);
+  float z = atan(d.x, -d.z); for (int i = 0; i < 2; i++) { float f = float(i), r = 7. - f * 3. + 1.9 * sin(z * (3. + f * 2.) + 1. + f * 2.) + 1.1 * sin(z * (9. + f * 4.) + f) + .35 * sin(z * 41. + f * 9.) * sin(z * 17.); c = mix(c, mix(lo * .62, uTree, .35 + f * .35), smoothstep(r + .12, r - .12, el)); } c = mix(c, uTree, smoothstep(-3.5, -9., el)); c *= uSky; c *= 1. + (ign(gl_FragCoord.xy) - .5) * .03; o = vec4(c, 1.); }`;
 
 /** 城市夜空：低雲被城裡的燈映亮，遠處三層高樓。圖的 R＝暖窗、G＝冷燈、B＝樓的剪影；uCity＝（雲的亮度、窗的亮度、冷燈的亮度），停電時全部歸零。 */
 export const CITY_FS = /* glsl */`${HEAD}

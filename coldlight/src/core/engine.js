@@ -114,7 +114,7 @@ export class Engine {
     S.uInvEv.value = 1 / this.ev; this.gunCam ??= new THREE.PerspectiveCamera(); Object.assign(this.gunCam, { fov: this.gunFov, aspect: cam.aspect, near: .012, far: 6 }); this.gunCam.updateProjectionMatrix(); this.gunProj.value.copy(this.gunCam.projectionMatrix); cam.layers.enable(1);
     this.onBefore?.(dt);
     this.shadowDyn();
-    if (this.pipOn) { const c = this.pipCam ??= new THREE.PerspectiveCamera(8, 1, .2, 120); c.fov = this.pipFov || 9; c.updateProjectionMatrix(); this.pipPose?.(c); c.updateMatrixWorld(); r.setRenderTarget(this.pip); r.setClearColor(0, 1); r.clear(true, true, false); r.render(this.scene, c); }
+    if (this.pipOn) { const c = this.pipCam ??= new THREE.PerspectiveCamera(8, 1, .2, 120); c.far = this.cam.far; c.fov = this.pipFov || 9; c.updateProjectionMatrix(); this.pipPose?.(c); c.updateMatrixWorld(); r.setRenderTarget(this.pip); r.setClearColor(0, 1); r.clear(true, true, false); r.render(this.scene, c); }
     this.onMirror?.(r);   // 水面倒影（有需要的關卡才掛上）
     r.setRenderTarget(this.rtMain); r.setClearColor(0, 1); r.clear(true, true, false); gl.depthRange(GUN_DEPTH, 1); this.prepass(); r.render(this.scene, cam); gl.depthRange(0, 1);
     this.onParticles?.(this.rtMain);

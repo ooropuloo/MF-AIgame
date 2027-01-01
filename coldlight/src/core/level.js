@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { STATIC_VS, STATIC_VS_PV } from './glsl.js';
-import { surfaceFrag, GLASS_FRAG, SKY_FRAG, DOME_VS, DOME_FS, NIGHT_FS, CITY_FS } from './surfaces.js';
+import { surfaceFrag, GLASS_FRAG, SKY_FRAG, DOME_VS, DOME_FS, NIGHT_FS, CITY_FS, DUSK_FS } from './surfaces.js';
 import { Trees } from './trees.js';
 import { fetchBin } from './textures.js';
 
@@ -17,7 +17,7 @@ export class Level {
   async load(name, onProgress = () => {}) {
     const e = this.e, base = `assets/levels/${name}/`; this.name = name;
     const [meta, geo, pb] = await Promise.all([fetch(base + 'level.json').then(r => r.json()), fetchBin(base + 'geo.bin.gz'), fetchBin(base + 'probes.bin')]); onProgress(.3);
-    this.meta = meta; const T = e.tex; this.gain = meta.gain ?? 1; e.S.uLmGain.value = this.gain;   // 很暗的戶外用較亮的天光烘焙，執行期再乘回來，對數編碼的精度才夠
+    this.meta = meta; const T = e.tex; this.gain = meta.gain ?? 1; e.cam.far = meta.far || 120; e.cam.updateProjectionMatrix(); e.S.uLmGain.value = this.gain;   // 很暗的戶外用較亮的天光烘焙，執行期再乘回來，對數編碼的精度才夠
     if (meta.terrain) this.setTerrain(await fetchBin(base + 'terrain.bin'));
     const ff = meta.sky.dome?.fog; if (ff) this.farFog = { uFogCol: { value: new THREE.Vector3(...ff.col) }, uFogUp: { value: new THREE.Vector4(...(ff.up || [1, 1, 1, 1])) }, uFogK: { value: ff.k }, uFogN: { value: ff.near || 0 }, ...(ff.box && { uFogB0: { value: new THREE.Vector3(...ff.box.slice(0, 3)) }, uFogB1: { value: new THREE.Vector3(...ff.box.slice(3)) } }) };   // 室內關卡從洞口看出去：外面用自己的亮霧，室內維持原本的暗霧
     if (meta.trees) { this.trees = new Trees(e, meta.trees, this.phys); await this.trees.load(); this.root.add(this.trees.root); if (ff) this.trees.root.traverse(o => o.material && Object.assign(o.material.uniforms, this.farFog)); }
@@ -82,7 +82,7 @@ export class Level {
       const sg = kind === 'floor' && m.mirror?.[cell]; if (sg) { u.tSign = { value: T.get(m.sign, { srgb: true, wrap: THREE.ClampToEdgeWrapping }) }; const v4 = k => ({ value: Array.from({ length: 8 }, (_, i) => new THREE.Vector4(...(sg[i]?.[k] || [0, 0, 1, 1]))) }), E = k => ['neon', 'ad', 'win'].map(n => m.emi['sign_' + n]?.[k][0] || 0); Object.assign(u, { uSgC: v4('c'), uSgR: v4('r'), uSgU: v4('u'), uSgF: { value: Array.from({ length: 8 }, (_, i) => new THREE.Vector2(...(sg[i]?.f || [255, 0]))) }, uSgN: { value: Math.min(8, sg.length) }, uSgE: { value: new THREE.Vector3(...E('base')) } }); this.emis.push({ u: u.uSgE, base: E('base'), on: E('on') }); }   // 濕地上的招牌倒影
       if (kind === 'metal') u.uMetal = { value: g.mat === 'metal' ? .85 : 0 };
       if (kind === 'wall' || kind === 'walltile') u.uUp = { value: new THREE.Vector3(...m.rooms[cell].up) };
-      if (kind === 'emissive' || kind === 'ember' || kind === 'sign') { const c = m.emi?.[g.mat] || { base: g.mat === 'tube_on' ? [9, 10.4, 11] : [0, 0, 0] }; u.uEmi = { value: new THREE.Vector3(...c.base) }; this.emis.push({ u: u.uEmi, ...c }); }
+      if (kind === 'emissive' || kind === 'ember' || kind === 'sign') { const c = m.emi?.[g.mat] || { base: g.mat === 'tube_on' ? [9, 10.4, 11] : [0, 0, 0] }; u.uEmi = { value: new THREE.Vector3(...c.base) }; u.uEmiA = { value: new THREE.Vector3(...(c.alb || [.55, .56, .54])) }; this.emis.push({ u: u.uEmi, ...c }); }
       let pv = null; if (prop && this.pv) { pv = Object.fromEntries(Object.entries(this.pv).map(([k, b]) => [k, [0, 1].map(i => new THREE.BufferAttribute(new Uint8Array(b, pvo + i * g.nv * 4, g.nv * 4), 4, true))])); pvo += g.nv * 8; }
       if (g.mat === 'glass') mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: STATIC_VS, fragmentShader: GLASS_FRAG, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
       else mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: pv ? STATIC_VS_PV : STATIC_VS, fragmentShader: surfaceFrag(sg ? 'floorsign' : kind, !!pv), uniforms: u, side: kind === 'paper' || prop || kind === 'scan' ? THREE.DoubleSide : THREE.FrontSide });
@@ -91,7 +91,7 @@ export class Level {
       this.root.add(o); this.meshes.push(o);
     }
     // 窗外：陰天亮霧＋枯樹剪影，亮度跟烘焙用的天光一致。戶外關卡改用圓頂：顏色就是霧色，遠樹畫在上面
-    const dome = m.sky.dome, sky = dome ? new THREE.Mesh(new THREE.SphereGeometry(10, 40, 24), new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthWrite: false, uniforms: { ...S, ...this.farFog, tFar: { value: T.get(dome.far, { srgb: false, mips: false }) }, tGrunge: { value: T.get('grunge') }, uTree: { value: new THREE.Vector3(...dome.tree) }, uSky: { value: new THREE.Vector3(...(dome.sky || [0, 0, 0])) }, uFarE: { value: new THREE.Vector2(...(dome.el || [-6, 50])) } }, vertexShader: DOME_VS, fragmentShader: dome.city ? CITY_FS : dome.sky ? NIGHT_FS : DOME_FS })) : new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(46, -30), new THREE.Vector2(46, 30), new THREE.Vector2(0, 30)], 48), new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthWrite: false, uniforms: { ...S, uSky: { value: new THREE.Vector3(...m.sky.color).multiplyScalar(m.sky.strength) } }, vertexShader: 'precision highp float; in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }', fragmentShader: SKY_FRAG }));
+    const dome = m.sky.dome, sky = dome ? new THREE.Mesh(new THREE.SphereGeometry(10, 40, 24), new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthWrite: false, uniforms: { ...S, ...this.farFog, tFar: { value: T.get(dome.far, { srgb: false, mips: false }) }, tGrunge: { value: T.get('grunge') }, uTree: { value: new THREE.Vector3(...dome.tree) }, uSky: { value: new THREE.Vector3(...(dome.sky || [0, 0, 0])) }, uFarE: { value: new THREE.Vector2(...(dome.el || [-6, 50])) } }, vertexShader: DOME_VS, fragmentShader: dome.city ? CITY_FS : dome.dusk ? DUSK_FS : dome.sky ? NIGHT_FS : DOME_FS })) : new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(46, -30), new THREE.Vector2(46, 30), new THREE.Vector2(0, 30)], 48), new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthWrite: false, uniforms: { ...S, uSky: { value: new THREE.Vector3(...m.sky.color).multiplyScalar(m.sky.strength) } }, vertexShader: 'precision highp float; in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }', fragmentShader: SKY_FRAG }));
     if (dome?.city) { const u = sky.material.uniforms.uCity = { value: new THREE.Vector3(...dome.city.base) }; this.emis.push({ u, ...dome.city }); }   // 遠方高樓的燈也跟著供電狀態
     sky.frustumCulled = false; sky.renderOrder = 40; if (!dome) sky.position.y = 8; sky.updateMatrix(); this.root.add(sky); this.sky = sky; e.solid = this.root;
     this.bounds = new THREE.Box3(); for (const o of this.meshes) this.bounds.union(o.userData.box);
@@ -99,7 +99,7 @@ export class Level {
   // 太陽陰影另外加上碰撞盒：可見牆面只是薄片，交界處會漏光；實心盒把縫補滿
   casters() {
     if (!this.meta.sun.strength) return [];
-    const box = new THREE.BoxGeometry(2, 2, 2), g = new THREE.Group(), out = this.meshes.filter(o => o.userData.mat !== 'glass' && o.userData.mat !== 'paper');
+    const box = new THREE.BoxGeometry(2, 2, 2), g = new THREE.Group(), out = this.meshes.filter(o => o.userData.mat !== 'glass' && o.userData.mat !== 'paper' && !o.userData.cell.endsWith(':far'));
     for (const c of this.meta.colliders) { if (['glass', 'leaf', 'prop', 'exit', 'rail', 'ramp'].includes(c.t) || c.t?.startsWith('gate:')) continue; const m = new THREE.Mesh(box); m.position.fromArray(c.c); m.scale.fromArray(c.h); if (c.q) m.quaternion.fromArray(c.q); g.add(m); out.push(m); }
     g.updateMatrixWorld(true); return out;
   }
