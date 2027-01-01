@@ -94,10 +94,11 @@ export class ViewModel {
   }
   // ------------------------------------------------------------ 狙擊槍
   /** 用到的關卡才載。鏡子跟卡賓槍共用同一顆，前面接一截長鏡筒；握把、彈匣、護木的位置跟卡賓槍對齊 */
-  async addSniper(base = 'assets/weapon/') {
-    if (this.sn) return; const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); const { scene } = await l.loadAsync(base + 'sniper.glb'), e = this.e, sn = this.sn = new THREE.Group(), at = this.scope.position; this.snp = {};
+  addSniper(base = 'assets/weapon/') { return this.snLoad ??= this.loadSniper(base).catch(e => { this.snLoad = null; console.warn('狙擊槍模型載入失敗', e); }); }
+  async loadSniper(base) {
+    const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); const { scene } = await l.loadAsync(base + 'sniper.glb'), e = this.e, sn = new THREE.Group(), at = this.scope.position; this.snp = {};
     for (const m of [...scene.children]) { this.snp[m.name] = m; m.material = m.name === 'Chassis' ? dynMaterial(e, { tint: [.098, .086, .060], rough: .74, metal: 0, colorAO: true, view: true }) : dynMaterial(e, { scope: true, view: true, side: THREE.DoubleSide }); m.frustumCulled = false; markView(e, m); sn.add(m); }
-    this.snp.Bell.position.copy(at); this.snp.Bolt.position.set(0, .055, 0); this.snp.Mag.position.copy(this.magRest); this.mzS = V(0, .055, -.716); this.eyeS = V(at.x, at.y, at.z + EYE_S); sn.visible = false; this.gun.add(sn); if (this.lookK) this.setLook(...this.lookK);
+    this.snp.Bell.position.copy(at); this.snp.Bolt.position.set(0, .055, 0); this.snp.Mag.position.copy(this.magRest); this.mzS = V(0, .055, -.716); this.eyeS = V(at.x, at.y, at.z + EYE_S); sn.visible = false; this.gun.add(sn); this.sn = sn; if (this.lookK) this.setLook(...this.lookK);
   }
   // ------------------------------------------------------------ 火箭筒
   /** 扳機握把對到卡賓槍的握把，左手收到筒身前段；彈頭另外一件，打出去就藏起來。 */

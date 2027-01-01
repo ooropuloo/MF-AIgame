@@ -19,6 +19,12 @@ try {
       for (let i = await J(() => G.match.aide.boxes.length); i > 0; i--) { if (!await W(n => G.match.aide.boxes.length === n, 4000, i)) break; r = await order({ action: 'attack' }); if (r.ok && r.now === '主動進攻') r = await order({ action: 'shoot' }); say(JSON.stringify(r)); await wait(2); await see(); await shot(`l5_box${i}`); const s = Date.now(); if (!ok(await W(n => G.match.aide.boxes.length < n, 32000, i), `打掉一個，花 ${((Date.now() - s) / 1000 + 2).toFixed(0)} 秒`)) { say(JSON.stringify(await J(() => { const A = G.match.aide.ai; return { 位置: A.pos.toArray(), 彈: A.ammo, 看到: A.sees, 差事: A.job?.at, 忙: G.match.aide.doing }; }))); break; } }
       await W(() => G.match.aide.uses.length, 8000);
     }
+    if (ch === 'l6' && st === '5') {   // 鐘要用打的，敲三下；中間的敵兵由 --calm 清掉
+      for (let i = 1; i <= 3; i++) {
+        if (!ok(await W(i => G.hud.el.obt.textContent.replace(/\s/g, '') === `開槍敲鐘${i}／3`, 40000, i), `輪到敲第 ${i} 下`)) break; r = await order({ action: 'attack' }); if (r.ok && r.now === '主動進攻') { await W(() => !G.match.aide.foes?.length, 9000); r = await order({ action: 'shoot' }); } say(JSON.stringify(r)); const s = Date.now(); await wait(1.5); await see(); await shot(`l6_bell${i}`); if (!ok(await W(i => G.hud.el.obt.textContent.replace(/\s/g, '') !== `開槍敲鐘${i}／3`, 30000, i), `電腦甲敲響了，花 ${((Date.now() - s) / 1000).toFixed(0)} 秒`)) break;
+      }
+      await J(() => { clearInterval(window.CALM); G.net.link.raw({ t: 'out' }); }); await wait(.4); continue;
+    }
     if (!ok(await W(() => G.match.aide.uses.length, 9000), '有東西可以操作：' + await J(() => G.match.aide.uses.map(u => u.label).join('、') || G.hud.el.obt.textContent))) continue; const label = await J(() => { window.U = G.match.aide.uses[0]; G.player.spawn(...(([x, , z]) => { for (let r = 3; r < 9; r += .5) for (let a = 0; a < 6.28; a += .4) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (G.nav.walkable(X, Z) && G.nav.path(x, z, X, Z)) return [X, Z, 0]; } return [x, z, 0]; })(U.p.toArray())); G.match.aide.bring(); return U.label; }); await wait(.5);
     r = await order({ action: 'use' }); ok(r.ok, `叫他去「${label}」：` + JSON.stringify(r)); if (r.ok) { await W(() => G.match.aide.ai.busy || U.done, 15000); await wait(.3); await see(); await wait(.15); await shot(`${ch}_${st}_use`); ok(await W(() => U.done, 12000), '按好了，任務往下走：' + await J(() => G.hud.el.obt.textContent)); }
     await J(() => { clearInterval(window.CALM); G.net.link.raw({ t: 'out' }); }); await wait(.4);

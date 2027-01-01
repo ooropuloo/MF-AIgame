@@ -96,7 +96,7 @@ const kick = (f, e) => { const d = V(...e.v).normalize(); f.t.hit(d, e.part, Mat
 const ON = {
   fire(m, e, late) { if (late) return; if (e.f) m.dir.byNid.get(e.f)?.fire(e); else if (m.g.boss) volley(m.dir, m.g.boss.coax(V()), e); },
   act(m, e, late) { const f = m.dir.byNid.get(e.f); if (!f || f.dead || late) return; const a = m.g.audio, o = { pos: f.eye() }; f.t.play(e.a); if (e.a === 'throw') { a.play('radio_combat', o); a.play('grenade_pin', { ...o, delay: .25 }); } else if (e.a === 'melee') a.play('melee', o); else if (e.a === 'reload') { a.play('carbine_mag_out', { ...o, delay: .4 }); a.play('carbine_mag_in', { ...o, delay: 1.4 }); } },
-  pact(m, e) { const q = m.dir.byId.get(e.id); if (!q || q.dead) return; const a = m.g.audio, o = { pos: q.eye() }; q.t.play(e.a); if (e.a === 'melee') a.play('melee', o); else if (e.a === 'throw') a.play('grenade_pin', o); else { const w = q.snipe ? 'sniper' : q.arm === 'pistol' ? 'pistol' : q.arm === 'flame' ? 'lmg' : 'carbine'; a.play(w + '_mag_out', { ...o, delay: .4 }); a.play(w + '_mag_in', { ...o, delay: 1.4 }); } },
+  pact(m, e) { const q = m.dir.byId.get(e.id); if (!q || q.dead) return; const a = m.g.audio, o = { pos: q.eye() }; q.t.play(e.a); if (e.a === 'melee') a.play('melee', o); else if (e.a === 'throw') a.play('grenade_pin', o); else { const w = q.long ? 'sniper' : q.arm === 'pistol' ? 'pistol' : q.arm === 'flame' ? 'lmg' : 'carbine'; a.play(w + '_mag_out', { ...o, delay: .4 }); a.play(w + '_mag_in', { ...o, delay: 1.4 }); } },
   hurt(m, e, late) { const f = m.dir.byNid.get(e.f); if (f && !f.dead && !late) { const d = kick(f, e); m.g.fx.hitBody(f.t.joint(e.part === 'head' ? 'head' : 'chest', V()), d, e.part); } },
   die(m, e) {
     if (!e.f) return m.g.boss?.slain(e.by);

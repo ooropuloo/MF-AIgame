@@ -67,10 +67,13 @@ Poly Haven 模型（CC0）
 - Barrel_01，Jorge Camacho，https://polyhaven.com/a/Barrel_01
 - Cardboard Box 01，Rahul Chaudhary，https://polyhaven.com/a/cardboard_box_01
 - Chandelier 03，Kirill Sannikov，https://polyhaven.com/a/Chandelier_03
+- Chinese Tea Table，Kirill Sannikov，https://polyhaven.com/a/chinese_tea_table
 - Concrete Road Barrier 02，Amal Kumar，https://polyhaven.com/a/concrete_road_barrier_02
 - Covered Car，MP，https://polyhaven.com/a/covered_car
 - Dead Tree Trunk 02，Jenelle van Heerden、Rico Cilliers，https://polyhaven.com/a/dead_tree_trunk_02
 - Dry Branches Medium 01，Rico Cilliers，https://polyhaven.com/a/dry_branches_medium_01
+- Fern 02，Rico Cilliers、Rob Tuytel，https://polyhaven.com/a/fern_02
+- Katana Stand 01，Rico Cilliers，https://polyhaven.com/a/katana_stand_01
 - Medical Box，Ulan Cabanilla，https://polyhaven.com/a/medical_box
 - Metal Jerrycan Green，Ulan Cabanilla，https://polyhaven.com/a/metal_jerrycan_green
 - Metal Office Desk，Ulan Cabanilla，https://polyhaven.com/a/metal_office_desk
@@ -97,32 +100,46 @@ Poly Haven 模型（CC0）
 - Vintage Radio Transceiver，Mateusz Sadek，https://polyhaven.com/a/vintage_radio_transceiver
 - Vintage Suitcase，Maximilian Schuster，https://polyhaven.com/a/vintage_suitcase
 - Water Manhole Cover，Raunox，https://polyhaven.com/a/water_manhole_cover
+- Wicker Basket 01，Kuutti Siitonen，https://polyhaven.com/a/wicker_basket_01
+- Wine Barrel 01，James Ray Cock，https://polyhaven.com/a/wine_barrel_01
 - Wooden Bookshelf Worn，Ulan Cabanilla，https://polyhaven.com/a/wooden_bookshelf_worn
+- Wooden Bucket 01，James Ray Cock，https://polyhaven.com/a/wooden_bucket_01
+- Wooden Ladder，Miroslav Turura，https://polyhaven.com/a/wooden_ladder
 - Wooden Military Crate，Prabhjinder Singh，https://polyhaven.com/a/wooden_military_crate
 
 Poly Haven 掃描材質（CC0）
 - Asphalt 02，Rob Tuytel，https://polyhaven.com/a/asphalt_02
+- Bamboo Wall，Amal Kumar，https://polyhaven.com/a/bamboo_wall
 - Bark Brown 02，Rob Tuytel，https://polyhaven.com/a/bark_brown_02
 - Blue Plaster Weathered，Amal Kumar，https://polyhaven.com/a/blue_plaster_weathered
 - Brown Mud 02，Rob Tuytel，https://polyhaven.com/a/brown_mud_02
 - Brown Mud 03，Rob Tuytel，https://polyhaven.com/a/brown_mud_03
+- Clay Plaster，Amal Kumar，https://polyhaven.com/a/clay_plaster
 - Concrete Debris，Amal Kumar，https://polyhaven.com/a/concrete_debris
 - Concrete Floor Damaged 01，Rob Tuytel，https://polyhaven.com/a/concrete_floor_damaged_01
 - Concrete Pavement，Charlotte Baglioni，https://polyhaven.com/a/concrete_pavement
 - Concrete Wall 006，Dario Barresi、Charlotte Baglioni，https://polyhaven.com/a/concrete_wall_006
 - Damaged Plaster，Amal Kumar，https://polyhaven.com/a/damaged_plaster
+- Dark Wooden Planks，Amal Kumar，https://polyhaven.com/a/dark_wooden_planks
 - Dirty Concrete，Rob Tuytel，https://polyhaven.com/a/dirty_concrete
 - Factory Brick，Rob Tuytel，https://polyhaven.com/a/factory_brick
+- Forest Floor，eye-candy.xyz，https://polyhaven.com/a/forest_floor
 - Green Metal Rust，Rob Tuytel，https://polyhaven.com/a/green_metal_rust
 - Hessian 230，colormass、Rico Cilliers，https://polyhaven.com/a/hessian_230
+- Japanese Stone Wall，Charlotte Baglioni、Dario Barresi、Rico Cilliers，https://polyhaven.com/a/japanese_stone_wall
+- Japanese Wooden Wall，Charlotte Baglioni，https://polyhaven.com/a/japanese_wooden_wall
 - Leaves Forest Ground，Dario Barresi、Dimitrios Savva，https://polyhaven.com/a/leaves_forest_ground
 - Mud Forest，eye-candy.xyz，https://polyhaven.com/a/mud_forest
 - Painted Metal Shutter，Dario Barresi、Rico Cilliers、Charlotte Baglioni，https://polyhaven.com/a/painted_metal_shutter
 - Peeling Painted Wall，Dimitrios Savva，https://polyhaven.com/a/peeling_painted_wall
 - Rectangular Facade Tiles，Charlotte Baglioni，https://polyhaven.com/a/rectangular_facade_tiles
+- Reed Roof 03，Rob Tuytel，https://polyhaven.com/a/reed_roof_03
+- Rock Face，Dario Barresi、Greg Zaal，https://polyhaven.com/a/rock_face
 - Rough Wood，Rob Tuytel，https://polyhaven.com/a/rough_wood
 - Rubble，Amal Kumar，https://polyhaven.com/a/rubble
 - Rust Coarse 01，Dimitrios Savva、Rico Cilliers，https://polyhaven.com/a/rust_coarse_01
+- Stone Pathway，Amal Kumar，https://polyhaven.com/a/stone_pathway
+- Tatami Mat，Charlotte Baglioni，https://polyhaven.com/a/tatami_mat
 - White Plaster 02，Rob Tuytel，https://polyhaven.com/a/white_plaster_02
 - Wood Peeling Paint Weathered，Rob Tuytel、Dimitrios Savva，https://polyhaven.com/a/wood_peeling_paint_weathered
 - Worn Plaster Wall，Dimitrios Savva，https://polyhaven.com/a/worn_plaster_wall

@@ -8,7 +8,7 @@ rd = lambda p: open(os.path.join(R, p), encoding='utf-8').read()
 def wr(p, s): open(os.path.join(R, p), 'w', encoding='utf-8', newline='\n').write(s)
 SKF, BY4, BY3, CC0, OFL = 'https://sketchfab.com/3d-models/', 'https://creativecommons.org/licenses/by/4.0/', 'https://creativecommons.org/licenses/by/3.0/', 'https://creativecommons.org/publicdomain/zero/1.0/', 'https://openfontlicense.org/'
 OBJA, PH = json.loads(rd('assets_src/obja/credits.json')), json.loads(rd('assets_src/ph/credits.json'))
-LV = ['l1', 'l2', 'l3', 'l4', 'l5', 'm1']; NAME = dict(zip(LV, '一二三四五'))   # m 開頭是多人地圖，沒有章號
+LV = ['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'm1']; NAME = dict(zip(LV, '一二三四五六'))   # m 開頭是多人地圖，沒有章號
 
 src = rd('tools/level/props.py'); i = src.index('SPEC = {'); spec = eval(src[i + 7:src.index('\n}\n', i) + 2], {'OB': 'assets_src/obja/', 'PH': 'assets_src/ph/mdl/'})
 for f in sorted(glob.glob(R + '/tools/level/spec_*.json')): spec.update(json.load(open(f, encoding='utf-8')))
@@ -34,7 +34,7 @@ WEAPON = [
     (OBJA['01c0fa7b']['title'], OBJA['01c0fa7b']['author'], 'CC BY 4.0', OBJA['01c0fa7b']['url'], '火箭筒', '減面、貼圖重新打包、拆出彈頭'),
     (OBJA['ca24cc25']['title'], OBJA['ca24cc25']['author'], 'CC BY 4.0', OBJA['ca24cc25']['url'], '第四章的戰車與燒毀殘骸', '拆成車體、砲塔、砲管與履帶，重新上迷彩與泥、烘焙貼圖，加上感測眼'),
 ]
-TEX = {'brown_mud_02': '戰車的泥', 'brown_mud_03': '泥地、戰車的泥', 'dirty_concrete': '水泥、戰車的雨痕', 'rust_coarse_01': '鏽、戰車的鏽', 'green_metal_rust': '漆面鐵件、重裝護甲、戰車漆面', 'blue_plaster_weathered': '牆面', 'concrete_debris': '碎料', 'concrete_floor_damaged_01': '水泥地', 'concrete_wall_006': '碉堡水泥', 'damaged_plaster': '牆面', 'factory_brick': '磚牆',
+TEX = {'reed_roof_03': '茅草屋頂、草靶', 'rock_face': '人頭山的岩壁', 'japanese_wooden_wall': '木板外牆', 'dark_wooden_planks': '木柱、樑、木地板', 'clay_plaster': '土牆、天花板', 'japanese_stone_wall': '石垣', 'stone_pathway': '石板地', 'tatami_mat': '榻榻米', 'forest_floor': '竹林泥地', 'bamboo_wall': '竹子', 'brown_mud_02': '戰車的泥', 'brown_mud_03': '泥地、戰車的泥', 'dirty_concrete': '水泥、戰車的雨痕', 'rust_coarse_01': '鏽、戰車的鏽', 'green_metal_rust': '漆面鐵件、重裝護甲、戰車漆面', 'blue_plaster_weathered': '牆面', 'concrete_debris': '碎料', 'concrete_floor_damaged_01': '水泥地', 'concrete_wall_006': '碉堡水泥', 'damaged_plaster': '牆面', 'factory_brick': '磚牆',
        'hessian_230': '沙包', 'leaves_forest_ground': '落葉地', 'mud_forest': '林地土', 'peeling_painted_wall': '牆面剝漆', 'rough_wood': '壕溝原木', 'rubble': '瓦礫', 'white_plaster_02': '牆面', 'wood_peeling_paint_weathered': '門窗木料', 'worn_plaster_wall': '牆面', 'worn_tile_floor': '地磚', 'bark_brown_02': '樹皮',
        'asphalt_02': '第五章的柏油路', 'concrete_pavement': '第五章的人行道與屋頂', 'rectangular_facade_tiles': '第五章的外牆磁磚', 'painted_metal_shutter': '第五章的鐵捲門'}
 s = importlib.util.spec_from_file_location('char_credits', R + '/tools/char/credits.py'); cc = importlib.util.module_from_spec(s); s.loader.exec_module(cc); CHAR = [x for x in cc.ITEMS if x[0] != 'green_metal_rust']

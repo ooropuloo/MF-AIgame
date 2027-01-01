@@ -488,5 +488,5 @@ export class Trooper {
     if (!hit) return null; const pt = V().copy(d).multiplyScalar(best).add(o), ab = b2.sub(b1), k = sat(b3.subVectors(pt, b1).dot(ab) / Math.max(ab.lengthSq(), 1e-9)), n = V().copy(pt).sub(b1.addScaledVector(ab, k)).normalize();
     return { dist: best * this.s, point: this.toWorld(pt), normal: rotY(n, yaw), part: hit.part, bone: hit.bone };
   }
-  dispose() { this.ragdoll?.dispose(); this.root.removeFromParent(); this.root.clear(); (this.kit.pool[this.variant] ??= []).push(this.rig); }
+  dispose() { this.ragdoll?.dispose(); this.root.removeFromParent(); this.root.clear(); this.rig.gun.visible = true; (this.kit.pool[this.variant] ??= []).push(this.rig); }
 }

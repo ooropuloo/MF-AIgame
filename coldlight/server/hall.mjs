@@ -54,7 +54,7 @@ class Room {
   enter(p) { const o = this.game.join(p); if (o.at) p.seat.last.set(o.at[0], 0, o.at[1]); p.s = null; p.send({ t: 'go', mode: this.mode, at: o.at, e: o.wave, now: performance.now(), burnt: this.sim.burnt, ...o.go }); this.cast({ t: 'e', e: { k: 'came', id: p.id } }, p); }
   put(p, at) { p.dead = p.out = false; p.ai?.reset(at); this.sim.emit({ k: 'spawn', id: p.id, at }); }
   state(p, m, now) { const s = this.pose(m); p.s = s; p.away = false; p.heard = now; p.seat.put(s, now); if (m.length > 10 && p.id === this.game?.lead) { this.game.feed(m[10], m[11], m[12]); if (Array.isArray(m[13])) for (const r of m[13].slice(0, SEATS)) { const b = Array.isArray(r) && this.game.extra(p, r[0]); if (b) { b.s = this.pose(r); b.seat.put(b.s, now); } } } }
-  pose(m) { return [num(m[1], -60, 60), num(m[2], -20, 20), num(m[3], -60, 60), num(m[4], -99, 99), num(m[5], -1.6, 1.6), num(m[6], 0, 1), num(m[7], 0, 1023) | 0, num(m[8], 0, 1e9) | 0, num(m[9], 0, 200) | 0]; }
+  pose(m) { return [num(m[1], -60, 60), num(m[2], -20, 20), num(m[3], -60, 60), num(m[4], -99, 99), num(m[5], -1.6, 1.6), num(m[6], 0, 1), num(m[7], 0, 2047) | 0, num(m[8], 0, 1e9) | 0, num(m[9], 0, 200) | 0]; }
   event(p, e) {
     const G = this.game; if (this.phase !== 'play' || !G || !p.loaded) return; const k = e?.k; if ((k === 'nade' || k === 'boom' || k === 'hyd' || k === 'met') && ARENA[this.arena]?.rule === 'snipe' && this.mode === 'duel') return;   // 狙擊對戰只有槍和近戰
     if (k === 'hit') G.hit(p, { f: num(e.f ?? 0, 0, 1e9), to: num(e.to ?? 0, 0, 9), d: num(e.d, 0, 460), part: PART.has(e.part) ? e.part : 'torso', v: vec(e.v, 1.01), i: num(e.i ?? 78, 0, 400), b: e.b ? num(e.b, 0, 400) : 0, w: num(e.w ?? 0, 0, 2) | 0 });

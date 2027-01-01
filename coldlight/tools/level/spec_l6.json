@@ -1,0 +1,92 @@
+{
+ "woodpail": [
+  "assets_src/ph/mdl/wooden_bucket_01/wooden_bucket_01.gltf",
+  0.42,
+  1100,
+  512,
+  0,
+  [],
+  "wood",
+  false
+ ],
+ "cask": [
+  "assets_src/ph/mdl/wine_barrel_01/wine_barrel_01.gltf",
+  1.05,
+  1600,
+  1024,
+  0,
+  [],
+  "wood",
+  true
+ ],
+ "mossrock": [
+  "assets_src/ph/mdl/rock_moss_set_01/rock_moss_set_01.gltf",
+  2.6,
+  3600,
+  1024,
+  0,
+  [],
+  "concrete",
+  true
+ ],
+ "fern": [
+  "assets_src/ph/mdl/fern_02/fern_02.gltf",
+  0.95,
+  1500,
+  512,
+  0,
+  [],
+  "cloth",
+  false
+ ],
+ "lowtable": [
+  "assets_src/ph/mdl/chinese_tea_table/chinese_tea_table.gltf",
+  1.15,
+  1400,
+  512,
+  0,
+  [],
+  "wood",
+  true
+ ],
+ "woodladder": [
+  "assets_src/ph/mdl/wooden_ladder/wooden_ladder.gltf",
+  2.7,
+  1200,
+  512,
+  0,
+  [],
+  "wood",
+  false
+ ],
+ "bladestand": [
+  "assets_src/ph/mdl/katana_stand_01/katana_stand_01.gltf",
+  0.95,
+  2000,
+  512,
+  0,
+  [],
+  "wood",
+  false
+ ],
+ "stump": [
+  "assets_src/ph/mdl/tree_stump_01/tree_stump_01.gltf",
+  1.15,
+  2200,
+  1024,
+  0,
+  [],
+  "wood",
+  true
+ ],
+ "wicker": [
+  "assets_src/ph/mdl/wicker_basket_01/wicker_basket_01.gltf",
+  0.6,
+  1500,
+  512,
+  0,
+  [],
+  "wood",
+  false
+ ]
+}

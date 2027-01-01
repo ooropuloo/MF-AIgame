@@ -1,5 +1,5 @@
 // 公開版打包，放 Cloudflare Pages：node tools/pages.mjs　建置 → 壓縮 → 檢查，結果在 dist-pages/（113 用的 dist/ 不會動到）
-//   內容是五章＋彩蛋小地圖＋多人地圖＋多人連線＋人數統計；房間和統計的程式在另一支 Worker（tools/cloud.mjs），兩支要一起更新
+//   內容是六章＋彩蛋小地圖＋多人地圖＋多人連線＋人數統計；房間和統計的程式在另一支 Worker（tools/cloud.mjs），兩支要一起更新
 //   --solo 不帶多人和統計，給只能放檔案的主機用（不能跟 --deploy 一起用）
 //   --deploy 檢查通過才上傳；加 --preview 傳到 https://preview.coldlight-mfai.pages.dev 先試，正式網址不動（房間和統計是同一份）
 //   --no-build 不重建，沿用現有的 dist-pages/（要上傳剛剛在本機測過的那一份，或上次沒傳完要接著傳）

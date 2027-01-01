@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-const SRGB = new Set(['brick', 'floor_tile', 'floor_conc', 'floor_l5_asph', 'floor_l5_pave', 'debris', 'rust', 'rubble']);
+const SRGB = new Set(['brick', 'floor_tile', 'floor_conc', 'floor_l5_asph', 'floor_l5_pave', 'floor_l6_path', 'floor_l6_tatami', 'floor_l6_earth', 'floor_l6_board', 'debris', 'rust', 'rubble']);
 // 低頻的髒污與灰泥斜看不會糊，各向異性過濾省下來給磚縫與地磚
 const ANISO = { grunge: 1, plaster: 1, paint_a: 2, paint_n: 2, break: 2, wood_a: 2, wood_n: 2, metal_a: 1, metal_n: 1, rust: 1 };
 export class Textures {
