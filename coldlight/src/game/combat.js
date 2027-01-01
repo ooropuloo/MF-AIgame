@@ -12,8 +12,10 @@ export const PISTOL = { ...CARBINE, id: 'pistol', snd: 'pistol', mag: 15, reserv
 /** 火焰槍：近距離一條火，掃到的都燒，離開火之後還會燒一下。jet：每一下燒掉一格燃料；reach：噴多遠（公尺）；wide：每公尺散開多少；burn：著火後每秒扣多少、燒幾秒 */
 export const FLAMER = { ...CARBINE, id: 'flame', snd: 'flame', mag: 80, reserve: 80, max: 160, rpm: 480, dmg: 19, hip: 2.6, recoil: .3, reload: .92, adsTime: .2, draw: .95, move: .96, pack: .5, jet: true, reach: 9, wide: .15, burn: [22, 2.6] };
 /** 從狙擊手身上撿來的槍：比對戰那把重，身體一槍放倒步槍兵。一次給十發，再撿到同樣的槍或彈藥會補 */
-export const PICKED = { ...SNIPER, plain: false, dmg: 120, pierce: 1, reserve: 5, max: 30, draw: .85, move: .95, pack: .1, zoom: .7, pip: 7 };
+export const PICKED = { ...SNIPER, plain: false, dmg: 120, pierce: 1, reserve: 5, max: 30, draw: .85, move: .95, pack: .1, zoom: .7 };
 /** 切換的順序；多人連線也用這個順序的編號告訴別人手上是哪一把 */
+/** 狙擊鏡可以調的倍率；沒調過的話，狙擊對戰用 6 倍、章節裡撿來的用 3 倍 */
+export const ZOOMS = [2, 3, 4, 6, 8, 10, 12], ZOOM0 = { duel: 6, pick: 3 };
 export const ARMS = ['m4', 'pistol', 'flame', 'rpg', 'snipe'], NAMES = { m4: '步槍', pistol: '手槍', flame: '火焰槍', rpg: '火箭筒', snipe: '狙擊槍' };
 const SIDE = { pistol: PISTOL, flame: FLAMER }, CANCEL = /^(reload|p_reload|reload_empty|rpg_reload|draw|holster|bolt)$/;   // 這些動作做到一半可以直接換武器
 

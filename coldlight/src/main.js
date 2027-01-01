@@ -14,10 +14,10 @@ import { Input } from './game/input.js';
 import { World } from './game/world.js';
 import { Nav } from './game/nav.js';
 import { Player } from './game/player.js';
-import { ViewModel, PIP_FOV, PIP_SNIPE } from './game/viewmodel.js';
+import { ViewModel, PIP_FOV, PIP_1X } from './game/viewmodel.js';
 import { Fx } from './game/fx.js';
 import { loadTrooperKit, CLOTH } from './game/trooper.js';
-import { Combat, CARBINE, SNIPER } from './game/combat.js';
+import { Combat, CARBINE, SNIPER, ZOOMS, ZOOM0 } from './game/combat.js';
 import { Director, DIFF } from './game/ai.js';
 import { Mission } from './game/mission.js';
 import { LEVELS, START, PINNED, LAST } from './game/levels/index.js';
@@ -189,13 +189,16 @@ class Game {
   }
   tick(dt, real) {
     const { input: I, player: p, combat: c, vm, e, fx, settings: s, io } = this, cam = e.cam, playing = this.state === 'play'; if (playing) this.time += dt; if (this.bot && playing) this.bot(dt); const m = I.sample(real); if (playing && I.press('pause')) { this.pause(); return; } if (this.state === 'result') { m.x = m.y = m.lx = m.ly = 0; } if (this.cine) { I.clear(); m.x = m.y = m.lx = m.ly = 0; }
-    this.assist(m, real); const rel = c.reloading, busy = c.busy; io.ads = I.held('ads') && !busy; io.adsSens = s.adsSens * (c.s.zoom || 1); io.adsTime = c.s.adsTime; p.swayK = (c.s.sway || 0) * (I.device === 'mouse' ? 1 : .6); e.pipFov = c.s.pip || (c.s.zoom ? PIP_SNIPE : PIP_FOV); io.crouchPressed = I.press('crouch'); io.jumpPressed = I.press('jump'); io.fire = I.held('fire'); io.fireHit = I.press('fire'); io.reload = I.press('reload'); io.nade = I.press('nade'); io.meteor = I.press('meteor'); io.hydra = c.hydra.press(I, real); io.melee = I.press('melee'); io.swap = I.press('swap'); io.w1 = I.press('w1'); io.w2 = I.press('w2'); io.pistol = I.press('pistol'); io.flame = I.press('flame'); io.snipe = I.press('snipe'); io.block = io.fire || (busy && !rel);
+    this.assist(m, real); I.scope = playing && !!c.s.zoom && !this.rpg?.on && I.held('ads') && !p.dead; const zn = I.lens(); if (zn) this.zoom(zn); const X = this.power; const rel = c.reloading, busy = c.busy; io.ads = I.held('ads') && !busy; io.adsSens = s.adsSens * (c.s.zoom ? Math.min(1, .46 * (6 / X) ** .65) : 1); io.adsTime = c.s.adsTime; p.swayK = (c.s.sway || 0) * (I.device === 'mouse' ? 1 : .6) * Math.min(1, (6 / X) ** .5); e.pipFov = c.s.zoom ? damp(I.scope ? e.pipFov : PIP_1X / X, PIP_1X / X, 16, real) : PIP_FOV; io.crouchPressed = I.press('crouch'); io.jumpPressed = I.press('jump'); io.fire = I.held('fire'); io.fireHit = I.press('fire'); io.reload = I.press('reload'); io.nade = I.press('nade'); io.meteor = I.press('meteor'); io.hydra = !I.scope && c.hydra.press(I, real); io.melee = I.press('melee'); io.swap = I.press('swap'); io.w1 = I.press('w1'); io.w2 = I.press('w2'); io.pistol = I.press('pistol'); io.flame = I.press('flame'); io.snipe = I.press('snipe'); io.block = io.fire || (busy && !rel);
     io.onJump ??= () => this.audio.play('jump'); io.onLand ??= k => { this.audio.play('land', { gain: .4 + k * .6 }); }; io.onStep ??= (run, cr) => { this.audio.step(this.surfaceAt(p.pos), { gain: cr ? .35 : run ? 1 : .62, run }); if (run) this.dir.noise(p.pos, 8); }; if (io.ads !== this.wasAds) { this.audio.play(io.ads ? 'ads_in' : 'ads_out', { gain: .6 }); this.wasAds = io.ads; }
     p.update(dt, m, io); this.level.tick(dt); this.level.trees?.tick(dt, this.onTimber); this.tickBarrels(dt); this.tickDrops(dt); if (this.flick) { const f = this.flick; f.t += dt; while (f.at.length && f.at[0][0] <= f.t) this.level.setState(f.at.shift()[1]); if (!f.at.length) this.flick = null; } this.mission?.tick(dt); this.match?.tick(dt, real); this.dir.update(dt); this.boss?.update(dt); this.phys.step(dt); p.camera(cam, s.fov, dt); this.cine?.(cam, dt); if (playing) c.update(dt, io); else c.update(dt, { }); if (playing && !p.dead) this.items.update(dt, I); this.rpg?.step(dt);
     const wall = this.world.cast(p.cam, p.fwd, .8, false), near = wall ? clamp((.62 - wall.dist) / .34, 0, 1) : 0; this.lower = damp(this.lower ?? 0, busy ? 0 : near * (1 - .4 * p.ads), 12, dt); vm.update(dt, cam, { ads: p.ads, move: p.ground ? p.speed / 3.35 : 0, sprint: busy ? 0 : p.sprint, look: p.look, air: p.air > .08 ? 1 : 0, lower: Math.max(this.lower, p.dead ? 1 : 0) });
     if (I.press('mic')) this.net.action('mic'); if (I.press('light') && playing) { fx.torch = !fx.torch; this.audio.play('flashlight'); } this.light(); fx.mz = vm.muzzle.getWorldPosition(fx.mz || V()); fx.update(dt, cam); if (fx.shake > 0) { p.shake(fx.shake); fx.shake = 0; }
     this.feel(dt); this.draw(dt); this.hud.update(real);
   }
+  /** 狙擊鏡現在幾倍。對戰和撿來的那把分開記，下次開遊戲還在 */
+  get power() { const k = this.combat.s.plain ? 'duel' : 'pick', v = this.settings.scope?.[k]; return ZOOMS.includes(v) ? v : ZOOM0[k]; }
+  zoom(n) { const i = ZOOMS.indexOf(this.power), j = clamp(i + n, 0, ZOOMS.length - 1); if (i === j) return; this.settings.scope = { ...this.settings.scope, [this.combat.s.plain ? 'duel' : 'pick']: ZOOMS[j] }; store.set('cold.settings', this.settings); this.audio.play('fire_select', { gain: .6 }); }
   /** 手機與手把的輔助瞄準：準星靠近敵人時轉慢，開鏡瞬間往胸口吸一小段。 */
   assist(m, dt) {
     const I = this.input, p = this.player; if (I.device === 'mouse' || p.dead) return; let best = null, ba = 9; for (const f of this.dir.list) { if (f.dead || !f.los) continue; const v = V(f.pos.x - p.cam.x, f.pos.y + (f.crouch > .5 ? .85 : 1.32) - p.cam.y, f.pos.z - p.cam.z), yaw = Math.atan2(-v.x, -v.z), pit = Math.atan2(v.y, Math.hypot(v.x, v.z)), dy = Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw)) / D, dp = (pit - p.pitch) / D, a = Math.hypot(dy, dp); if (a < ba) { ba = a; best = [dy, dp]; } } const ads = I.held('ads'); if (ads && !this.wasAim) this.snap = .16; this.wasAim = ads; this.snap = Math.max(0, (this.snap ?? 0) - dt); if (!best) return;

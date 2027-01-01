@@ -9,7 +9,7 @@ const YAW = 3, AIM = 7, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.roun
 export const Company = Base => class extends Base {
   mates = []; byId = new Map(); T = 0;
   company(n, ps) {
-    const m = this.m, on = new Set(); for (const [id, ...s] of ps) { if (id === m.me) { m.mine = s; continue; } on.add(id); let q = this.byId.get(id); if (!q) { this.byId.set(id, q = new Mate(this, id, m.name(id), s)); this.mates.push(q); if (m.duel) this.list.push(q); } q.read(n, s); }
+    const m = this.m, on = new Set(); for (const [id, ...s] of ps) { if (id === m.me) { m.mine = s; continue; } on.add(id); let q = this.byId.get(id); if (!q) { this.byId.set(id, q = new Mate(this, id, m.name(id), s)); this.mates.push(q); if (m.duel && !m.ally(id)) this.list.push(q); } q.read(n, s); }
     for (const [id, q] of this.byId) if (!on.has(id) && n - q.seen > 2500) this.lose(id);
   }
   lose(id) { const q = this.byId.get(id); if (!q) return; this.byId.delete(id); this.mates.splice(this.mates.indexOf(q), 1); const i = this.list.indexOf(q); if (i >= 0) this.list.splice(i, 1); q.dispose(); this.m.hud.lose(id); }
@@ -63,7 +63,7 @@ export function carry(g, t, k) {
 
 /** 真人玩家。對戰時打得到，合作時子彈直接穿過去。 */
 export class Mate extends Puppet {
-  constructor(dir, id, name, s) { super(dir, { kind: 'rifle', skin: (dir.g.def.rule === 'snipe' ? 'snipe' : 'mate') + id, x: s[P.x], y: s[P.y], z: s[P.z], yaw: 0, awake: true }); this.id = id; this.name = name; this.snipe = dir.g.def.rule === 'snipe'; this.css = CSS[id - 1]; this.rgb = EYE[id - 1]; this.drop = false; this.due = []; this.shots = s[P.shots]; this.flags = s[P.flags]; this.hp = s[P.hp]; this.jet = 0; }
+  constructor(dir, id, name, s) { const hue = dir.m.hue?.(id) ?? id; super(dir, { kind: 'rifle', skin: (dir.g.def.rule === 'snipe' ? 'snipe' : 'mate') + hue, x: s[P.x], y: s[P.y], z: s[P.z], yaw: 0, awake: true }); this.id = id; this.name = name; this.snipe = dir.g.def.rule === 'snipe'; this.css = CSS[hue - 1]; this.rgb = EYE[hue - 1]; this.drop = false; this.due = []; this.shots = s[P.shots]; this.flags = s[P.flags]; this.hp = s[P.hp]; this.jet = 0; }
   read(n, s) {
     const yaw = s[P.yaw], c = Math.cos(s[P.pitch]), h = s[P.y] + 1.62 - .64 * s[P.crouch], fl = this.flags = s[P.flags]; this.hp = s[P.hp]; this.seen = n;
     this.push(n, [s[P.x], s[P.y], s[P.z], yaw + Math.PI, s[P.x] - Math.sin(yaw) * c * 14, h + Math.sin(s[P.pitch]) * 14, s[P.z] - Math.cos(yaw) * c * 14, fl & (F.RUN | F.RELOAD) ? .12 : 1, s[P.crouch], fl]); if (s[P.shots] !== this.shots) { const k = Math.min(4, s[P.shots] - this.shots); this.shots = s[P.shots]; for (let i = 0; i < k; i++) this.due.push(n + i * 45); }

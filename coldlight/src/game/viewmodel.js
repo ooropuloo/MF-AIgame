@@ -51,7 +51,7 @@ export const ACTS = {
 /** 關鍵影格取樣，段落之間用 smoothstep，節奏由時間間距決定。 */
 function key(T, t, out) { let i = 0; while (i < T.length - 1 && T[i + 1][0] <= t) i++; const a = T[i], b = T[Math.min(i + 1, T.length - 1)], s = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 0, k = s * s * (3 - 2 * s); for (let j = 1; j < a.length; j++) out[j - 1] = a[j] + (b[j] - a[j]) * k; return out; }
 export const EYE = globalThis.matchMedia?.('(pointer: coarse)').matches ? .096 : .107;   // 開鏡時眼睛到目鏡面的距離：越遠鏡筒越小、兩側看得到越多；手機螢幕小，鏡筒留大一點才好瞄
-export const EYE_S = EYE - .036, PIP_SNIPE = 3.7;   // 狙擊鏡：眼睛更近、鏡筒更大，鏡內視角 3.7 度（四十五公尺外看起來像八公尺）
+export const EYE_S = EYE - .036, PIP_1X = 20.7;   // 狙擊鏡：眼睛更近、鏡筒更大；鏡內視角＝這個數字除以倍率（六倍時四十五公尺外看起來像七公尺半）
 export const PIP_FOV = 1.012 / EYE;   // 鏡內畫面的視角跟著鏡筒大小走，倍率才會固定
 
 export class ViewModel {
