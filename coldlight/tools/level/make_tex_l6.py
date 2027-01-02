@@ -9,14 +9,22 @@ from make_tex_l5 import font
 from make_tex_l6_atlas import ATLAS
 
 
-def cliff(out, N=2048):
-    """人頭山的專用貼圖：整面山壁一張。細刻痕放進法線，凹處積黑，石頭臉比山壁亮一階。"""
-    import l6_heads as H
-    x, y = np.meshgrid(H.X0 + (np.arange(N) + .5) / N * (H.X1 - H.X0), H.Y0 + (1 - (np.arange(N) + .5) / N) * H.HH); px, py = (H.X1 - H.X0) / N, H.HH / N; d, K = H.relief(x, y, True); d = d.astype(np.float32); K = cv2.GaussianBlur(K.astype(np.float32), (0, 0), 2); B = lambda a, m: cv2.GaussianBlur(a, (0, 0), sigmaX=m / px, sigmaY=m / py)
-    f = d - B(d, .38); gx, gy = np.gradient(f, px, axis=1), -np.gradient(f, py, axis=0); D_, N_, A_, _ = [M4.rd('rock_face', k, 512) for k in ('diff', 'nor', 'arm', 'disp')]; t = lambda a: a[((np.arange(N) * py / 9 * 512).astype(int) % 512)[:, None], ((np.arange(N) * px / 9 * 512).astype(int) % 512)[None]]; c = M4.lin(t(D_)); l = (c @ M4.W)[..., None]; c = l + (c - l) * .25; c = c / c.mean(); n = t(N_) * 2 - 1
-    full = np.dstack([-np.gradient(d, px, axis=1), np.gradient(d, py, axis=0), np.ones_like(d)]); full /= np.linalg.norm(full, axis=2, keepdims=True); L = np.array([-.50, .68, .54]); sh = np.clip(full @ (L / np.linalg.norm(L)), 0, 1); cav = np.exp(-np.clip(B(d, .8) - d, 0, None) * 2.3) * np.exp(-np.clip(B(d, .25) - d, 0, None) * 7)
-    k = K[..., None]; drip = B(np.repeat(np.random.default_rng(3).random((1, N)).astype(np.float32), N, 0), .12); drip = (drip - drip.min()) / (drip.max() - drip.min()); base = (c ** .9 * .085 * np.array([.94, 1., 1.03])) * (1 - k) + ((1 + (c - 1) * .28) * .25 * np.array([1.0, 1.0, .97])) * k; alb = base * (cav * (.50 + .62 * sh) * (.80 + .30 * drip))[..., None]
-    s = .30 * (1 - K) + .12 * K; nx, ny = np.clip(-gx * 1.1, -2, 2) + n[..., 0] * s * 2, np.clip(-gy * 1.1, -2, 2) + n[..., 1] * s * 2; z = 1 / np.sqrt(1 + nx * nx + ny * ny); M4.wr(out, np.dstack([M4.srgb(np.clip(alb, 0, 1)), np.full((N, N), .5)]), 90); M4.wr(out + '_n', np.dstack([nx * z * .5 + .5, ny * z * .5 + .5, np.full((N, N), .88), np.clip(cav, 0, 1)]), 91); cv2.imwrite(M4.R + '/shots/l6_cliff.jpg', cv2.resize((M4.srgb(np.clip(alb * 1.6, 0, 1)) * 255).astype(np.uint8)[..., ::-1], (1500, 690)))
+def cliff(out):
+    """人頭山的專用貼圖（六顆頭那一帶）。"""
+    import l6_heads as H; im = H.bake(out, M4); cv2.imwrite(M4.R + '/shots/l6_cliff.jpg', cv2.resize((im * 255).astype(np.uint8)[..., ::-1], (2000, 500)))
+def crag(out, N=1024):
+    """一般的砂岩壁，可以重複貼；顏色跟人頭山同一個算法。"""
+    import l6_heads as H; D_, N_, A_, h = [M4.rd('rock_face', k, N) for k in ('diff', 'nor', 'arm', 'disp')]; M4.wr(out, np.dstack([M4.srgb(np.clip(H.stone(M4, D_), 0, 1)), h @ M4.W]), 90); M4.wr(out + '_n', np.dstack([N_[..., 0], N_[..., 1], A_[..., 1], A_[..., 0]]), 91)
+def sand(out, N=1024):
+    """踩實的黃土路：細砂、碎石、淺淺的車轍和腳印，自己算的。"""
+    r = np.random.default_rng(21); S = lambda q, k: cv2.GaussianBlur(np.tile(q.astype(np.float32), (3, 3)), (0, 0), k)[N:2 * N, N:2 * N]; U = lambda q: (q - q.mean()) / q.std(); f = [U(S(r.random((N, N)), k)) for k in (.8, 3, 11, 42, 120)]; h = .05 * f[0] + .10 * f[1] + .26 * f[2] + .50 * f[3] + .6 * f[4]; peb = np.zeros((N, N), np.float32); tone = np.zeros((N, N), np.float32)
+    for _ in range(1500):
+        x, y = r.integers(0, N, 2); a = r.uniform(1.2, 3.2) if r.random() < .9 else r.uniform(3.5, 7); k = r.uniform(-.35, .35)
+        for dx in (-N, 0, N):
+            for dy in (-N, 0, N):
+                if -9 < x + dx < N + 9 and -9 < y + dy < N + 9: e = ((int(x + dx), int(y + dy)), (int(a), max(1, int(a * r.uniform(.6, 1)))), r.uniform(0, 180), 0, 360); cv2.ellipse(peb, *e, 1, -1, cv2.LINE_AA); cv2.ellipse(tone, *e, k, -1, cv2.LINE_AA)
+    peb = S(peb, .8); h = h + peb * .8; big = S(h, 9); ao = np.clip(1 - np.clip(big - h, 0, None) * .55, .4, 1); l = .145 * (1 + .07 * f[0] + .07 * f[1] + .06 * f[2] + .09 * f[3] + .06 * f[4] + S(tone, .7)) * (.6 + .4 * ao); alb = l[..., None] * np.array([1.52, .90, .55]); K = 5.; gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2 * K; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2 * K; gx, gy = np.clip(gx, -1, 1) * .6, np.clip(gy, -1, 1) * .6; z = 1 / np.sqrt(1 + gx * gx + gy * gy)
+    M4.wr(out, np.dstack([M4.srgb(np.clip(alb, 0, 1)), np.clip(.5 + h * .15, 0, 1)]), 90); M4.wr(out + '_n', np.dstack([-gx * z * .5 + .5, gy * z * .5 + .5, np.clip(.93 - .1 * peb, 0, 1), ao]), 91)
 
 
 def sign():
@@ -35,18 +43,28 @@ def sign():
     a = np.asarray(im, np.float32); g = cv2.resize(np.random.default_rng(6).random((256, 256)).astype(np.float32), (16 * C, 16 * C), interpolation=cv2.INTER_CUBIC); a = cv2.GaussianBlur(a, (0, 0), .8) * (.92 + .10 * g[..., None]); cv2.imwrite(M4.O + 'l6_sign.webp', np.clip(a, 0, 255).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 90]); print('l6_sign', os.path.getsize(M4.O + 'l6_sign.webp') // 1024, 'KB')
 
 
+def tile(out, N=1024):
+    """筒瓦：自己算的屋瓦，一張圖 6 列 × 4 排，顏色留中性灰，每個屋頂再用頂點色上色。"""
+    r = np.random.default_rng(12); C, R_ = 6, 4; v, u = np.mgrid[0:N, 0:N] / N; col, row = (u * C).astype(int), (v * R_).astype(int); a, b = u * C % 1 - .5, v * R_ % 1; tone = r.random((R_, C))[row, col]; lean = (r.random((R_, C))[row, col] - .5) * .10
+    ridge = np.sqrt(np.clip(1 - (a / .30) ** 2, 0, None)); pan = .30 * (2 * np.abs(a)) ** 2; h = np.maximum(ridge * .95, pan) + b * .42 + lean * a; lip = np.exp(-((1 - b) / .035) ** 2) * .10; h = (h + lip).astype(np.float32); h3 = np.tile(h, (3, 3)); S = lambda q, k: cv2.GaussianBlur(np.tile(q.astype(np.float32), (3, 3)), (0, 0), k)[N:2 * N, N:2 * N]
+    h = S(h, 1.6); big = S(h, 26); ao = np.clip(1 - np.clip(big - h, 0, None) * 1.5, .25, 1); g = S(r.random((N, N)), 1.2); g = (g - g.mean()) / g.std(); m = S(r.random((N, N)), 30); m = (m - m.mean()) / m.std(); alb = .30 * (.80 + .36 * tone + .05 * g + .09 * m) * (.35 + .65 * ao); alb = np.dstack([alb * 1.02, alb, alb * .97])
+    K = N / 46; gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2 * K; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2 * K; z = 1 / np.sqrt(1 + gx * gx + gy * gy); rough = np.clip(.40 + .05 * g + .09 * m + .22 * (1 - ao), .2, .95); n01 = (h - h.min()) / (h.max() - h.min())
+    M4.wr(out, np.dstack([M4.srgb(np.clip(alb, 0, 1)), n01]), 90); M4.wr(out + '_n', np.dstack([-gx * z * .5 + .5, gy * z * .5 + .5, rough, ao]), 91)
+
+
 J = dict(
     l6_sign=lambda n: sign(),
     l6_rock=lambda n: cliff(n),
-    l6_thatch=lambda n: M4.make(n, 'reed_roof_03', sat=.28, mean=.120, tint=(1.0, 1, .97), flat=.4, con=1.15),
-    l6_wall=lambda n: M4.make(n, 'japanese_wooden_wall', sat=.30, mean=.060, tint=(1.0, 1, 1.0), flat=.35, con=1.1),
-    l6_plank=lambda n: M4.make(n, 'dark_wooden_planks', sat=.45, mean=.095, tint=(1.03, 1, .94), flat=.4),
+    l6_cliff=lambda n: crag(n),
+    l6_tile=lambda n: tile(n),
+    l6_cream=lambda n: M4.make(n, 'clay_plaster', sat=.5, mean=.42, tint=(1.10, 1, .78), flat=.3, con=1.1),
+    l6_red=lambda n: M4.make(n, 'clay_plaster', sat=.5, mean=.115, tint=(2.9, .50, .28), flat=.3, con=1.2),
+    l6_plank=lambda n: M4.make(n, 'dark_wooden_planks', sat=.60, mean=.120, tint=(1.14, 1, .84), flat=.4),
+    l6_door=lambda n: M4.make(n, 'dark_wooden_planks', sat=.10, mean=.230, tint=(1, 1, 1), flat=.35, con=1.0),
     l6_clay=lambda n: M4.make(n, 'clay_plaster', sat=.35, mean=.230, tint=(1.0, 1, .97), flat=.35),
-    l6_stone=lambda n: M4.make(n, 'japanese_stone_wall', sat=.25, mean=.115, tint=(.97, 1, 1.03), flat=.35, con=1.1),
-    l6_bamboo=lambda n: M4.make(n, 'bamboo_wall', sat=.40, mean=.130, tint=(.97, 1, .92), flat=.4),
-    floor_l6_path=lambda n: M4.make(n, 'stone_pathway', sat=.25, mean=.115, tint=(.97, 1, 1.03)),
+    l6_stone=lambda n: M4.make(n, 'japanese_stone_wall', sat=.35, mean=.190, tint=(1.10, 1, .86), flat=.35, con=1.1),
     floor_l6_tatami=lambda n: M4.make(n, 'tatami_mat', sat=.45, mean=.190, tint=(1.0, 1, .92), flat=.3),
-    floor_l6_earth=lambda n: M4.make(n, 'forest_floor', sat=.30, mean=.075, tint=(1.0, 1, .97)),
-    floor_l6_board=lambda n: M4.make(n, 'dark_wooden_planks', sat=.40, mean=.085, tint=(1.03, 1, .95)))
+    floor_l6_sand=lambda n: sand(n),
+    floor_l6_board=lambda n: M4.make(n, 'dark_wooden_planks', sat=.50, mean=.110, tint=(1.10, 1, .88)))
 if __name__ == '__main__':
     for k in sys.argv[1:] or J: J[k](k)

@@ -10,11 +10,11 @@ export default async function ({ p1, p2, cx, both, shot, ok, wait, until, kill, 
   /** 走真正的碰撞：從 a 往 b 直走，回傳停在哪裡 */
   const walk = (p, a, b) => p.evaluate(async ([a, b]) => { const P = G.player; P.pos.set(a[0], G.nav.height(a[0], a[1]) + .02, a[1]); P.vel.set(0, 0, 0); P.yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])); for (let i = 0; i < 40; i++) { G.input.stick.y = 1; await new Promise(r => setTimeout(r, 30)); } G.input.stick.y = 0; return [P.pos.x, P.pos.z]; }, [a, b]);
   const ring = (p, x, z) => p.evaluate(async ([x, z]) => { const P = G.player; P.pos.set(x, G.nav.height(x, z) + .02, z); P.vel.set(0, 0, 0); const q = G.gateAt(G.level.gates.get('bell')), t0 = G.hud.el.obt.textContent; for (let i = 0; i < 320 && G.hud.el.obt.textContent === t0; i++) { const dx = q.x - P.cam.x, dz = q.z - P.cam.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(q.y - P.cam.y, Math.hypot(dx, dz)); G.combat.ammo = 30; G.input.down.add('fire'); if (i % 8 === 0) G.input.hit.add('fire'); await new Promise(r => setTimeout(r, 25)); } G.input.down.delete('fire'); return G.hud.el.obt.textContent !== t0; }, [x, z]);
-  // 竹徑
-  await god(true); ok(await lit() === 'on,on', '一開始燈籠都亮'); ok(await text('沿著燈籠進村', 12), '開場之後目標一樣'); ok(await until(async () => await live(p1) >= 2 && await foes(), 5), '竹徑的敵兵兩邊一樣'); await shot('bamboo'); await cut('竹徑'); await fight(async () => !await live(p1), 8); await go(p2, -20.8, 18); ok(await at(1), '隊友先走進水車院');
-  // 水車院：一陣風，燈全滅
-  ok(await until(async () => await live(p1) >= 2 && await foes(), 6), '水車院的敵兵兩邊一樣'); await shot('mill'); await go(p1, -9, 20); await go(p2, -9, 18); ok(await fight(async () => await lit() === 'base,base', 30), '風一吹，兩邊的燈籠一起滅'); await wait(.5); await shot('hush'); await cut('燈滅的時候'); ok(await until(async () => await lit() === 'on,on', 25), '兩邊一起亮回來'); await down('水車院'); ok(await lit() === 'on,on' && await st(p1) === 1 && await st(p2) === 1, '回檢查點：燈是亮的');
-  await go(p1, -9, 20); await go(p2, -9, 18); ok(await seen('到練武場', 70), '打完水車院'); await go(p2, 5.4, 20); ok(await at(2), '練武場');
+  // 村門
+  await god(true); ok(await lit() === 'on,on', '一開始燈籠都亮'); ok(await text('走進村門', 12), '開場之後目標一樣'); ok(await until(async () => await live(p1) >= 2 && await foes(), 5), '村門的敵兵兩邊一樣'); await shot('gate'); await cut('村門'); await fight(async () => !await live(p1), 8); await go(p2, 14, 56); ok(await at(1), '隊友先走進大街');
+  // 大街：一陣風，燈全滅
+  ok(await until(async () => await live(p1) >= 2 && await foes(), 6), '大街的敵兵兩邊一樣'); await shot('street'); await go(p1, 14, 43.5); await go(p2, 15, 42); ok(await fight(async () => await lit() === 'base,base', 30), '風一吹，兩邊的燈籠一起滅'); await wait(.5); await shot('hush'); await cut('燈滅的時候'); ok(await until(async () => await lit() === 'on,on', 25), '兩邊一起亮回來'); await down('大街'); ok(await lit() === 'on,on' && await st(p1) === 1 && await st(p2) === 1, '回檢查點：燈是亮的');
+  await go(p1, 14, 43.5); await go(p2, 15, 42); ok(await seen('到練武場', 70), '打完大街'); await go(p2, 14, 26.4); ok(await at(2), '練武場');
   // 練武場：木樁裡有假的
   ok(await until(async () => await live(p1) >= 4 && await foes(), 6), `四個混在木樁裡，兩邊一樣（${JSON.stringify(await both(() => G.dir.list.filter(f => !f.dead).map(f => [f.nid, f.group, +f.pos.x.toFixed(1), +f.pos.z.toFixed(1)])))}）`); await shot('posts'); await go(p1, 14, 20); await go(p2, 13, 18); ok(await seen('進機關屋', 80), '打完練武場');
   // 狙擊手留下的槍：各撿各的，看得到對方拿的是哪一把
